@@ -1,0 +1,15 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "VersionName": "0.3.1",
+    "FriendlyName": "WaterLab Lagoon",
+    "Description": "Selectable non-breaking wave shapes for the comparison lagoon.",
+    "EnabledByDefault": true,
+    "CanContainContent": false,
+    "Modules": [
+        { "Name": "WaterLabLagoon", "Type": "Runtime", "LoadingPhase": "Default" }
+    ],
+    "Plugins": [
+        { "Name": "WaterLabWaves", "Enabled": true }
+    ]
+}

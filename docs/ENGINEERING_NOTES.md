@@ -14,14 +14,18 @@ list of shipped features.
   by Git. The reference map, not those PNGs, is the portable baseline.
 - **Approved v0.2:** `MyProject/Content/WaterLab_v02/L_WaterLab_v02.umap`
   and generation source at `423f898`. Do not regenerate over either baseline.
-- **Working v0.3 Stage A:** `MyProject/Content/WaterLab_v03/L_WaterLab_v03.umap`.
+- **Reference v0.3 Stage A:** `MyProject/Content/WaterLab_v03/L_WaterLab_v03.umap`
+  and original `WaterLabWaves` plugin at `8b23237`.
+- **Working v0.3.1:** `MyProject/Content/WaterLab_v031/L_WaterLab_v031.umap`.
   All versions have their own `M_Water`, `MI_Lagoon`, `M_Coast`, `SM_Shelf`,
   `SM_Rock`, `SM_Grass`, `SM_Pine`, `SM_Pier` and `SM_Boat`. The duplication
   prevents a material or mesh edit from silently changing both sides of a
   comparison. Check the package path, not just the asset name.
 - **Source of truth:** [coast.py](../MyProject/Tools/WaterLab/coast.py) for
   geometry and placement, [build_lab.py](../MyProject/Tools/WaterLab/build_lab.py)
-  for material graphs, lighting and level construction. Both are under
+  for v0.3, shared factories and lighting, and
+  [build_lagoon.py](../MyProject/Tools/WaterLab/build_lagoon.py) for the v0.3.1
+  graph, bounds, actor and cameras. These generators live under
   `MyProject/Tools/WaterLab/`. The saved packages are generated deliverables;
   in-editor edits do not flow back to Python. Prototype overrides on the
   working instance, then encode approved defaults in source and regenerate.
@@ -38,8 +42,10 @@ in `MyProject/Config/DefaultEngine.ini`. Generation uses the engine's
 `-AllowCommandletRendering`; `-nullrhi` cannot compile these materials.
 The saved scene does not run the generator. No external art, third-party
 Python packages, Water Body plugin or engine patches are required.
-v0.3 adds the project-local C++ plugin `MyProject/Plugins/WaterLabWaves`.
-It is enabled by default; build the Editor target before opening on a fresh
+v0.3 adds `MyProject/Plugins/WaterLabWaves`. v0.3.1 adds `WaterLabLagoon`,
+which imports `FLabWaveProfile`, `FLabWave` and `FLabSurfaceSample` from
+that plugin but does not load any reference map or use its water actor.
+Both are enabled by default; build the Editor target before opening on a fresh
 checkout. Use VS 2022 C++ tools, Windows SDK and .NET Framework SDK. The
 test host used MSVC 14.44, Windows SDK 10.0.26100.0 and a locally staged
 Microsoft .NET Framework 4.6.2 SDK via `UE_SDKS_ROOT` (ignored
@@ -69,6 +75,7 @@ scene depth and exponential RGB attenuation, not a painted depth ramp.
   broad travelling components bend four finer ones. Crosswind and local
   strength variation break up parallel highlights. `fwidth` fades unresolved
   fine detail, not the whole surface. These visual waves never displace vertices.
+  v0.3.1 replaces the ripple function, not these optical defaults (see below).
 - `RippleSpeed`: `0.7` unchanged. Multiplies material time for both surface
   and underwater variation. Zero fixes the phase; it does not pause at the
   current frame. `RippleStrength = 0` removes only the visual ripple slopes;
@@ -122,6 +129,50 @@ small highlights without repeating physical wave evaluation per pixel.
 Both meshes extend Z bounds by ±60 cm, material WPO limit 60 cm; ray-tracing
 WPO evaluation is enabled on the component. No collision or CPU mesh updates.
 
+## v0.3.1: selectable lagoon shapes
+
+`MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon/` contains
+`Public/LagoonSurface.h` and `Private/LagoonSurface.cpp`. `ALagoonSurface`
+owns the MID, clock and query implementation. No second actor drives this
+patch. `ELagoonShape` changes shape without resetting time or changing the
+profile. `bUseOriginalProfile` selects the original v0.3 defaults; use it
+with Sinusoidal for the old geometry. The new defaults (cm, m, s, °, °)
+are `Swell` (16, 14, 3, 12, 0), `Secondary` (9, 9, 2.4, −32, 73),
+`CrossWave` (5, 5.6, 1.9, 68, 157), `Chop` (2.5, 3.7, 1.54, −58, 241).
+The shorter, higher waves make the crest visible without a breaking lip.
+
+`Publish()` uses the Stage A phase, coordinates and four packed vectors.
+`WaveShape.rg` carries the **effective** horizontal ratio Q and harmonic h.
+At rest point `u`, for each unit direction `d`, let `s = sin θ(u)` and
+`c = cos θ(u)`. In local cm:
+
+- `X = u + Σ Q A d c`, `Z = Σ A [s + h (2s² − 1)]`.
+- Sinusoidal: Q = h = 0. Sharpened: Q = 0, `CrestHarmonic` h = 0.18
+  (0–0.24); a second harmonic narrows peaks and broadens troughs.
+  Gerstner (default): h = 0, `HorizontalRatio` Q = 1.65 before limits.
+  Horizontal compression does not itself create an asymmetric breaking face.
+- With `k` the wave vector and `B = Q A d`, `J = I − Σ s B kᵀ`.
+  `g = J⁻ᵀ Σ k A c (1 + 4 h s)`. This is the slope in displaced XY;
+  both CPU and vertex shader use it for `normalize(−g.x, −g.y, 1)`.
+  `SampleWaterSurface()` solves `X(u) = target` by Newton iteration from
+  target, up to six evaluations, residual ≤0.0001 cm. Reject failed solves
+  and rest points outside the grid. Fixed-XY speed is
+  `−Σ ω A c (1 + 4 h s) − g·Σ ω B s`, not the vertical particle speed.
+- `AmplitudeScale` and `EffectiveRatio` enforce `Σ A(1+h) ≤ 55 cm`,
+  `Q Σ A ≤ 55 cm` and `Σ Q A |k| ≤ 0.4`. The latter keeps J invertible.
+  Horizontal and vertical Gerstner offsets are in quadrature, so the
+  conservative vector bound is `Σ A max(1,Q)`. Both grids have 60 cm padding
+  on **all axes** and a 60 cm material WPO limit. No dynamic collision.
+
+`build_lagoon.py::water_graph()` composes `PHASE` into `DISPLACEMENT` and
+`GRADIENT` at vertices. Interpolate slope and displaced XY in metres
+(+50 m offset) so the same detail field crosses each shape. `RIPPLES`
+uses two complementary groups of four bent travelling components and four
+fine components, with independent phase bends, varying weights and per-wave
+`fwidth` filtering. Keep `RippleStrength = 0.068`, `RippleSpeed = 0.7`,
+`Roughness = 0.09`, `Specular = 0.26` and the v0.3 transmission settings.
+Do not use the pixel ripple normal as a physical query.
+
 ## Geometry and lighting
 
 `coast.scene()` returns `Mesh` buffers and placements in metres. `bake()`
@@ -163,6 +214,8 @@ Unchanged camera positions in metres, pitch/yaw and horizontal FOV:
 - `Gameplay`: `(0, −21, 25)`, −46°/90°, 60°. Check boat contrast and glints.
 - `Overhead`: `(0, 4, 43)`, −90°/90°, 68°. Check shore and depth markers.
 - `Low`: `(−6, −13, 6.3)`, −23.2°/65°, 54°. Check pier reflections and banding.
+- v0.3.1 adds `Crest`: `(−11, −9, 1.28)`, −9°/38°, 48°. Compare the moving
+  waterline against the fixed hull. The original three views are unchanged.
 
 The generator's vertex attributes, indices, grid bounds and repeatability
 passed local checks. The five rock pivots match the analytic shelf within
@@ -236,3 +289,99 @@ choosing a production resolution.
 The stationary hull and baked wet sand deliberately do not track waves.
 No buoyancy, boat movement, dynamic swash, sailing, wakes, tide, infinite
 horizon or underwater camera. No packaged build or alternate GPU validation.
+
+### Offshore diamond pattern — verified on `8b23237`
+
+The repeated diagonal highlights come primarily from the **visual ripple
+normals**, made conspicuous by water reflections. They are not evidence of
+cracks in the displaced grid. This finding concerns the offshore Gameplay
+pattern, not the pale `ShallowLight` loops visible on sand.
+
+- `coast.water_grid()` shares vertices, uses continuous UVs in the source
+  and splits every cell along the same diagonal. Wireframe confirms the
+  regular grid. Doubling spacing did not double the visible pattern spacing.
+  Similar diagonals were already visible on the v0.2 plane.
+- Ran `-LabRun=Check` with isolated `-UserDir` paths, 1600 × 900, t = 1.97 s.
+  Local diagnostics: `MyProject/Saved/StitchTests/<case>/Saved/WaterLab_v03/25/`.
+  Compared Gameplay pixels `[1100:1570, 20:300]` (X, Y, end exclusive).
+  Subtract mean grayscale, apply a 2D Hann window, retain spatial periods
+  14–34 px by FFT, then compare filtered images. This band covers the
+  observed repeats; it is not a general water quality metric.
+- Against the 25 cm reference, correlation was 0.9988 on 50 cm, 0.9996
+  with `r.AntiAliasingMethod 0` and 0.9998 with sky/captures only
+  (`r.Water.SingleLayer.Reflection 2`). The pattern survived `AmplitudeScale = 0`
+  with all six depth checks flat. Window-normalized RMS contrast in grayscale
+  levels was 2.905 normally, 2.970 flat, 0.188 with only `RippleStrength = 0`
+  on the transient MID and 0.211 with water reflections disabled (mode 0).
+  Disabling ripples left the t = 1.97 s peak height error at 0.0676 cm.
+- `WorldNormal` with ripples off: normal X/Y correlated 0.9955/0.9940
+  with the analytical model over 8,400 Overhead pixels (X 1200–1499,
+  Y 100–799, step 5). Reconstruct rays using the camera above, iterate
+  Z against the wave equation, approximate the display decode as
+  `2 × (RGB/255)^2.2 − 1`. With ripples on, the eight terms in `water_graph()`
+  predicted the residual XY slopes with correlations 0.9905/0.9830
+  (X 1100–1549, Y 60–839, step 2). This checks orientation and pattern,
+  not float-buffer precision. Interpolated analytical normals are smooth
+  by design, not the exact face normals of the rasterized triangles.
+
+**Interpretation:** the four broad and four fine ripple directions share
+warped coordinates, so intersecting wave trains can stay coherent over a
+large area. Their nominal wavelengths are 0.92–2.20 m and 0.25–0.56 m
+before warping. The fixed-phase tests do not isolate a single offending
+pair or exclude shimmer in motion. Disabling reflections or reducing
+ripple strength removes desired sparkles and is not a proposed fix.
+
+### v0.3.1 verification (UE 5.9.0, 2026-12-23)
+
+Win64 Development Editor compiled. The fresh generator produced 12 packages.
+An in-place iteration temporarily removed the legacy output and emitted
+shader warnings while rebuilding the graph. The finished material loaded
+and passed both standalone checks. The retained builder only targets an
+empty folder. Git comparison to `8b23237` found no earlier package, plugin,
+generator, project or startup configuration changes.
+
+`Private/LagoonRun.cpp` is opt-in, non-shipping (`-LagoonRun`).
+`run_lagoon.ps1 -Mode Check` repeats the Stage A six-phase depth test
+per mode and grid, 142,884 default samples. Peak absolute errors in cm,
+**25 / 50 cm**: Sinusoidal **0.1310 / 0.5014**, Sharpened **0.2183 /
+0.8604**, Gerstner **0.1310 / 0.5112**. At t = 1.97 s the original
+fallback gave **0.0676 / 0.2628**; requesting scale 4 and Q 3 clamped
+to Q 1 and gave **0.2144 / 0.8686**. Both runtime extents were
+`(5060,5060,60)` cm. All below 2 cm; no guarantee for arbitrary profiles.
+
+Central differences at nine points including X ±49.4 m checked fixed-XY
+normals and speed, plus a rejection outside the patch. `inspect_lagoon.py`
+uses desktop NumPy/Pillow, independent rest-point iteration and tangent
+cross products. Across the six ripple-free WorldNormal views, the worst
+95th-percentile angular difference was 0.574° (display approximation).
+The 3,969-point depth comparison loop, excluding readback but including
+unprojection and statistics, took ~1.0–1.4 ms for Gerstner versus
+~0.35–0.48 ms for the vertical modes. It does not run in regular play.
+
+For a ripple-only comparison, run Check with `set LagoonSurface
+bUseOriginalProfile 1` appended to `-ExecCmds` and a separate `-UserDir`.
+Compare Sinusoidal Gameplay to v0.3 at 1.97 s, 25 cm. In the offshore band
+above, the ten strongest FFT bins held 11.69% of band power before and
+5.66% after; RMS contrast 2.905 → 2.503. The bright-pixel fraction in
+the earlier sparkle crop was 2.140% → 2.143%. With the **new** Gerstner
+profile those values are 7.72%, 4.254 and 1.921%. The revised field
+concentrates less power in a few frequencies; this single-phase comparison
+does not prove that all diagonal repetition or temporal shimmer is gone.
+
+`Film` produced synchronized Low and Crest clips for each mode (150 PNG
+frames per view, 720p, 30 fps, five seconds) and two labelled comparisons.
+Local artifacts live under `MyProject/Saved/WaterLab_v031/`. Grazing
+reflections can still shimmer, and the hull and wet sand remain fixed.
+No breaking, foam, buoyancy or swash. No packaged-build or alternate-hardware test.
+
+**Timing:** same RTX 4080 / Ryzen 7 7700X and 1080p DX12 Gameplay settings
+as Stage A, 300 warm-up + 900 measured frames per mode. Two passes per
+grid, reversing grid order. Mean whole-frame GPU ms, first / second:
+
+- 25 cm: Sinusoidal 7.915 / 8.856, Sharpened 7.383 / 9.411, Gerstner 8.191 / 8.211.
+- 50 cm: Sinusoidal 7.609 / 9.402, Sharpened 7.621 / 9.693, Gerstner 10.303 / 9.531.
+
+The v0.3 control rerun was 9.789 ms versus 4.441 ms historically. The
+25 cm Gerstner GPU p95 was 17.042 / 15.103 ms. High variability prevents
+a reliable cost ranking; all modes share a shader. Keep the 25 cm grid
+for accuracy, not a claimed speed advantage.
