@@ -16,7 +16,9 @@ list of shipped features.
   and generation source at `423f898`. Do not regenerate over either baseline.
 - **Reference v0.3 Stage A:** `MyProject/Content/WaterLab_v03/L_WaterLab_v03.umap`
   and original `WaterLabWaves` plugin at `8b23237`.
-- **Working v0.3.1:** `MyProject/Content/WaterLab_v031/L_WaterLab_v031.umap`.
+- **Reference v0.3.1:** `MyProject/Content/WaterLab_v031/L_WaterLab_v031.umap`
+  and original lagoon plugin at `fc1d733`.
+- **Working v0.3.2:** `MyProject/Content/WaterLab_v032/L_WaterLab_v032.umap`.
   All versions have their own `M_Water`, `MI_Lagoon`, `M_Coast`, `SM_Shelf`,
   `SM_Rock`, `SM_Grass`, `SM_Pine`, `SM_Pier` and `SM_Boat`. The duplication
   prevents a material or mesh edit from silently changing both sides of a
@@ -25,7 +27,8 @@ list of shipped features.
   geometry and placement, [build_lab.py](../MyProject/Tools/WaterLab/build_lab.py)
   for v0.3, shared factories and lighting, and
   [build_lagoon.py](../MyProject/Tools/WaterLab/build_lagoon.py) for the v0.3.1
-  graph, bounds, actor and cameras. These generators live under
+  graph, bounds, actor and cameras. [build_blue.py](../MyProject/Tools/WaterLab/build_blue.py)
+  owns the v0.3.2 profile, graph and level. These generators live under
   `MyProject/Tools/WaterLab/`. The saved packages are generated deliverables;
   in-editor edits do not flow back to Python. Prototype overrides on the
   working instance, then encode approved defaults in source and regenerate.
@@ -172,6 +175,54 @@ fine components, with independent phase bends, varying weights and per-wave
 `fwidth` filtering. Keep `RippleStrength = 0.068`, `RippleSpeed = 0.7`,
 `Roughness = 0.09`, `Specular = 0.26` and the v0.3 transmission settings.
 Do not use the pixel ripple normal as a physical query.
+
+## v0.3.2: blue lagoon
+
+**Geometry first.** `build_blue.py::build()` serializes `PROFILE` on the new
+`ALagoonSurface` only. The existing solver, three shapes, `SampleWaterSurface`,
+packed vectors, grids, lighting and camera transforms are unchanged. Default
+Gerstner Q = 1.30, scale = 1. Shorter wavelengths and two more closely aligned
+primary directions steepen faces without a large increase in height. Different
+periods and two oblique components produce intermittent reinforcement.
+Values in cm, m, s, degrees, degrees:
+
+- Swell (19, 10.8, 2.75, 14, 0); Secondary (10.5, 7.4, 2.23, −18, 73).
+- CrossWave (5.5, 5.4, 1.86, 64, 157); Chop (2.5, 3.6, 1.51, −54, 241).
+
+Sum of amplitudes 37.5 cm vs 32.5; maximum summed horizontal excursion
+48.75 cm. `Σ Q A |k| ≈ 0.3995` is close to the no-fold budget. Raising Q
+alone will mostly hit the clamp. Do not override the packed vectors via MI.
+
+**Material.** `build_blue.py::water_graph()` uses v0.3.1's `DISPLACEMENT`,
+`GRADIENT`, `TRANSMISSION` and travelling ripple packets. `ripple_code()`
+replaces only the final normal blend, checking its source boundary. Recheck
+after editing the reference shader. `WaterLab_v032/MI_Lagoon` exposes:
+
+- `BaseWaterColour` linear (.031, .30, .75), `WaterExtinction` per cm
+  (.006, .0026, .00175), `ShallowLight` .14. `FaceTone` .19 varies scattering
+  by signed height and the physical slope along local (.88, .47).
+- `RippleStrength` .055 scales both ripple bands; `FineRippleStrength` .62
+  multiplies just the fine band. With `v = abs(cameraVectorWS.z)`, broad
+  and fine multipliers rise from .28 and .11 to 1 over `smoothstep(.08,.80,v)`.
+  Never scale down the physical slope. `RippleSpeed` .7 is unchanged.
+- `Specular` .19 times a .64–1 grazing-to-overhead multiplier. `Roughness`
+  remains .09 on clear water. Reflection brightness never drives foam.
+
+**Crest vs foam.** `ACTIVITY` interpolates physical elevation Z (cm),
+`C = Σ A |k| sin θ` and compression `D = 1 − det J` from the same phases.
+`MASKS` computes `E = saturate(.65 C/.29 + .35 D/.36)` and
+`lift = smoothstep(3,25,Z)`. The blue crest weight is
+`lift × smoothstep(.08,.82,E)`. `CrestHighlight` .27 scales its blue-green
+scattering contribution, not emission or white specular.
+
+The separate foam gate is `lift × smoothstep(T,T+.13,E)` with
+`CrestFoamThreshold` T = .78. A travelling fleck pattern breaks up only
+that gate. `CrestFoamIntensity` defaults to **0**. When enabled it drives
+Substrate `TopMaterialOpacity` for a pale layer, raises local roughness
+toward .52 and reduces specular. This instantaneous mask estimates activity,
+not a physical breaking threshold. It has no persistence, obstacle distance,
+shoreline, wakes or buoyancy. Future contact foam needs a separate spatial
+signal; ordinary highlights are not evidence of breaking.
 
 ## Geometry and lighting
 
@@ -385,3 +436,36 @@ The v0.3 control rerun was 9.789 ms versus 4.441 ms historically. The
 25 cm Gerstner GPU p95 was 17.042 / 15.103 ms. High variability prevents
 a reliable cost ranking; all modes share a shader. Keep the 25 cm grid
 for accuracy, not a claimed speed advantage.
+
+### v0.3.2 verification (UE 5.9.0, 2026-12-23)
+
+Fresh generation produced 12 packages, zero errors/warnings. `run_blue.ps1`
+redirects `-UserDir` because `FLagoonRun` hardcodes the old output folder.
+Both 25 and 50 cm runs passed the six-phase depth and derivative checks.
+Peak absolute errors (25 / 50 cm), 23,814 points per grid per shape:
+Sinusoidal 0.2005 / 0.8059 cm, Sharpened 0.3258 / 1.3217 cm, Gerstner
+0.2006 / 0.8102 cm. The capped Gerstner stress case passed at 0.2824 /
+1.1150 cm. These are held phases, not live latency or performance measurements.
+
+`inspect_blue.py` compares 1600 × 900 Gerstner captures at t = 1.97 s,
+25 cm, Windows DX12. v0.3.1 → v0.3.2:
+
+- Offshore ripple-free WorldNormal tilt p98: 8.58° → 11.49° (8,400 pixels,
+  approximate display decode). The change is present without detail normals.
+- RMS grayscale residual after subtracting a 4 px Gaussian blur: Low
+  20.67 → 10.20 and Crest 18.13 → 9.50 in fixed water crops. Overhead
+  offshore mean RGB (0,102,140) → (0,87,138). Shallow rocks and plants
+  remained visible. Gameplay bright-pixel fraction 1.921% → 1.733%.
+- `Foam` forced intensity 1 in a disposable process. 0.428% of overhead
+  pixels brightened by more than 15 grayscale levels. This is a diagnostic
+  image difference, not a physical foam coverage measurement.
+- `Film` and `inspect_blue.py --movies` produced matched Low and Crest
+  movies (5 s, 150 frames each, 30 fps). A separate check across all raw
+  720p frames used the same proportional crops and a 3.2 px blur. Mean
+  per-frame detail RMS fell from 13.16 to 6.39 in Low and 13.12 to 4.30
+  in Crest. The clips step simulation time; they are not timing tests.
+
+These local comparisons do not prove absence of motion shimmer. Dark
+reflected silhouettes and occasional strong glints remain near grazing
+angles. The preview can form isolated fleck clusters; leave it off for
+normal review. No new runtime dependency, packaged build or GPU cost test.

@@ -1,12 +1,33 @@
 # Water lab
 
 On a fresh checkout, [build the plugins first](#build-and-run-windows-powershell-from-myproject).
-Open **Content → WaterLab_v031 → L_WaterLab_v031** in UE 5.9. Enable
+Open **Content → WaterLab_v032 → L_WaterLab_v032** in UE 5.9. Enable
 real-time rendering, then pilot **Crest** to see the waterline or press
 Play for **Gameplay**. The boat is deliberately stationary.
 
+## Blue lagoon v0.3.2
+
+Select **Water | Blue lagoon**. Leave Gerstner, 25 cm and the saved profile
+selected. In **Comparison**, enable **Freeze** and set **Simulation Seconds**
+to `1.97` to reproduce the stills. Compare **Low**, **Crest** and **Overhead**
+with v0.3.1 at the same time. Unfreeze to judge the moving wave faces.
+The four physical waves are stored in the new level, not in the material.
+
+Open **WaterLab_v032/MI_Lagoon** to adjust the appearance:
+
+- `BaseWaterColour` and `FaceTone` set the scattering colour and variation.
+- `FineRippleStrength` adjusts small detail relative to the broader ripples.
+  `RippleStrength = 0` disables both scales, leaving the true wave normals.
+- `Specular` affects ordinary reflection strength; `CrestHighlight` adds
+  blue-green scattering to raised crests independently of reflections.
+- `CrestFoamIntensity` defaults to **0**. Set it to `1` to inspect the
+  coverage mask, then try `0.1` for a faint preview. Lower `CrestFoamThreshold`
+  from `0.78` to include more activity. This is not a breaking or shore solver.
+  Reset overrides before comparing against the shipped version.
+
 ## Compare wave shapes in v0.3.1
 
+Open **Content → WaterLab_v031 → L_WaterLab_v031**.
 Select **Water | Lagoon comparison** in the Outliner. In **Comparison**:
 
 1. Enable **Freeze** and set **Simulation Seconds** to `1.97`. Keep
@@ -81,7 +102,46 @@ $tools = "$PWD\Tools\WaterLab"
 & "$engine\Build\BatchFiles\Build.bat" UnrealEditor Win64 Development "-Project=$project" -NoHotReloadFromIDE -WaitMutex
 ```
 
-Saved assets need no Python at runtime. Run these offscreen `-game`
+Saved assets need no Python at runtime.
+
+### v0.3.2 generation and comparisons
+
+For a **rebuild only**, use an isolated copy with both project plugins,
+the whole `Tools/WaterLab` folder, `.uproject` and `Config/`. Build as above
+and leave the new destination empty. The builder refuses existing packages.
+
+```powershell
+& $ue $project -run=pythonscript "-script=$tools\build_blue.py" `
+    '-EnablePlugins=GeometryScripting,PythonScriptPlugin,EditorScriptingUtilities' `
+    -AllowCommandletRendering -RenderOffscreen -unattended -nosound -nop4 -NoSplash -stdout
+```
+
+With the saved level, run only the checks you need, sequentially:
+
+```powershell
+& "$tools\run_blue.ps1" -Editor $ue -Mode Check -Grid 25
+& "$tools\run_blue.ps1" -Editor $ue -Mode Check -Grid 50
+& "$tools\run_blue.ps1" -Editor $ue -Mode Foam -Grid 25
+& "$tools\run_blue.ps1" -Editor $ue -Mode Film -Grid 25
+python -B "$tools\inspect_blue.py" --movies
+```
+
+`run_blue.ps1` redirects the existing driver's `-UserDir` under
+`Saved/WaterLab_v032/Runs/` to protect v0.3.1 captures. Use this wrapper,
+not a bare `-LagoonRun` command. Selected Gerstner outputs appear in
+`Saved/WaterLab_v032/25/` or `50/`. `Check` runs all three shapes and the
+same depth checks as v0.3.1. `Foam` sets intensity to 1 on the transient
+MID in a separate process using UE's Python plugin. `Film` needs FFmpeg
+with libx264 and room for 900 intermediate PNGs.
+
+`inspect_blue.py` compares existing **25 cm** Check outputs from both
+versions using desktop NumPy, Pillow and Windows Arial. Run the v0.3.1
+Check below first if needed. Omit `--movies` for stills only. With that
+flag also provide both versions' Film outputs and FFmpeg with drawtext.
+
+### v0.3.1 comparisons
+
+Run these offscreen `-game`
 processes sequentially. Each run replaces its own outputs in
 `Saved/WaterLab_v031/25/` or `50/`, not earlier versions' captures.
 
