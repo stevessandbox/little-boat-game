@@ -1,12 +1,41 @@
 # Water lab
 
 On a fresh checkout, [build the plugins first](#build-and-run-windows-powershell-from-myproject).
-Open **Content → WaterLab_v04 → L_WaterLab_v04** explicitly in UE 5.9.
-Press **Play** for Gameplay or **Simulate** and pilot **Low** or **Crest**.
-The editor viewport can animate water without running the boat component.
-No regeneration or startup map change is needed to play the saved map.
+Open **Content → WaterLab_v05 → L_WaterLab_v05** explicitly in UE 5.9.
+Press **Play** for Gameplay or **Simulate** and pilot **Low**, **Crest** or
+**Shore**. The editor viewport can animate water and the living shoreline
+without running the boat component. No regeneration or startup map change
+is needed to play the saved map.
+
+## Living shoreline v0.5
+
+- Select **Shore | Living shoreline**. `Water` must point at **Water |
+  Blue lagoon**. `Shore Material` is `WaterLab_v05/MI_Shore` and
+  `Rock Material` is `MI_ShoreRock`. Enable **Show Waterline** for a cyan
+  debug polyline. The actor copies the published lagoon state onto the
+  shore MIDs; it does not run a second wave clock.
+- Play and watch the beach from **Shore** or **Overhead**. Waves should
+  advance over the sand, retreat, and leave darker wet sand that fades.
+  Foam is a broken pale edge, stronger while water is rising. Rocks at
+  the waterline use `M_ShoreRock`. Grass, pines and the pier still use
+  `M_Coast`.
+- Temporary look tests belong on the v0.5 instances only. Useful scalars:
+  `HistoryAge1/2/3` (s), `HistoryTau` (s), `FoamMinCm` / `FoamMaxCm` (cm),
+  `FoamIntensity`, `ShoreBandCm` (cm), `WetTint`, `FoamColour`,
+  `DryRoughness` and `WetRoughness`. `FoamIntensity = 0` hides the edge.
+  Reset overrides before comparing against the shipped map.
+- The boat controls match v0.4 below. Use `WaterLab_v05/MI_Lagoon` for
+  water optics. Amplitude Scale 0 freezes a still waterline; wet contact
+  remains at that intersection.
+
+See [verification commands](#v05-verification-and-capture),
+[engineering notes](../../../docs/ENGINEERING_NOTES.md#v05-living-shoreline) and
+the [implementation roadmap](../../../docs/WATER_AND_WORLD_IMPLEMENTATION_ROADMAP.md).
 
 ## Floating boat v0.4
+
+Open **Content → WaterLab_v04 → L_WaterLab_v04** for the baked-shore
+reference.
 
 - Select **Boat | Moored sailboat → Buoyancy**. `Water` must point at
   **Water | Blue lagoon**. Enable **Show Stations** for cyan sample centres
@@ -131,6 +160,71 @@ $tools = "$PWD\Tools\WaterLab"
 ```
 
 Saved assets need no Python at runtime.
+
+### v0.5 verification and capture
+
+Use the variables from the build block above and run **sequentially**.
+`Depth` needs only the built project. For the other modes put desktop
+`python` with NumPy on PATH; `Film` also requires FFmpeg with libx264.
+Keep space for 720 raw film PNGs plus the Cases stills. Runs replace
+their own outputs under `MyProject/Saved/WaterLab_v05/` (ignored by Git).
+Copy evidence elsewhere before repeating a mode if you need to compare
+runs. If the interactive editor is open, ignore MCP/HTTP bind errors on
+port 8000; `run_shore.ps1` already does that.
+
+```powershell
+& "$tools\run_shore.ps1" -Editor $ue -Mode Depth
+& "$tools\run_shore.ps1" -Editor $ue -Mode Check
+& "$tools\run_shore.ps1" -Editor $ue -Mode Cases
+& "$tools\run_shore.ps1" -Editor $ue -Mode Film
+& "$tools\run_shore.ps1" -Editor $ue -Mode Boat
+& "$tools\run_shore.ps1" -Editor $ue -Mode Bench
+```
+
+- `Depth` runs `-LagoonRun=Check` on the saved 25 cm grid. Expect
+  `Lagoon result PASS` and ≤2 cm peak. The wrapper redirects `-UserDir`
+  to `Depth/` so the driver's `Saved/WaterLab_v031/25/` does not replace
+  old results.
+- `Check` samples Flat, Lagoon, Reduced (0.4×), Increased (1.3×),
+  Rotated (+35°) and Fast (1.5× frequency, −20°) for 8 s at 30 Hz.
+  Look for `ShoreRun Check result PASS` **and** `Check: PASS` from
+  `verify_shore.py`. Recheck a log without launching UE:
+  `python -B "$tools\verify_shore.py" "$PWD\Saved\WaterLab_v05\Check.csv"`.
+- `Cases` writes Shore and Overhead stills at t=0, 1.5 and 3.0 s for
+  those six seas, plus `Cases.csv`.
+- `Film` steps the wave clock at 30 Hz. After 120 warmup frames it
+  captures 180 frames, so the movies span t=4.000 s to t=9.967 s.
+  `Overhead.mp4`, `Low.mp4`, `Gameplay.mp4` and `Shore.mp4` are
+  1280 × 720, 30 fps, 6.000 s. Timing is deterministic, not a benchmark.
+- `Boat` runs the v0.4 buoyancy Check on the v0.5 map and writes
+  `BoatCheck.csv`. Expect `BoatRun Check result PASS` and `Check: PASS`.
+- `Bench` is 1920×1080 Gameplay, 300 warmup and 900 measured frames.
+  Read `Shore wall` / `Shore gpu` mean, median and p95 in the log.
+  Do not combine `-ShoreRun`, `-BoatRun` and `-LagoonRun`.
+
+If the shoreline is static, check that Play is running, `ALivingShore`
+has `Bound Meshes` > 0, and the shelf uses `MI_Shore`. For failed runs
+inspect `Saved/Logs/MyProject.log` (under the redirected user directory
+for Depth). Check shader errors and build the latest plugin.
+
+### Regenerate v0.5 only
+
+Use a disposable project copy with `.uproject`, `Config/`, both plugin
+sources and the complete `Tools/WaterLab/` folder, **without** existing
+`Content/WaterLab_v05/` packages. Build there and set the variables above
+from that copy. Do not clear the original. Earlier generated maps are not
+inputs.
+
+```powershell
+& $ue $project -run=pythonscript "-script=$tools\build_shore.py" `
+    '-EnablePlugins=GeometryScripting,PythonScriptPlugin,EditorScriptingUtilities' `
+    -AllowCommandletRendering -RenderOffscreen -unattended -nosound -nop4 -NoSplash -stdout -FullStdOutLogOutput
+```
+
+Require `Living shore built: /Game/WaterLab_v05/L_WaterLab_v05`, a clean
+commandlet result and 16 packages. If interrupted, restart in a fresh
+copy. Run the checks above. Do not run the builder in an interactive
+editing session: it saves dirty packages.
 
 ### v0.4 verification and capture
 

@@ -135,10 +135,23 @@ void ALagoonSurface::Publish()
     for (int32 I = 0; I < 4; ++I)
     {
         Packed[I].B *= Scale;
-        WaterMID->SetVectorParameterValue(Slots[I], Packed[I]);
     }
-    WaterMID->SetVectorParameterValue(TEXT("WaveShape"), FLinearColor(EffectiveRatio, Harmonic, 0, 0));
-    WaterMID->SetScalarParameterValue(TEXT("SurfaceSeconds"), float(SimulationSeconds));
+    ApplyPublishedParameters(*WaterMID);
+}
+
+void ALagoonSurface::ApplyPublishedParameters(UMaterialInstanceDynamic& Dest) const
+{
+    static const FName Slots[] = {TEXT("Swell"), TEXT("Secondary"), TEXT("CrossWave"), TEXT("Chop")};
+    for (int32 I = 0; I < 4; ++I)
+    {
+        Dest.SetVectorParameterValue(Slots[I], Packed[I]);
+    }
+    Dest.SetVectorParameterValue(TEXT("WaveShape"), FLinearColor(EffectiveRatio, Harmonic, 0, 0));
+    Dest.SetVectorParameterValue(TEXT("WaveOmega"), FLinearColor(Omega[0], Omega[1], Omega[2], Omega[3]));
+    const FVector Origin = GetActorLocation();
+    Dest.SetVectorParameterValue(TEXT("WaterOrigin"),
+        FLinearColor(float(Origin.X), float(Origin.Y), float(Origin.Z), GetActorRotation().Yaw));
+    Dest.SetScalarParameterValue(TEXT("SurfaceSeconds"), float(SimulationSeconds));
 }
 
 bool ALagoonSurface::SampleWaterSurface(FVector WorldLocation, FLabSurfaceSample& Sample) const

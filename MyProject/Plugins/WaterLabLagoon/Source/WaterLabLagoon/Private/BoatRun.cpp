@@ -33,7 +33,9 @@ namespace
 void FBoatRun::Start(AFloatingBoat& Boat, const FString& InMode)
 {
     Mode = InMode;
-    Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()) / TEXT("WaterLab_v04");
+    FString FolderName = TEXT("WaterLab_v04");
+    FParse::Value(FCommandLine::Get(), TEXT("BoatRunDir="), FolderName);
+    Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()) / FolderName;
     IFileManager::Get().MakeDirectory(*Folder, true);
     ALagoonSurface* Water = Boat.Buoyancy->Water;
     if (!IsValid(Water) || (Mode != TEXT("Live") && Mode != TEXT("Film") && Mode != TEXT("Check")))

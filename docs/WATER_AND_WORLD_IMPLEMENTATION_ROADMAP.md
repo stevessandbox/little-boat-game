@@ -1,9 +1,11 @@
 # Little Boat Game — water and world implementation roadmap
 
-**Handover: WaterLab v0.4, 2026-12-23.** Start with the floating boat in
-`/Game/WaterLab_v04/L_WaterLab_v04`. Build the UE 5.9 Editor target, open
+**Handover: WaterLab v0.5, 2026-12-23.** Start with the living shoreline in
+`/Game/WaterLab_v05/L_WaterLab_v05`. Build the UE 5.9 Editor target, open
 the map explicitly and press **Play** or **Simulate**. The editor viewport
-alone is not a buoyancy test. The startup map remains `/Engine/Maps/Templates/OpenWorld`.
+can animate water and shore materials, but automated captures use `-game`.
+The startup map remains `/Engine/Maps/Templates/OpenWorld`. Stop for review
+before the next milestone.
 
 - [Operational README](../MyProject/Tools/WaterLab/README.md): prerequisites, commands, captures and recovery.
 - [Engineering notes](ENGINEERING_NOTES.md): current defaults, derivations, measured results and historical decisions.
@@ -13,7 +15,8 @@ alone is not a buoyancy test. The startup map remains `/Engine/Maps/Templates/Op
 means a specified test passed, not that every configuration works.
 *Experimental* means usable for comparison but not a production contract.
 *Proposed* means design only; *deferred* means outside the next iteration.
-Sections B–D and the future stages in F are proposals, not shipped systems.
+Sections B–D and the future stages in F remain proposals except where
+section A records a verified v0.5 shoreline.
 
 ## A. What exists
 
@@ -29,13 +32,14 @@ Do not select a revision by its subject alone.
 - **v0.3 — `WaterLab_v03` (`8b23237`):** `build_lab.py`, `WaterLabWaves`, `ALabWaveSurface`. Four vertical sine waves, two grids, shared CPU queries and GPU displacement. Fixed boat.
 - **v0.3.1 — `WaterLab_v031` (`fc1d733`):** `build_lagoon.py`, `WaterLabLagoon`, `ALagoonSurface`. Sinusoidal, Sharpened and Gerstner comparison, inverse horizontal mapping, revised detail normals and Crest camera. Fixed boat.
 - **v0.3.2 — `WaterLab_v032` (`2f4495e`):** `build_blue.py`. Steeper blue lagoon, grazing-angle normal filtering, blue crest light and experimental foam mask (off). Last fixed-boat reference.
-- **v0.4 — `WaterLab_v04`:** `build_float.py` redirects the v0.3.2 generator into an empty destination, then replaces only its boat proxy with `AFloatingBoat` and saves again. No earlier map is loaded. Mesh, waves, lighting and cameras are regenerated from the same sources. New classes share the existing lagoon module; package independence does **not** isolate future edits to shared C++.
+- **v0.4 — `WaterLab_v04` (`00cc366`):** `build_float.py` redirects the v0.3.2 generator into an empty destination, then replaces only its boat proxy with `AFloatingBoat` and saves again. No earlier map is loaded. Mesh, waves, lighting and cameras are regenerated from the same sources. New classes share the existing lagoon module; package independence does **not** isolate future edits to shared C++.
+- **v0.5 — `WaterLab_v05`:** `build_shore.py` writes a new package set from the v0.4 sources, generates a living shelf without the baked pale band, and adds `M_Shore`, `M_ShoreRock` and `ALivingShore`. The shoreline material inverse-maps the published Gerstner field, samples recent wave history for wetness, and draws a restrained broken edge. v0.4 remains the baked-shore boat reference.
 
 ### Where changes belong
 
-- [Tools/WaterLab](../MyProject/Tools/WaterLab): `coast.py` produces metre-space geometry and seeded placements. `build_lab.py` supplies asset factories, `bake()`, lighting and the v0.3 graph. `build_lagoon.py` supplies shader expressions; `build_blue.py` owns `PROFILE`, `RATIO`, optics and scene assembly. `build_float.py` owns final actor wiring. Python writes packages, not runtime animation. Editing a `.uasset` does not update its generator.
+- [Tools/WaterLab](../MyProject/Tools/WaterLab): `coast.py` produces metre-space geometry and seeded placements. `build_lab.py` supplies asset factories, `bake()`, lighting and the v0.3 graph. `build_lagoon.py` supplies shader expressions; `build_blue.py` owns `PROFILE`, `RATIO`, optics and scene assembly. `build_float.py` owns v0.4 actor wiring. `build_shore.py` owns v0.5 shoreline materials and `ALivingShore`. Python writes packages, not runtime animation. Editing a `.uasset` does not update its generator.
 - [WaterLabWaves source](../MyProject/Plugins/WaterLabWaves/Source/WaterLabWaves): `Public/LabWaveSurface.h` defines `FLabWave`, `FLabWaveProfile`, `FLabSurfaceSample`. Keep the v0.3 actor as a reference.
-- [WaterLabLagoon source](../MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon): headers in `Public/`, implementations in `Private/`. `LagoonSurface.cpp` owns time, parameter packing and sampling. `MooredBuoyancyComponent.cpp` owns three pose axes. `FloatingBoat.cpp` assembles components. `LagoonRun.cpp` and `BoatRun.cpp` are opt-in non-shipping diagnostics, not gameplay inputs.
+- [WaterLabLagoon source](../MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon): headers in `Public/`, implementations in `Private/`. `LagoonSurface.cpp` owns time, parameter packing and sampling, and can copy that published state onto another MID. `MooredBuoyancyComponent.cpp` owns three pose axes. `FloatingBoat.cpp` assembles components. `LivingShore.cpp` publishes the same state onto shore materials. `LagoonRun.cpp`, `BoatRun.cpp` and `ShoreRun.cpp` are opt-in non-shipping diagnostics, not gameplay inputs.
 - **Requirements:** project plugins enabled by default, UE 5.9.0, Win64 Development Editor, VS 2022 C++ tools, Windows and .NET Framework SDKs. Tested with DX12/SM6, Substrate, Lumen and ray tracing (`Config/DefaultEngine.ini`). Generation needs UE PythonScriptPlugin, GeometryScripting, EditorScriptingUtilities and rendering. No external art, Water Body or buoyancy plugin. Desktop Python/NumPy for boat verification; FFmpeg/libx264 for films; Pillow for older image analyses. These are not runtime dependencies.
 
 ### Shared wave contract
@@ -84,7 +88,7 @@ Displacement is evaluated for ray tracing, not collision.
 
 - `M_Water` uses Substrate Single Layer Water **and** the legacy water output for UE 5.9 ray-tracing shader compatibility. Retain both. Approximate transmission along optical path `l` in cm is `exp(−WaterExtinction × l)` per channel; scattering is tinted albedo times extinction, absorption the remainder. `BaseWaterColour`, `FaceTone` and `ShallowLight` affect appearance, not displacement. Engine depth, lighting and reflections contribute to final colour.
 - `DISPLACEMENT` and `GRADIENT` use the same phases. Interpolated physical slopes combine with filtered travelling ripple normals. `RippleStrength=.055`, `FineRippleStrength=.62`, `Specular=.19`, clear-water `Roughness=.09`. At grazing angles the shader attenuates detail, not the physical slope. The old offshore diamond pattern was strongly reduced by disabling ripple normals, not grid changes. Do not diagnose every bright patch as foam or a mesh seam.
-- `coast.height()` supplies a winding, sloped seabed with a bank and offshore drop. `shelf()` samples 20 cm near the cove and 1 m outside, baking static sand wetness and contact tints. `scene()` places rock/grass depth references, pines, pier and boat. `bake()` converts to cm, fixes winding, builds normals/tangents and saves non-colliding meshes. `M_Coast` reads vertex colours. Each modern lab contains `SM_Shelf`, `SM_Rock`, `SM_Grass`, `SM_Pine`, `SM_Pier`, `SM_Boat`, both `SM_WaterGrid_*` meshes, two materials, `MI_Lagoon` and the map.
+- `coast.height()` supplies a winding, sloped seabed with a bank and offshore drop. `shelf()` samples 20 cm near the cove and 1 m outside. v0.2–v0.4 bake static sand wetness and contact tints. v0.5 keeps contact tints, omits the baked wet/pale band, and lets `M_Shore` compute `waterZ − terrainZ` from the published waves. `scene()` places rock/grass depth references, pines, pier and boat. `bake()` converts to cm, fixes winding, builds normals/tangents and saves non-colliding meshes. `M_Coast` reads vertex colours. Each modern lab contains `SM_Shelf`, `SM_Rock`, `SM_Grass`, `SM_Pine`, `SM_Pier`, `SM_Boat`, both `SM_WaterGrid_*` meshes, water materials, `MI_Lagoon` and the map. v0.5 also contains shore materials.
 - `AFloatingBoat` has a movable `Waterline` root and non-colliding `BoatVisual` child. `UMooredBuoyancyComponent` receives an explicit `ALagoonSurface` instance. After water publication, it samples eight weighted footprint stations, fitting `z = c + sx x + sy y` in heading-local XY. It follows `c + offset`, `atan(sx)` and `−atan(sy cos(pitch))` with separate gains and damped springs. It preserves XY and yaw. See [station layout and response settings](ENGINEERING_NOTES.md#v04-moored-boat).
 - This is **kinematic support**, not a displaced-volume or rope simulation. The hull can intersect a curved wave. No shore collision, wake feedback, wind, propulsion, sail animation or navigation exists. The finite patch is not an ocean streaming solution.
 
@@ -93,17 +97,25 @@ Displacement is evaluated for ray tracing, not collision.
 Use the README wrappers; outputs below `Saved/` are local and replaceable.
 `capture_lab.py` is for v0.1/v0.2, `run_waves.ps1` for v0.3,
 `run_lagoon.ps1` and `inspect_lagoon.py` for v0.3.1, `run_blue.ps1`
-and `inspect_blue.py` for v0.3.2. Use **Show Probes** on water and **Show
-Stations** on the boat in simulation. Cyan marks sample centres, yellow
-marks normals. A fitted, damped hull should not coincide with every point.
+and `inspect_blue.py` for v0.3.2, `run_float.ps1` for v0.4 and
+`run_shore.ps1` for v0.5. Use **Show Probes** on water, **Show
+Stations** on the boat and **Show Waterline** on the shore actor.
+Cyan marks sample centres, yellow marks normals. A fitted, damped hull
+should not coincide with every point.
 
-**Verified here:** `run_float.ps1` passed Depth, Check, Live and Film.
-The 25 cm Gerstner grid peaked at 0.2006 cm absolute error across six
-held phases (2 cm limit). The engine recorded 4,717 controlled rows and
-1,368 live rows; no measured XY/yaw drift. Live Z ranged from −27.56 to
-+22.98 cm. Three six-second movies and four corresponding stills were
-created. This is a short test of one hull and berth, not a production
-stability, collision, latency or performance certification.
+**Verified here:** `run_shore.ps1` passed Depth, Check, Cases, Film, Boat
+and Bench. The 25 cm Gerstner grid peaked at 0.2006 cm. Default-lagoon
+waterline travel was 3.562 m over the 8 s Check and 3.683 m in Film.
+Increased amplitude widened the swash to 4.744 m; reduced amplitude
+narrowed it to 1.349 m. Boat Check on v0.5 matched the v0.4 heave
+extrema. Four six-second movies, Cases stills and same-session 1080p
+timings were recorded. History sampling produced temporary wet sand, so
+no wetness render target was added. This is a short cove test, not a
+production swash, obstacle or drying certification. v0.4 Depth and Check
+still passed on the shared module.
+
+**v0.4 control, preserved:** `run_float.ps1` passed Depth, Check, Live
+and Film on the baked-shore map. Live Z ranged from −27.56 to +22.98 cm.
 
 ## B. Remaining water systems — proposed
 
@@ -136,6 +148,11 @@ single-valued query surface. A depth-to-wave-height criterion needs local
 calibration; compression alone does not prove breaking.
 
 ### Swash, wet sand and obstacles
+
+v0.5 evaluates the displaced Gerstner surface in the shore material at
+each coastal pixel, using `waterZ − terrainZ` and three rewind ages.
+That was enough for this cove. The atlas, transect and obstacle-distance
+plan below remains the proposed generalization for other coasts.
 
 Bake a local terrain-height atlas from the same shelf triangles plus a
 shore/obstacle distance field from the final placements. Store transform,
@@ -196,10 +213,18 @@ for places the design actually lets a player visit.
 
 ## F. Delivery sequence and acceptance gates
 
-**Completed reference — v0.4.** Preserve the above results as a control.
-The following stages are proposals, not commitments. Each requires an
-isolated map, the checks in E, updated status here and actual parameters,
-results and commands in the notes/README. Stop at each gate for review.
+**Completed reference — v0.5.** Preserve the v0.4 boat results and the
+v0.5 shoreline results as controls. Do not start the next major milestone
+until v0.5 has been reviewed. The following stages are proposals, not
+commitments. Each requires an isolated map, the checks in E, updated
+status here and actual parameters, results and commands in the notes/README.
+Stop at each gate for review.
+
+v0.5 implemented a first living shoreline: shared-wave intersection,
+history-sampled wetness, restrained foam and rock wetting. Remaining
+stage-4 work below is still proposed: terrain-height atlases, obstacle
+distance, render-target history if longer drying is required, and
+connected inland rejection.
 
 ### 1. Generalize hull support and establish safe water
 
@@ -221,8 +246,8 @@ results and commands in the notes/README. Stop at each gate for review.
 
 ### 4. Local water interaction
 
-- **Depends on:** stages 2–3. Extend a new derivative of `build_blue.py` and `M_Coast`; add a bounded history owner beside the surface actor.
-- **Steps:** test connected swash, wetness decay, obstacle contact and crest aeration separately before compositing. Risk: persistent trails, inland flooding and foam replacing reflections.
+- **Depends on:** stages 2–3. v0.5 already ships a cove-scale intersection, history wetness and restrained edge on a new map. Further work should extend a new derivative, not overwrite `WaterLab_v05`.
+- **Steps:** if review asks for longer drying, measure the 3 s history limit first, then consider a bounded history owner. Add obstacle distance and connected-swash rejection before compositing crest aeration. Risk: persistent trails, inland flooding and foam replacing reflections.
 - **Accept:** moving front follows measured wave crossings, retreat leaves fading wetness, dry barriers stay dry, flat water produces no crest foam, histories pause cleanly. Document transforms, thresholds, decay, texture memory and GPU cost. Overturning breakers remain deferred.
 
 ### 5. Sailing, then wakes

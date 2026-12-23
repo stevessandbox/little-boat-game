@@ -108,7 +108,7 @@ def contact_shade(xs, ys, rocks, plants):
     return shade
 
 
-def shelf(rocks, plants):
+def shelf(rocks, plants, living=False):
     mesh = Mesh()
     xs, ys = samples(-8, 18), samples(-10, 20)
     shade = contact_shade(xs, ys, rocks, plants)
@@ -117,13 +117,16 @@ def shelf(rocks, plants):
             z = height(x, y)
             meadow = smooth(0.39, 1.03, z + 0.07 * sin(y * 2))
             color = blend((0.78, 0.66, 0.45), (0.33, 0.47, 0.11), meadow)
-            # Feather damp sand across the waterline. Broken pale patches sit
-            # just below it, not on a fixed width strip around the entire beach.
-            wet = smooth(-0.24, -0.01, z) * (1 - smooth(0.015, 0.23, z))
-            color = blend(color, (0.52, 0.415, 0.29), wet)
-            edge = 1 - smooth(0.012, 0.068, abs(z + 0.05))
-            breaks = 0.5 + 0.25 * sin(2.8*y + x) + 0.25 * sin(6.3*x - y)
-            color = blend(color, (0.96, 0.94, 0.79), edge * breaks * 0.72)
+            # v0.2–v0.4 bake a static damp band and pale patches. The living
+            # shoreline leaves dry vertex colours and lets M_Shore wet the sand.
+            if not living:
+                # Feather damp sand across the waterline. Broken pale patches sit
+                # just below it, not on a fixed width strip around the entire beach.
+                wet = smooth(-0.24, -0.01, z) * (1 - smooth(0.015, 0.23, z))
+                color = blend(color, (0.52, 0.415, 0.29), wet)
+                edge = 1 - smooth(0.012, 0.068, abs(z + 0.05))
+                breaks = 0.5 + 0.25 * sin(2.8*y + x) + 0.25 * sin(6.3*x - y)
+                color = blend(color, (0.96, 0.94, 0.79), edge * breaks * 0.72)
             light = 0.93 + 0.06 * sin(x + y * 0.5) + 0.04 * cos(3 * y - x)
             light *= 1 - shade.get((i, j), 0)
             mesh.vertex((x, y, z), tint(color, light), (x/100 + 0.5, y/100 + 0.5))
@@ -225,7 +228,7 @@ def boat():
     return mesh
 
 
-def scene():
+def scene(living=False):
     unit = (1, 1, 1)
     rng = Random(29)
     rocks, plants = [], []
@@ -266,7 +269,7 @@ def scene():
             a, b = x + rng.uniform(-1.8, 1.8), y + rng.uniform(-1.2, 1.2)
             s = rng.uniform(0.09, 0.34)
             rocks.append(("Shingle", (a, b, height(a, b)), rng.randrange(360), (s, s, s*0.7)))
-    yield "Shelf", shelf(rocks, plants), [("Sand shelf", (0, 0, 0), 0, unit)]
+    yield "Shelf", shelf(rocks, plants, living), [("Sand shelf", (0, 0, 0), 0, unit)]
     yield "Pier", dock(), [("Tide pier", (6.4, 4, 0), 0, unit)]
     yield "Boat", boat(), [("Boat proxy", (0, 0, 0), 150, unit)]
     yield "Rock", rock(), rocks

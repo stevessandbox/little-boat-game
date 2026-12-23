@@ -21,9 +21,12 @@ for proposed work and acceptance criteria.
   and original lagoon plugin at `fc1d733`.
 - **Reference v0.3.2:** `MyProject/Content/WaterLab_v032/L_WaterLab_v032.umap`
   at `2f4495e`, the last fixed-boat map.
-- **Working v0.4:** `MyProject/Content/WaterLab_v04/L_WaterLab_v04.umap`.
+- **Reference v0.4:** `MyProject/Content/WaterLab_v04/L_WaterLab_v04.umap`
+  at `00cc366`, the last baked-shore boat map.
+- **Working v0.5:** `MyProject/Content/WaterLab_v05/L_WaterLab_v05.umap`.
   All versions have their own `M_Water`, `MI_Lagoon`, `M_Coast`, `SM_Shelf`,
-  `SM_Rock`, `SM_Grass`, `SM_Pine`, `SM_Pier` and `SM_Boat`. The duplication
+  `SM_Rock`, `SM_Grass`, `SM_Pine`, `SM_Pier` and `SM_Boat`. v0.5 also owns
+  `M_Shore`, `MI_Shore`, `M_ShoreRock` and `MI_ShoreRock`. The duplication
   prevents a material or mesh edit from silently changing both sides of a
   comparison. Check the package path, not just the asset name.
 - **Source of truth:** [coast.py](../MyProject/Tools/WaterLab/coast.py) for
@@ -35,6 +38,8 @@ for proposed work and acceptance criteria.
   calls that generator with new root and map paths in a dedicated process,
   then replaces the new `Boat proxy` and saves again. Require the final
   `Floating boat built:` message, not just the intermediate blue lagoon save.
+  [build_shore.py](../MyProject/Tools/WaterLab/build_shore.py) owns the v0.5
+  shoreline materials, living shelf, `ALivingShore` actor and Shore camera.
   These generators live under
   `MyProject/Tools/WaterLab/`. The saved packages are generated deliverables;
   in-editor edits do not flow back to Python. Prototype overrides on the
@@ -281,6 +286,82 @@ No editor-only viewport motion, independent oscillators or mesh traces.
    collision, grounding, displaced-volume model, wind, propulsion or wake.
    A valid fit is not proof of keel clearance or a dry deck.
 
+## v0.5: living shoreline
+
+The level keeps the v0.4 water profile, water graph, lighting, boat and
+comparison cameras. `build_shore.py` writes a new `/Game/WaterLab_v05`
+package set, calls `coast.scene(living=True)` and adds `M_Shore` /
+`MI_Shore` on the sand shelf plus `M_ShoreRock` / `MI_ShoreRock` on rocks.
+Grass, pines and the pier still use `M_Coast`. The generator does not load
+or resave v0.4. Package independence still does not isolate later edits to
+shared C++.
+
+`ALagoonSurface::Publish()` now packs the four waves and then calls
+`ApplyPublishedParameters()`. That helper copies `Swell`/`Secondary`/
+`CrossWave`/`Chop` as `(kx, ky, A, wrappedPhase)`, `WaveShape.rg` as
+effective Q and harmonic, `WaveOmega` as the four angular frequencies in
+rad/s, `WaterOrigin` as actor XYZ plus yaw degrees, and `SurfaceSeconds`.
+The water MID still consumes the same packed waves. Shore materials need
+omega and origin so they can rewind phase and transform world XY without a
+second clock.
+
+[LivingShore.h](../MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon/Public/LivingShore.h)
+and [LivingShore.cpp](../MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon/Private/LivingShore.cpp)
+add `ALivingShore` (`Shore | Living shoreline`). It ticks in
+`TG_PostPhysics` after the lagoon publication, including editor viewports.
+`BeginPlay` registers the assigned `Water` actor as a tick prerequisite.
+`BindMaterials()` finds static meshes whose slot 0 is `MI_Shore` or
+`MI_ShoreRock` (or a MID of those parents) and creates per-component
+dynamic instances. Each tick copies the published lagoon parameters onto
+those MIDs. The actor does not own time, sample a private wave field or
+write a wetness render target. `bShowWaterline` draws a cyan debug
+polyline from CPU samples against a duplicated analytic shelf; that debug
+path is not the material.
+
+The shoreline Custom node in `build_shore.py` evaluates the same inverse
+Gerstner mapping as `SampleWaterSurface`. World XY is transformed into
+lagoon local space with `WaterOrigin`. For each history age the shader
+iterates `u ← u − J⁻¹(X(u) − target)` up to six times, residual 1e-8 cm²,
+then reconstructs height and fixed-XY vertical speed. Local depth is
+`WaterOrigin.z + height − worldZ`, in centimetres. Pixels more than
+`ShoreBandCm` (default 100 cm) above or below the water origin skip the
+wave solve and return a dry or fully wet constant. That early-out keeps
+the four inverse solves on the coastal band.
+
+History ages default to 0, `HistoryAge1=0.5`, `HistoryAge2=1.5` and
+`HistoryAge3=3.0` seconds. Rewinding uses `phase + ω × age` on the
+already published wrapped phase. Wetness is
+`max(cover(depth_now), cover(depth_age) × exp(−age / HistoryTau))` with
+`cover = smoothstep(−2.5, 2.0, depth)` and `HistoryTau=2.4` s. A point
+that was underwater 3 s ago retains `exp(−3/2.4) ≈ 0.29` of that past
+cover. This is recent wave-history sampling, not a persistent buffer.
+The 6 s films showed wet sand remaining after retreat, so a render-target
+history was not added.
+
+Foam uses current depth, vertical speed and a spatial breakup, not water
+brightness. `Advancing = saturate(speed / 18 cm/s)`. A lip sits on the
+exposed waterline (`smoothstep(−2.2, 0.3, depth)` fading by 5.2 cm). A
+shallow wash occupies `FoamMinCm=3` to `FoamMaxCm=8`, with 1–2.5 cm
+feathers. `Edge = max(lip, band)` is multiplied by a two-scale sine
+breakup, `lerp(0.28, 1, Advancing)` and `FoamIntensity=0.58`. Sand lerps
+from vertex colour toward `Dry × WetTint` `(0.46, 0.42, 0.36)` and then
+toward `FoamColour` `(0.88, 0.91, 0.89)`. Rock uses a cooler wet tint
+`(0.42, 0.46, 0.48)` and 0.72× foam. Roughness falls from `DryRoughness
+0.83` to `WetRoughness 0.42` on sand and `0.38` on rock. Crest foam on
+`M_Water` remains off. Ordinary sun glints are not treated as foam.
+
+`coast.shelf(..., living=True)` keeps the dry sand/meadow vertex colours
+and contact shade, and omits the v0.2–v0.4 baked damp band and pale
+patches. The default `living=False` path is unchanged for earlier
+generators. v0.5 adds a Shore camera at `(−1.8, −10.6, 2.9)` m, pitch
+−17°, yaw 46°, FOV 46°. Gameplay, Overhead, Low and Crest stay at the
+v0.4 poses.
+
+Python remains an authoring tool. Runtime shoreline response is the
+material plus `ALivingShore` publication. The generator refuses a
+populated `WaterLab_v05` destination and does not overwrite authored
+runtime assets in earlier folders.
+
 ## Geometry and lighting
 
 `coast.scene()` returns `Mesh` buffers and placements in metres. `bake()`
@@ -295,6 +376,8 @@ linear vertex colours, two-sided, roughness `0.83`. Seeds 4 (blades) and 29
   shelf has 45,305 vertices and 89,760 triangles, up from 40,401 and 80,000.
 - `shelf()` bakes damp sand from −24 to +23 cm relative to sea level and
   broken pale patches centred 5 cm below it. No foam mesh or simulation.
+  v0.5 passes `living=True` so the new shelf keeps dry vertex colours and
+  lets `M_Shore` wet the sand from the shared wave field.
   `contact_shade()` takes the strongest nearby plant/rock footprint, not a
   sum that blackens clusters. This is static colour, not a dynamic shadow:
   moving props or sea level requires regenerating the shelf.
@@ -567,3 +650,67 @@ limits for this fixture, not a general guarantee against jitter. The fit
 uses the same surface API; the separate depth test checks that API against
 rendered water. No endurance, multi-boat, severe hitch, collision, packaged
 build or isolated buoyancy cost test.
+
+### v0.5 verification (UE 5.9.0, 2026-12-23)
+
+Win64 Development Editor compiled. Commandlet generation produced 16
+packages. No existing tracked content, `.uproject` or config changed
+relative to `00cc366`. Shared `LagoonSurface` now publishes omega and
+origin; `BoatRun` accepts `-BoatRunDir` and still defaults to
+`WaterLab_v04`. Same Windows DX12 host as the earlier benches: Ryzen 7
+7700X, RTX 4080, Epic quality, Lumen and ray tracing.
+
+`run_shore.ps1` passed Depth, Check, Cases, Film, Boat and Bench.
+The open editor held MCP port 8000; the wrapper ignores those two bind
+errors. `run_float.ps1` still treats them as failure, so the v0.4 Depth
+and Check regressions were run with the same ignore filter.
+
+- **Depth:** `-LagoonRun=Check` on v0.5, isolated `-UserDir`. 25 cm grid.
+  Peak absolute cm matched the v0.4 control: Sinusoidal 0.2005, Sharpened
+  0.3258, Gerstner 0.2006; original-profile Sinusoidal 0.0676; capped
+  Gerstner 0.2824. v0.4 Depth on the shared C++ reproduced the same peaks.
+- **Check:** `Private/ShoreRun.cpp` freezes the lagoon clock, steps 1/30 s
+  and samples five Y transects from X=4.0 to 18.0 m. `verify_shore.py`
+  finds the `waterZ − 100×coast.height` zero crossing. Mean waterline
+  travel over 8 s: Flat 0.000 m, Reduced 1.349 m, Lagoon 3.562 m,
+  Increased 4.744 m, Rotated 3.810 m, Fast 4.003 m. Amplitude widened the
+  swash. Flat water did not move the shoreline.
+- **Cases:** Shore and Overhead stills at t=0, 1.5 and 3.0 s for Flat,
+  Lagoon, Reduced, Increased, Rotated (+35°) and Fast (1.5× frequency,
+  −20°). Mean travel over those 3 s: Flat 0.000, Reduced 1.035, Lagoon
+  3.005, Increased 3.577, Rotated 3.083, Fast 2.985 m. Flat stills keep a
+  stationary wet contact. Reduced swash stays narrow. Increased water
+  covers more of the near rocks. Rotated and Fast change the contact
+  shape rather than sliding a uniform strip.
+- **Film:** 120 warmup frames, then 180 frames / 6.000 s at 1280×720 and
+  30 fps for Overhead, Low, Gameplay and Shore. Captures run from
+  t=4.000 s to t=9.967 s so every camera shares the same clock. Mean film
+  waterline travel 3.683 m; the four cameras shared the same logged
+  crossings. Overhead_000 mean luminance 101.8 after the longer warmup.
+  Shore_000 vs Shore_045 shows water leaving then covering the beach,
+  with darker wet sand after retreat. Shore beach-crop frame deltas stayed small (mean 2.06, p95
+  3.19). v0.4 Overhead still has the baked pale shelf (beach-crop pale
+  fraction 0.0325); v0.5 Overhead_060 is 0.0120, from broken foam rather
+  than a stationary stripe. Gameplay and Low keep the v0.4 water look,
+  boat silhouette and sunlight glints.
+- **Boat:** `-BoatRun=Check -BoatRunDir=WaterLab_v05`. `verify_float.py`
+  passed. Default 60 Hz Z spanned −27.53…22.94 cm, matching the v0.4
+  fixture. v0.4 Check on the shared module reproduced the same extrema
+  and 30/60/120 Hz deltas.
+- **Bench:** 1920×1080 Gameplay, live waves, 300 warmup + 900 measured
+  frames, no recording. Mean / median / p95 ms, run order v0.5, v0.4
+  Gerstner, v0.5: v0.5 wall 7.085/6.590/11.021 then 7.724/7.264/11.637;
+  GPU 5.509/5.086/7.766 then 5.406/5.090/7.525. Same-session v0.4
+  Gerstner wall 6.496/6.077/10.041; GPU 5.292/4.747/8.156. Whole-frame
+  GPU median rose by about 0.34 ms. These are scene times, not an
+  isolated shore-shader cost. Wall p95 remains noisy.
+
+History sampling was sufficient for the reviewed drying interval, so no
+wetness render target was introduced. Remaining limits: coverage older
+than 3 s is forgotten; foam is a depth/speed mask, not a fluid solver;
+rocks use the same intersection without obstacle-aware foam or
+diffraction; the water mesh still occupies the terrain intersection as
+before; grass, pines and the pier stay on `M_Coast`; the debug polyline
+duplicates `coast.height()`; early-out uses origin Z ± `ShoreBandCm`
+rather than a baked shore mask. No packaged build, Insights trace or
+second GPU. Stop for review before the next milestone.

@@ -72,6 +72,9 @@ public:
     UFUNCTION(BlueprintPure, Category="Water")
     bool SampleWaterSurface(FVector WorldLocation, FLabSurfaceSample& Sample) const;
 
+    /** Copy the packed GPU wave state. Shore materials must use this, not a second clock. */
+    void ApplyPublishedParameters(class UMaterialInstanceDynamic& Dest) const;
+
 private:
     friend struct FLagoonRun;
     void Publish();
