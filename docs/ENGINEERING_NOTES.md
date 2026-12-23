@@ -3,7 +3,8 @@
 Keep this document current with significant implementation changes. Update the
 relevant sections, including verification and remaining limits. The
 [research findings](ENVIRONMENT_RESEARCH_FINDINGS.md) describe goals, not a
-list of shipped features.
+list of shipped features. See the [water and world roadmap](WATER_AND_WORLD_IMPLEMENTATION_ROADMAP.md)
+for proposed work and acceptance criteria.
 
 ## WaterLab: ownership and recovery
 
@@ -18,7 +19,9 @@ list of shipped features.
   and original `WaterLabWaves` plugin at `8b23237`.
 - **Reference v0.3.1:** `MyProject/Content/WaterLab_v031/L_WaterLab_v031.umap`
   and original lagoon plugin at `fc1d733`.
-- **Working v0.3.2:** `MyProject/Content/WaterLab_v032/L_WaterLab_v032.umap`.
+- **Reference v0.3.2:** `MyProject/Content/WaterLab_v032/L_WaterLab_v032.umap`
+  at `2f4495e`, the last fixed-boat map.
+- **Working v0.4:** `MyProject/Content/WaterLab_v04/L_WaterLab_v04.umap`.
   All versions have their own `M_Water`, `MI_Lagoon`, `M_Coast`, `SM_Shelf`,
   `SM_Rock`, `SM_Grass`, `SM_Pine`, `SM_Pier` and `SM_Boat`. The duplication
   prevents a material or mesh edit from silently changing both sides of a
@@ -28,7 +31,11 @@ list of shipped features.
   for v0.3, shared factories and lighting, and
   [build_lagoon.py](../MyProject/Tools/WaterLab/build_lagoon.py) for the v0.3.1
   graph, bounds, actor and cameras. [build_blue.py](../MyProject/Tools/WaterLab/build_blue.py)
-  owns the v0.3.2 profile, graph and level. These generators live under
+  owns the v0.3.2 profile, graph and level. [build_float.py](../MyProject/Tools/WaterLab/build_float.py)
+  calls that generator with new root and map paths in a dedicated process,
+  then replaces the new `Boat proxy` and saves again. Require the final
+  `Floating boat built:` message, not just the intermediate blue lagoon save.
+  These generators live under
   `MyProject/Tools/WaterLab/`. The saved packages are generated deliverables;
   in-editor edits do not flow back to Python. Prototype overrides on the
   working instance, then encode approved defaults in source and regenerate.
@@ -224,6 +231,56 @@ not a physical breaking threshold. It has no persistence, obstacle distance,
 shoreline, wakes or buoyancy. Future contact foam needs a separate spatial
 signal; ordinary highlights are not evidence of breaking.
 
+## v0.4: moored boat
+
+The level uses the v0.3.2 water profile, graph, geometry, lighting and
+cameras without changes. Classes live in the existing `WaterLabLagoon`
+module. `Public/FloatingBoat.h` and `Private/FloatingBoat.cpp` assemble
+`AFloatingBoat`: a movable `Waterline` root, a non-colliding `BoatVisual`
+child using this map's `SM_Boat` and a `UMooredBuoyancyComponent`. The
+actor's own tick is only for diagnostics. The boat starts at XY (0,0),
+yaw 150°, scale 1. The hull outline in `coast.boat()` spans X −2…2.45 m,
+maximum beam 1.74 m. The origin represents the design waterline.
+
+[MooredBuoyancyComponent.h](../MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon/Public/MooredBuoyancyComponent.h)
+exposes `FHullStation`, `FFloatResponse` and the Blueprint-spawnable
+component. [MooredBuoyancyComponent.cpp](../MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon/Private/MooredBuoyancyComponent.cpp)
+does not inspect hull art, shader parameters or a particular level.
+`BeginPlay` registers the assigned `Water` actor as a tick prerequisite.
+`TickComponent` runs in `TG_PostPhysics` after the `TG_PrePhysics` publication.
+No editor-only viewport motion, independent oscillators or mesh traces.
+
+1. `FitWaterplane` projects local XY stations through owner scale and yaw
+   only. Ignoring the previous tilt avoids pose feedback. X forward, Y
+   starboard. Defaults `(x cm, ±y cm, weight per point)`:
+   `(155, ±18, .50)`, `(75, ±58, .90)`, `(−48, ±68, 1)`, `(−145, ±44, .70)`.
+   The narrower ends carry less weight. Nonpositive weights are skipped.
+2. Query `ALagoonSurface::SampleWaterSurface` at each world XY. Fit the
+   plane minimizing `Σ w (z − c − sx x − sy y)²` with weighted centred
+   moments in hull axes. `c = meanZ − sx meanX − sy meanY` is evaluated
+   at the pivot, not the station centroid. Missing water, failed queries
+   or a degenerate fit set `bValidContact=false`, stop velocity and hold
+   the last transform. At least three non-collinear supports are necessary.
+3. Targets: `c + WaterlineOffsetCm` (default 0), `p = atan(sx)` and
+   `r = −atan(sy cos p)` (positive UE roll lowers +Y). Convert to degrees,
+   apply `PitchGain=.96`, `RollGain=.8` and limit each **target** to
+   `±MaxTiltDegrees` (12°). `TargetHeightCm` and `TargetRotation` are not
+   the lagged pose. Check `bValidContact` before reading them.
+4. Each axis follows `x″ = ω²(target − x) − 2ζω x′`, `ω = 2π f`.
+   Defaults `(FrequencyHz, DampingRatio)`: Heave `(1.55,.86)`, Pitch
+   `(1.2,.92)`, Roll `(1.05,.93)`. Frequency controls responsiveness;
+   more damping suppresses overshoot. Runtime limits: 0.1–4 Hz, ζ 0.2–1.5.
+   Velocity is integrated before position. Interpolate targets over
+   approximately 1/120 s or smaller steps, at most 12 per tick, using
+   **wave clock differences**, capped at 0.1 s. First valid contact
+   initializes directly, freeze holds pose, rewind clears velocity.
+   A large seek is not a replay of the intervening history.
+5. Set owner Z, pitch and roll while preserving current XY and yaw. This
+   kinematic approximation deliberately has a single pose writer. Do not
+   enable rigid-body simulation on that root. No physical mooring line,
+   collision, grounding, displaced-volume model, wind, propulsion or wake.
+   A valid fit is not proof of keel clearance or a dry deck.
+
 ## Geometry and lighting
 
 `coast.scene()` returns `Mesh` buffers and placements in metres. `bake()`
@@ -266,7 +323,7 @@ Unchanged camera positions in metres, pitch/yaw and horizontal FOV:
 - `Overhead`: `(0, 4, 43)`, −90°/90°, 68°. Check shore and depth markers.
 - `Low`: `(−6, −13, 6.3)`, −23.2°/65°, 54°. Check pier reflections and banding.
 - v0.3.1 adds `Crest`: `(−11, −9, 1.28)`, −9°/38°, 48°. Compare the moving
-  waterline against the fixed hull. The original three views are unchanged.
+  waterline against the hull (fixed through v0.3.2). The original three views are unchanged.
 
 The generator's vertex attributes, indices, grid bounds and repeatability
 passed local checks. The five rock pivots match the analytic shelf within
@@ -469,3 +526,44 @@ These local comparisons do not prove absence of motion shimmer. Dark
 reflected silhouettes and occasional strong glints remain near grazing
 angles. The preview can form isolated fleck clusters; leave it off for
 normal review. No new runtime dependency, packaged build or GPU cost test.
+
+### v0.4 verification (UE 5.9.0, 2026-12-23)
+
+Win64 Development Editor compiled. Commandlet generation produced 12 packages,
+zero errors/warnings. No existing tracked content, plugin source, generation
+script, `.uproject` or config changed relative to `2f4495e`. Same Windows
+DX12 test host as above. `run_float.ps1` passed all four modes:
+
+- **Depth:** `-LagoonRun=Check`, isolated `-UserDir`, 25 cm. Six held phases
+  × 3,969 points per shape. Peak absolute cm: Sinusoidal 0.2005, Sharpened
+  0.3258, Gerstner 0.2006; capped stress 0.2824. Below 2 cm. This checks
+  water geometry, not spring lag or live presentation latency.
+- **Check:** `Private/BoatRun.cpp` samples the actual actor and visual after
+  the component in `TG_PostUpdateWork`, re-queries the stations and logs
+  CSV. It changes wave inputs, not boat transforms. 4,717 rows across
+  seven 10 s runs, each followed by 30 frozen ticks. Flat stayed level.
+  At 60 Hz the default spanned −27.53…22.94 cm Z. Sheltered (0.4× amplitude,
+  +35°, 0.5× frequency) spanned −11.36…11.22 cm. Beam (+90°) reached
+  6.96° roll. Fast (1.3×, −50°, 1.5× frequency) reached 10.41° pitch.
+  Frequency tests divide wave periods by the requested rate, not global
+  time dilation. Comparing default 30 vs 120 Hz at matched times from 3–10 s
+  gave peak deltas 0.01216 cm / 0.00377° / 0.00380° (Z/pitch/roll);
+  60 vs 120 gave 0.00243 cm / 0.00076° / 0.00076°.
+- **Live:** unmodified game clock, 1,368 rows over 10.001 s. Z
+  −27.559…22.980 cm, pitch −7.491…7.394°, roll −5.390…5.409°.
+  After 3 s peak per-frame changes were 1.005 cm / 0.202° / 0.137°
+  or less. No recorded XY/yaw drift, detached visual or failed contact.
+- **Film:** 3 s pre-roll per camera. Matched Crest, Low and Gameplay movies
+  (180 frames each, 1280 × 720, 30 fps); four stills including Overhead
+  at t=5 s. Crest frames 014 and 051 show the hull low and high against
+  the pier. The close camera crops the sail; use Gameplay for the full rig.
+
+[verify_float.py](../MyProject/Tools/WaterLab/verify_float.py) independently
+fits logged heights with NumPy least squares (targets within 0.001 cm or
+degrees). It checks transform bounds, speed, frozen frames, tracking versus
+a static pose, acceleration from consecutive interval velocities after
+settling, cross-rate agreement and matched movie poses. These are regression
+limits for this fixture, not a general guarantee against jitter. The fit
+uses the same surface API; the separate depth test checks that API against
+rendered water. No endurance, multi-boat, severe hitch, collision, packaged
+build or isolated buoyancy cost test.

@@ -1,0 +1,238 @@
+# Little Boat Game — water and world implementation roadmap
+
+**Handover: WaterLab v0.4, 2026-12-23.** Start with the floating boat in
+`/Game/WaterLab_v04/L_WaterLab_v04`. Build the UE 5.9 Editor target, open
+the map explicitly and press **Play** or **Simulate**. The editor viewport
+alone is not a buoyancy test. The startup map remains `/Engine/Maps/Templates/OpenWorld`.
+
+- [Operational README](../MyProject/Tools/WaterLab/README.md): prerequisites, commands, captures and recovery.
+- [Engineering notes](ENGINEERING_NOTES.md): current defaults, derivations, measured results and historical decisions.
+- [Water study](WATER_RENDERING_STUDY.md) and [environment research](ENVIRONMENT_RESEARCH_FINDINGS.md): visual goals and candidate techniques, not a feature inventory.
+
+**Status language:** *implemented* means present in source/assets; *verified*
+means a specified test passed, not that every configuration works.
+*Experimental* means usable for comparison but not a production contract.
+*Proposed* means design only; *deferred* means outside the next iteration.
+Sections B–D and the future stages in F are proposals, not shipped systems.
+
+## A. What exists
+
+### Recover a known scene
+
+Paths below are relative to `MyProject/`. Each folder under `Content/` owns
+its own map (prefix `L_` plus folder name), material and mesh packages.
+Recover historical **source and assets together** in a separate checkout.
+Do not select a revision by its subject alone.
+
+- **v0.1 — `WaterLab` (`8127033`):** flat engine plane, depth-sensitive Single Layer Water, generated low-poly cove, fixed boat and Gameplay, Low and Overhead cameras.
+- **v0.2 — `WaterLab_v02` (`423f898`):** animated multi-scale ripple detail, underwater light variation, better shallows, contact shading and baked damp beach. Still no moving geometry. Use these two commits for their original generators.
+- **v0.3 — `WaterLab_v03` (`8b23237`):** `build_lab.py`, `WaterLabWaves`, `ALabWaveSurface`. Four vertical sine waves, two grids, shared CPU queries and GPU displacement. Fixed boat.
+- **v0.3.1 — `WaterLab_v031` (`fc1d733`):** `build_lagoon.py`, `WaterLabLagoon`, `ALagoonSurface`. Sinusoidal, Sharpened and Gerstner comparison, inverse horizontal mapping, revised detail normals and Crest camera. Fixed boat.
+- **v0.3.2 — `WaterLab_v032` (`2f4495e`):** `build_blue.py`. Steeper blue lagoon, grazing-angle normal filtering, blue crest light and experimental foam mask (off). Last fixed-boat reference.
+- **v0.4 — `WaterLab_v04`:** `build_float.py` redirects the v0.3.2 generator into an empty destination, then replaces only its boat proxy with `AFloatingBoat` and saves again. No earlier map is loaded. Mesh, waves, lighting and cameras are regenerated from the same sources. New classes share the existing lagoon module; package independence does **not** isolate future edits to shared C++.
+
+### Where changes belong
+
+- [Tools/WaterLab](../MyProject/Tools/WaterLab): `coast.py` produces metre-space geometry and seeded placements. `build_lab.py` supplies asset factories, `bake()`, lighting and the v0.3 graph. `build_lagoon.py` supplies shader expressions; `build_blue.py` owns `PROFILE`, `RATIO`, optics and scene assembly. `build_float.py` owns final actor wiring. Python writes packages, not runtime animation. Editing a `.uasset` does not update its generator.
+- [WaterLabWaves source](../MyProject/Plugins/WaterLabWaves/Source/WaterLabWaves): `Public/LabWaveSurface.h` defines `FLabWave`, `FLabWaveProfile`, `FLabSurfaceSample`. Keep the v0.3 actor as a reference.
+- [WaterLabLagoon source](../MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon): headers in `Public/`, implementations in `Private/`. `LagoonSurface.cpp` owns time, parameter packing and sampling. `MooredBuoyancyComponent.cpp` owns three pose axes. `FloatingBoat.cpp` assembles components. `LagoonRun.cpp` and `BoatRun.cpp` are opt-in non-shipping diagnostics, not gameplay inputs.
+- **Requirements:** project plugins enabled by default, UE 5.9.0, Win64 Development Editor, VS 2022 C++ tools, Windows and .NET Framework SDKs. Tested with DX12/SM6, Substrate, Lumen and ray tracing (`Config/DefaultEngine.ini`). Generation needs UE PythonScriptPlugin, GeometryScripting, EditorScriptingUtilities and rendering. No external art, Water Body or buoyancy plugin. Desktop Python/NumPy for boat verification; FFmpeg/libx264 for films; Pillow for older image analyses. These are not runtime dependencies.
+
+### Shared wave contract
+
+One horizontal, unit-scale, yawable patch. `ALagoonSurface::Tick` advances
+`SimulationSeconds` in `TG_PrePhysics` unless frozen. `Publish()` writes
+the same four float vectors used by CPU queries to a **per-surface** dynamic
+instance of `MI_Lagoon`. Each vector is `(kx, ky, A, wrappedPhase)`;
+`WaveShape.rg` holds effective Q and h. `SurfaceSeconds` drives detail.
+Do not introduce another clock in a boat, material or shore effect.
+
+The saved v0.3.2/v0.4 values, in order **amplitude cm, wavelength m, period s,
+heading degrees, phase degrees**, are `Swell (19,10.8,2.75,14,0)`,
+`Secondary (10.5,7.4,2.23,-18,73)`, `CrossWave (5.5,5.4,1.86,64,157)` and
+`Chop (2.5,3.6,1.51,-54,241)`. These are **not** the C++ constructor
+defaults. Start with scale 1 and Q = 1.30.
+
+For each wave at rest coordinate `u` in local cm, direction `d` runs from
++X toward +Y. Use `k = 2πd/(100λ)`, `ω = 2π/T`, `θ = k·u + φ − ωt`,
+`s = sin θ`, `c = cos θ`, `B = Q A d`. Angles in these equations are radians.
+
+```text
+X(u) = u + Σ B c                          Z(u) = Σ A [s + h(2s² − 1)]
+J = ∂X/∂u = I − Σ s B kᵀ                 g = J⁻ᵀ Σ k A c (1 + 4h s)
+normal = normalize(−g.x, −g.y, 1)         ∂Z/∂t at fixed X = −Σ ω A c (1 + 4h s) − g·Σ ω B s
+```
+
+Sinusoidal sets Q and h to zero. Sharpened uses Q = 0 and h = 0.18
+by default. Gerstner sets h = 0 and compresses crests horizontally.
+Vertex WPO starts at **u**. Gameplay knows **X**: `SampleWaterSurface`
+transforms world XY to local, iterates `u ← u − J⁻¹(X(u) − target)` up
+to six evaluations, residual tolerance 0.0001 cm, rejects invalid/outside
+points and returns world height, rotated normal and fixed-XY vertical speed.
+Evaluating the sine directly at displaced XY gives the wrong waterline.
+Queries require a published surface; they do not distinguish land.
+
+Keep `Σ A(1+h) ≤ 55 cm`, `Q Σ A ≤ 55 cm` and `Σ Q A |k| ≤ 0.4`.
+They bound travel and keep the inverse well conditioned. Effective Q can
+be lower than requested. Both grids have ±60 cm padding on all axes and
+a 60 cm material displacement limit. The 100 m square 25 cm mesh has
+401² vertices / 320,000 triangles; 50 cm has 201² / 80,000. Use 25 cm
+for comparison accuracy, not a claimed speed advantage. Only one is drawn.
+Displacement is evaluated for ray tracing, not collision.
+
+### Water, terrain and boat
+
+- `M_Water` uses Substrate Single Layer Water **and** the legacy water output for UE 5.9 ray-tracing shader compatibility. Retain both. Approximate transmission along optical path `l` in cm is `exp(−WaterExtinction × l)` per channel; scattering is tinted albedo times extinction, absorption the remainder. `BaseWaterColour`, `FaceTone` and `ShallowLight` affect appearance, not displacement. Engine depth, lighting and reflections contribute to final colour.
+- `DISPLACEMENT` and `GRADIENT` use the same phases. Interpolated physical slopes combine with filtered travelling ripple normals. `RippleStrength=.055`, `FineRippleStrength=.62`, `Specular=.19`, clear-water `Roughness=.09`. At grazing angles the shader attenuates detail, not the physical slope. The old offshore diamond pattern was strongly reduced by disabling ripple normals, not grid changes. Do not diagnose every bright patch as foam or a mesh seam.
+- `coast.height()` supplies a winding, sloped seabed with a bank and offshore drop. `shelf()` samples 20 cm near the cove and 1 m outside, baking static sand wetness and contact tints. `scene()` places rock/grass depth references, pines, pier and boat. `bake()` converts to cm, fixes winding, builds normals/tangents and saves non-colliding meshes. `M_Coast` reads vertex colours. Each modern lab contains `SM_Shelf`, `SM_Rock`, `SM_Grass`, `SM_Pine`, `SM_Pier`, `SM_Boat`, both `SM_WaterGrid_*` meshes, two materials, `MI_Lagoon` and the map.
+- `AFloatingBoat` has a movable `Waterline` root and non-colliding `BoatVisual` child. `UMooredBuoyancyComponent` receives an explicit `ALagoonSurface` instance. After water publication, it samples eight weighted footprint stations, fitting `z = c + sx x + sy y` in heading-local XY. It follows `c + offset`, `atan(sx)` and `−atan(sy cos(pitch))` with separate gains and damped springs. It preserves XY and yaw. See [station layout and response settings](ENGINEERING_NOTES.md#v04-moored-boat).
+- This is **kinematic support**, not a displaced-volume or rope simulation. The hull can intersect a curved wave. No shore collision, wake feedback, wind, propulsion, sail animation or navigation exists. The finite patch is not an ocean streaming solution.
+
+### Evidence and debugging
+
+Use the README wrappers; outputs below `Saved/` are local and replaceable.
+`capture_lab.py` is for v0.1/v0.2, `run_waves.ps1` for v0.3,
+`run_lagoon.ps1` and `inspect_lagoon.py` for v0.3.1, `run_blue.ps1`
+and `inspect_blue.py` for v0.3.2. Use **Show Probes** on water and **Show
+Stations** on the boat in simulation. Cyan marks sample centres, yellow
+marks normals. A fitted, damped hull should not coincide with every point.
+
+**Verified here:** `run_float.ps1` passed Depth, Check, Live and Film.
+The 25 cm Gerstner grid peaked at 0.2006 cm absolute error across six
+held phases (2 cm limit). The engine recorded 4,717 controlled rows and
+1,368 live rows; no measured XY/yaw drift. Live Z ranged from −27.56 to
++22.98 cm. Three six-second movies and four corresponding stills were
+created. This is a short test of one hull and berth, not a production
+stability, collision, latency or performance certification.
+
+## B. Remaining water systems — proposed
+
+### Rolling waves, profiles and weather
+
+1. Keep four waves initially. Compare a long carrier plus a near-heading secondary at slightly different periods, an oblique crossing train and a shorter wind train. Constructive interference already gives occasional taller groups; the approximate beat period at a fixed rest point is `1/|1/T₁ − 1/T₂|`. This is superposition, not energy exchange. Judge travel in **Crest**, not only overhead contrast.
+2. The saved profile uses about 0.3995 of the 0.4 steepness budget. Trade amplitude or shorten **one** component while reducing another; log effective Q, slope percentiles, crest spacing and boat excursions. Raising Q alone will clamp. Compare the existing harmonic mode before adding terms. A combined horizontal/harmonic model needs a new vector bound, matching derivatives, depth tests and a fallback. Do not remove the inverse guard to simulate a breaking lip.
+3. Store named presets using `FLabWaveProfile` plus shape, scale, Q, optical settings and wind response. **Lagoon:** retain the measured reference. **Coast:** stronger oblique trains and locally reduced chop in shelter. **Open sea:** longer swell and fetch-driven wind waves. Start with `ω² = g |k| tanh(|k| depth)` in consistent SI units for candidate periods, then art-direct. Large excursions require larger bounds and a new validation envelope, not just new parameter values.
+4. Drive wind and gusts from one world service sampled by water and sails. Smooth changes over seconds. For changing frequency integrate phase (`φ ← wrap(φ − ω Δt)`); multiplying a new frequency by total elapsed time causes jumps. For heading/wavelength changes crossfade two phase-continuous fields with a shared CPU/GPU weight and combined limits. Include weight derivatives in speed. For spatial shelter include spatial derivatives in normals/inversion, or start with a uniform preset per patch.
+5. For larger spaces compare tiled near grids with stitched LOD rings and a cheaper far horizon. Keep world-space phase origins stable when recentering; test joins and edge queries before moving the boat across them. Consider native UE Water or spectra only if handling many bodies or open-sea detail justifies replacing the current query/render contract.
+
+### Sparkle, crests and breaking
+
+Keep three independent signals: ordinary sun/sky reflection, blue scattering
+on lifted faces and actual aeration. `build_blue.py::ACTIVITY` already computes
+`C = Σ A |k| sin θ` and compression `D = 1 − det J`. `MASKS` weights
+`E = saturate(.65 C/.29 + .35 D/.36)` by elevation. `CrestHighlight=.27`
+is not whitewater. `CrestFoamThreshold=.78` and intensity zero are a useful
+control. Compare clear glint area, grazing shimmer and underwater silhouettes
+at matched times; do not raise global roughness or derive foam from brightness.
+
+First test sparse, rising, compressed faces using E, positive lift and
+temporal growth, with different on/off thresholds. Accumulate coverage in
+a bounded world-space history field: backtrace by a chosen advection
+velocity, decay `Fprev exp(−Δt/τ)` and add saturated local sources. Keep
+crest, shore and wake channels identifiable. Use local roughness and opacity
+only where foam exists. For actual spilling breakers, test short oriented
+lip meshes or spray events in shallow, energetic zones, separate from the
+single-valued query surface. A depth-to-wave-height criterion needs local
+calibration; compression alone does not prove breaking.
+
+### Swash, wet sand and obstacles
+
+Bake a local terrain-height atlas from the same shelf triangles plus a
+shore/obstacle distance field from the final placements. Store transform,
+cm units and valid extent. At world XY evaluate the **displaced** surface
+height, not the nearest rest vertex. Start with sparse cross-shore
+transects, solve `waterZ − bedZ = 0` on the connected seaward beach and
+interpolate front positions. Compare with a narrow GPU strip using the
+same published field if CPU sampling is costly. Reject disconnected inland
+depressions and occluded cells; distance alone cannot solve connectivity.
+
+Allow the visible intersection to follow the wave. Gate a narrow broken edge
+by small positive depth, shoreward advance and obstacle distance. Let
+backwash fade more slowly. Store wetness `Wnew = max(contact, Wold exp(−Δt/τdry))`
+in world space. Darken sand and reduce its roughness locally after retreat.
+Replace the baked stripe only in the new test shelf; avoid double tint and
+z-fighting. Clear/reproject history on origin changes, freeze with the wave
+clock. This approximates run-up, not conservation of water or flooding.
+
+## C. Future boats and hull interactions — proposed
+
+**Shared code:** surface sampling, time, station fit, spring integration,
+optional movement/force solver, wind/current queries, collision policy and
+wake event format. **Vessel data:** waterline origin, station offsets and
+weights, draft, response/gains, tilt limits, mesh/rig sockets, collision
+envelope, mass/inertia if needed, sail area, drag/polar curves, rudder lever
+arm and wake width. Keep crew, load and damage as mutable instance state.
+
+1. Prove reuse with a wide dinghy and a longer hull. Author station pairs at measured waterline sections; approximate area weights by section width × longitudinal spacing divided across supports. Include asymmetric tests. Check flat trim, known planar slopes, broadside waves, invalid samples and shallow keel clearance. Larger vessels generally need slower response; do not simply scale offsets on the same mesh.
+2. For an arcade sailing prototype, let one planar controller integrate XY and yaw **before** support sampling. Use swept simple collision and a depth/draft check. Separate visual heel from wave roll with one final pose owner. Keep the moored mode as a control. A moving hull needs an explicit policy for leaving valid water, not indefinite last-pose hold.
+3. Compute apparent air velocity `wind − vesselVelocity` at the sail and water-relative velocity `vesselVelocity − current` at the keel. Use signed apparent angle and sheet trim to query lift/drag polars; force magnitude scales as `½ρV² A C`. Apply forward drive, stronger lateral keel resistance, quadratic hull drag and rudder moment. Use SI for forces, convert at the UE boundary. Test no-wind decay, head-to-wind stall, both tacks, gusts and turns. Separate mast, boom and cloth geometry before animating trim; start with rigid rotation and limited visual billow.
+4. If load transfer, capsizing or impact response become gameplay, compare a separate Chaos body with submerged supports. For immersion `dᵢ`, area `aᵢ`, use bounded volume `Vᵢ ≈ aᵢ clamp(dᵢ,0,draftᵢ)` and upward force `ρgVᵢ` plus bounded relative-velocity damping only while wet. Calibrate `ΣρVᵢ = mass` at rest, centre of mass, restoring moments and physics substeps. Never run transform springs and rigid-body authority on the same axes. Fixed-XY surface speed is not full fluid velocity.
+5. Emit hull contact data (position, heading, speed through water, beam, immersion and time), not material edits. Begin with short-lived bow ripples and paired stern ribbons stamped by distance travelled. Scale with speed and draft; fade on stop and clip against land. Separate contact splashes driven by relative vertical speed from a travelling wake. Pool emitters and cap history. Keep this visual-only unless gameplay needs another boat to feel it; then add matching displacement, derivatives, bounds and query tests first.
+
+## D. Environment and asset library — proposed production pipeline
+
+Treat an island as a **destination readable from the sea**. A berth and
+interaction hub can be complete without walkable interiors. Use original
+silhouettes, palettes and layouts. Reserve detailed collision and traversal
+for places the design actually lets a player visit.
+
+1. **Scale and pivots.** Work in metres in generator code, centimetres in UE, +Z up, +X forward, +Y starboard, scale 1. Use the 4.45 m hull outline and ~1.9 m pier deck width as reference. Choose a 1 m construction grid with 25 cm trim snaps. Put pivots at rock contact bases, plant roots, pier join faces, building footprint corners and boat design waterlines. Record socket direction and sea-level datum. Validate with a scale figure and the largest planned berth.
+2. **Kit families.** Create faceted rock families, cliff straights/corners/caps, matching submerged skirts, continuous sand shelves, grass clumps, shrubs and tree silhouettes. Build interchangeable piles, trestles, decking, gangways, bollards, fenders, breakwaters, cranes, lamps and warehouse bays. Split boats into waterline-aligned hulls, decks, masts, sails and fittings. Change proportions, rig and livery rather than uniformly resizing one boat.
+3. **Ownership and names.** Proposed `Content/Maritime/{Coast,Harbour,Vessels,Settlements,Shared}` for masters, level folders for assemblies. Use `SM_Cliff_Corner_A`, `MI_Timber_Salt`, `T_Sand_Mask`, `BP_Berth`, `DA_Vessel_Dinghy` and `L_Port_Test` conventions. Keep source meshes, seed/config, licence/provenance and import settings outside Content. Generate proxies using `coast.py` conventions; keep artist-authored replacements out of destructive rebuild paths.
+4. **Materials and import.** Start with vertex-colour palette families and few slots. Reserve documented masks for base darkening, wet surfaces and accents; provide UVs for tiling and unique lightmap UVs if baking. For DCC assets apply transforms and triangulate, export FBX with units/normals, matching `UCX_` convex hulls where needed. Import a test mesh into staging with UE's static mesh importer; verify cm size, pivot, normals, tangents, colour import, slots, sockets and collision. Save the import preset, then batch/reimport and compare with the test. Generated meshes continue through `bake()`, not an FBX round trip.
+5. **Placement.** Author shoreline and landmark silhouettes by hand. Generate shelf, depth, slope and exposure masks; reserve navigation lanes, berth clearances, sightlines and interaction anchors **before** seeded scatter. Cluster rocks at cliff toes, vegetation by moisture/slope, align docks to deep approach water, then bake contact and obstacle data. Store per-family seeds and hand overrides keyed by stable IDs. Compare regenerated placements, not binary package timestamps.
+6. **Destination recipes.** Small island: one bold landform and a sheltered landing. Fishing village: several huts, nets and small slips. Trading post: conspicuous sign, warehouse and exchange berth. Port: breakwater, layered quays, cranes and marked channels. Ruins: broken modules, submerged hazards and a distinct skyline. Give each a persistent ID, approach volumes, safe mooring transform, camera, services/events and exit route independent of dressing. Test approach, interaction, save/reload and departure without requiring land navigation.
+7. **Cost and collision.** Give navigable boundaries simple hulls and docks separate interaction triggers. No per-blade collision. Instance repeated static props by mesh/material; preserve actors for interactive pieces. Author screen-size LODs retaining silhouette and waterline, simplify distant rigging, group distant settlement blocks with HLOD where appropriate. Compare Nanite only on suitable static opaque pieces. Profile draw calls, triangles, shadows, reflection cost, memory and streaming stalls at sea and at the berth; inspect transitions in reflections too.
+
+## E. Working method for developers and Cursor agents
+
+1. Read this file, the notes and README; inspect `git status`, actual code, package paths and `DefaultEngine.ini` before editing. Identify the approved baseline by hash. Do not assume a previous chat, `Saved/`, local SDK or compiled plugin exists.
+2. Write one testable visual or gameplay hypothesis. Compare low-cost alternatives first. Example: hold phase, disable the fine normal, inspect WorldNormal and vary grid spacing before changing topology. Keep one matched control.
+3. Give experiments a fresh `/Game/` root, builder, map and capture destination. Reuse factories, never resave old packages. If changing shared code, preserve old defaults and rerun affected maps or isolate the new implementation. Use a separate editor process, build C++ before generation, check final save markers, logs and package counts. Never delete a baseline to satisfy a generator guard.
+4. Validate mathematics independently: flat/planar fixtures, finite differences, boundary and invalid samples. Compare CPU height at reconstructed **GPU depth XY** against the real water-only mesh at six phases. Require peak ≤2 cm, not just low RMS. Frozen-depth accuracy does not measure live latency, hull clearance or artistic quality.
+5. Compare equal-time images and motion with identical exposure, lights, FOV and grid. Use Gameplay for readability, Overhead for shore/depth, Low for sparkle and Crest for the moving waterline. Inspect raw frames around extremes and actual transforms. Vary one input, then stress combined cases. Never use video encoding throughput as FPS.
+6. For costs, use a separate unrecorded run, fixed resolution and settings, 300 warm-up and at least 900 measured frames; alternate A/B order. Record CPU/GPU, driver, RHI, resolution, quality, wall/GPU median and p95, trace named work in Unreal Insights. Separate readback and diagnostics from normal play. Do not reuse historical scene timings as a boat budget.
+7. Recheck protected paths against the recorded revision, inspect untracked files and verify docs links. Deliver source, scripts and generated packages together. Archive selected `Saved/` evidence separately if another machine must see it. Update **notes** for facts, **README** for commands and **this roadmap** for decisions, gates and status. Report failures and untested targets explicitly.
+
+## F. Delivery sequence and acceptance gates
+
+**Completed reference — v0.4.** Preserve the above results as a control.
+The following stages are proposals, not commitments. Each requires an
+isolated map, the checks in E, updated status here and actual parameters,
+results and commands in the notes/README. Stop at each gate for review.
+
+### 1. Generalize hull support and establish safe water
+
+- **Depends on:** v0.4. Start in `MooredBuoyancyComponent`, `coast.py`, `build_float.py`, `BoatRun.cpp` and `verify_float.py`; use new fixtures rather than changing the reference.
+- **Steps:** extract vessel presets, add a second hull and analytic plane tests, expose bed clearance, then define invalid-contact, grounding and recovery policy. Risk: scale or pivot errors masquerading as wave lag.
+- **Accept:** both hulls trim correctly on flat water, pitch/roll signs match known slopes, no non-finite values or pops on contact loss/re-entry, no drift at berth, existing rate/depth gates pass. Record per-hull units, limits and recovery tests.
+
+### 2. Profile and crest study
+
+- **Depends on:** reference wave and motion tests. Use `LagoonSurface.cpp`, `build_lagoon.py`, `build_blue.py`, `LagoonRun.cpp` and a new profile comparison builder.
+- **Steps:** compare beat patterns, bounded steepness and one continuous wind transition; measure before adding extra waves. Risk: clamp saturation, discontinuities or excessive heel.
+- **Accept:** no inversions, phase jumps or bounds violations, ≤2 cm peak on supported grids/profiles, matched films show readable crests without loss of sparkle or shallow visibility. Record effective parameters, costs and any unsupported combinations.
+
+### 3. One original island and working berth
+
+- **Depends on:** stage 1 clearance rules. Use `coast.py`, `build_lab.py::bake()` and new kit/placement manifests.
+- **Steps:** build the coast and harbour kit, reserve one approach, bake bed and obstacle data, place a fishing village and an interaction anchor. Risk: decorative geometry blocking the channel.
+- **Accept:** reproducible placements, no visible seams or floating props from four cameras, measured clearance for both hulls, usable hub trigger and collision proxies. Publish kit standards, import preset, seed and profiling results.
+
+### 4. Local water interaction
+
+- **Depends on:** stages 2–3. Extend a new derivative of `build_blue.py` and `M_Coast`; add a bounded history owner beside the surface actor.
+- **Steps:** test connected swash, wetness decay, obstacle contact and crest aeration separately before compositing. Risk: persistent trails, inland flooding and foam replacing reflections.
+- **Accept:** moving front follows measured wave crossings, retreat leaves fading wetness, dry barriers stay dry, flat water produces no crest foam, histories pause cleanly. Document transforms, thresholds, decay, texture memory and GPU cost. Overturning breakers remain deferred.
+
+### 5. Sailing, then wakes
+
+- **Depends on:** hulls, usable wind input and collision-safe berth; stage 4 history is optional for a ribbon prototype. Start alongside `FloatingBoat.cpp` and `MooredBuoyancyComponent.cpp`, not in `M_Water`.
+- **Steps:** integrate planar movement, sails and steering; validate docking before emitting speed-dependent disturbances. Risk: competing transform writers or a wake that moves a stationary vessel.
+- **Accept:** controlled departure, both tacks, coasting, collision-safe return and mooring; no travelling wake at rest or on land; v0.4 control unchanged. Document units, controls, ownership, polar data and replay tests.
+
+### 6. Expand destinations and sea conditions
+
+- **Depends on:** a repeatable stage 3 kit and stage 5 travel loop. Extend profile, island manifest, hub and capture tools from earlier stages.
+- **Steps:** test patch transitions and weather, build a second distinct destination, then scale to ports, trading posts and ruins. Risk: streaming stalls, phase seams and unbounded content cost.
+- **Accept:** round trip with continuous water queries, stable camera/boat, correct hub identity after reload and no visible LOD gaps. Set target hardware budgets before scaling; publish packaged-build, streaming, memory and p95 results. Defer full fluid simulation, walkable settlements and six-axis rigid-body flotation until specific gameplay requires them.

@@ -1,12 +1,40 @@
 # Water lab
 
 On a fresh checkout, [build the plugins first](#build-and-run-windows-powershell-from-myproject).
-Open **Content → WaterLab_v032 → L_WaterLab_v032** in UE 5.9. Enable
-real-time rendering, then pilot **Crest** to see the waterline or press
-Play for **Gameplay**. The boat is deliberately stationary.
+Open **Content → WaterLab_v04 → L_WaterLab_v04** explicitly in UE 5.9.
+Press **Play** for Gameplay or **Simulate** and pilot **Low** or **Crest**.
+The editor viewport can animate water without running the boat component.
+No regeneration or startup map change is needed to play the saved map.
+
+## Floating boat v0.4
+
+- Select **Boat | Moored sailboat → Buoyancy**. `Water` must point at
+  **Water | Blue lagoon**. Enable **Show Stations** for cyan sample centres
+  and yellow normals. Look for the bow and stern moving independently
+  relative to the pier, with a small lag rather than rigid wave tracking.
+- `Heave`, `Pitch` and `Roll` each expose frequency (Hz) and damping ratio.
+  Lower the frequency for slower response. `Pitch Gain`, `Roll Gain` and
+  `Max Tilt Degrees` scale or limit tilt targets. `Waterline Offset Cm`
+  raises the pivot for positive values. The component does not steer or
+  simulate collisions. Make temporary changes in simulation, not the baseline.
+- Set the water's **Amplitude Scale** to 0 and let the boat settle. Fine
+  ripples remain visual only. **Freeze** holds the clock and boat. Resume
+  time to let the springs follow a changed profile. For optical tests use
+  `WaterLab_v04/MI_Lagoon` only. The controls match v0.3.2 below.
+- To reuse, add `MooredBuoyancyComponent` to a movable, non-simulating
+  actor, assign the lagoon instance before play and author at least three
+  non-collinear positive-weight `Stations` in local cm (+X bow, +Y starboard).
+  Align the visual child to the waterline. Keep all samples over navigable
+  water: an invalid query holds the pose, but submerged land is not detected.
+  The automated fixture expects the shipped hull, not arbitrary custom boats.
+
+See [verification commands](#v04-verification-and-capture),
+[engineering notes](../../../docs/ENGINEERING_NOTES.md#v04-moored-boat) and
+the [implementation roadmap](../../../docs/WATER_AND_WORLD_IMPLEMENTATION_ROADMAP.md).
 
 ## Blue lagoon v0.3.2
 
+Open **Content → WaterLab_v032 → L_WaterLab_v032** for the fixed-boat reference.
 Select **Water | Blue lagoon**. Leave Gerstner, 25 cm and the saved profile
 selected. In **Comparison**, enable **Freeze** and set **Simulation Seconds**
 to `1.97` to reproduce the stills. Compare **Low**, **Crest** and **Overhead**
@@ -65,8 +93,8 @@ right-click **Gameplay**, **Overhead** or **Low** and choose **Pilot**.
 Press **G** to hide editor icons and enable real-time rendering for motion.
 The project startup map is unchanged.
 
-This is Stage A only. The boat stays fixed as the waterline moves around
-it. The grid and seabed cover 100 × 100 m, not an infinite horizon.
+In v0.3 Stage A the boat stays fixed as the waterline moves around it.
+The grid and seabed cover 100 × 100 m, not an infinite horizon.
 
 ## Compare one variable at a time
 
@@ -103,6 +131,62 @@ $tools = "$PWD\Tools\WaterLab"
 ```
 
 Saved assets need no Python at runtime.
+
+### v0.4 verification and capture
+
+Use the variables from the build block above and run **sequentially**.
+`Depth` needs only the built project. For the other modes put desktop
+`python` with NumPy on PATH; `Film` also requires FFmpeg with libx264.
+Keep space for 541 raw PNGs. Runs replace their own outputs under
+`MyProject/Saved/WaterLab_v04/` (ignored by Git). Copy evidence elsewhere
+before repeating a mode if you need to compare runs.
+
+```powershell
+& "$tools\run_float.ps1" -Editor $ue -Mode Depth
+& "$tools\run_float.ps1" -Editor $ue -Mode Check
+& "$tools\run_float.ps1" -Editor $ue -Mode Live
+& "$tools\run_float.ps1" -Editor $ue -Mode Film
+```
+
+- `Depth` runs `-LagoonRun=Check` on the saved 25 cm grid. Expect
+  `Lagoon result PASS` and ≤2 cm peak. The wrapper redirects `-UserDir`
+  to `Depth/` so the driver's `Saved/WaterLab_v031/25/` does not replace
+  old results. Discontinuous phase changes make this unsuitable for judging motion.
+- `Check` runs flat, default, sheltered, cross-wave, fast and two alternate
+  update rates. Each uses 10 simulation seconds plus 30 held ticks.
+  `Live` observes normal game time for ≥10 seconds and ≥900 frames.
+  Look for `BoatRun <mode> result PASS` **and** `<mode>: PASS` from the
+  Python verifier. Recheck a log without launching UE, for example:
+  `python -B "$tools\verify_float.py" "$PWD\Saved\WaterLab_v04\Check.csv"`.
+- `Film` steps the wave clock at 30 Hz and observes the moving actor.
+  `Crest.mp4`, `Low.mp4` and `Gameplay.mp4` span t=3 to just before 9 s.
+  The matching PNGs plus `Overhead.png` show t=5 s. Timing is deterministic,
+  not a benchmark. Do not combine `-BoatRun` and `-LagoonRun`. Use one
+  floating boat and the original camera tags for this capture driver.
+
+If movement is absent, check simulation is running, the water clock advances,
+`Valid Contact` is true and the generated `Boat proxy` was replaced. For
+failed runs inspect `Saved/Logs/MyProject.log` (under the redirected user
+directory for Depth). Check shader errors and build the latest plugin.
+
+### Regenerate v0.4 only
+
+Use a disposable project copy with `.uproject`, `Config/`, both plugin
+sources and the complete `Tools/WaterLab/` folder, **without** existing
+`Content/WaterLab_v04/` packages. Build there and set the variables above
+from that copy. Do not clear the original. Earlier generated maps are not inputs.
+
+```powershell
+& $ue $project -run=pythonscript "-script=$tools\build_float.py" `
+    '-EnablePlugins=GeometryScripting,PythonScriptPlugin,EditorScriptingUtilities' `
+    -AllowCommandletRendering -RenderOffscreen -unattended -nosound -nop4 -NoSplash -stdout -FullStdOutLogOutput
+```
+
+Require `Floating boat built: /Game/WaterLab_v04/L_WaterLab_v04`, a clean
+commandlet result and 12 packages. `Blue lagoon built:` alone is an
+intermediate save. If interrupted, restart in a fresh copy. Run all four
+checks above. Do not run the builder in an interactive editing session:
+it redirects generator globals and saves dirty packages.
 
 ### v0.3.2 generation and comparisons
 
