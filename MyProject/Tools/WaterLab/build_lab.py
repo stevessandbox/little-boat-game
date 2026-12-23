@@ -9,9 +9,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import coast
 
 
-# Keep the approved v0.1 packages and all of their references untouched.
-ROOT = "/Game/WaterLab_v02"
-LEVEL = ROOT + "/L_WaterLab_v02"
+# Neither previous lab is a generation destination or a runtime dependency.
+ROOT = "/Game/WaterLab_v03"
+LEVEL = ROOT + "/L_WaterLab_v03"
 assets = ue.EditorAssetLibrary
 materials = ue.MaterialEditingLibrary
 actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
@@ -57,6 +57,46 @@ def coast_material():
     return finish(mat, color, ue.MaterialProperty.MP_BASE_COLOR)
 
 
+def wave_graph(mat):
+    """Return interpolated dh/dx, dh/dy. Z displacement is evaluated at vertices."""
+    mat.set_editor_property("max_world_position_offset_displacement", 60.0)
+    wave = node(mat, ue.MaterialExpressionCustom, -2250, -680,
+                description="Shared slopes + height (cm)",
+                output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3, code="""
+float2 xy = GridPosition.xy;
+float4 kx = float4(W0.x, W1.x, W2.x, W3.x);
+float4 ky = float4(W0.y, W1.y, W2.y, W3.y);
+float4 amplitude = float4(W0.z, W1.z, W2.z, W3.z);
+float4 theta = xy.x*kx + xy.y*ky + float4(W0.w, W1.w, W2.w, W3.w);
+float4 slopes = amplitude * cos(theta);
+return float3(dot(kx, slopes), dot(ky, slopes), dot(amplitude, sin(theta)));
+""")
+    # Undeformed mesh position in cm: unlike UV0 it isn't quantized to half floats.
+    position = node(mat, ue.MaterialExpressionPreSkinnedPosition, -2600, -1300)
+    materials.add_custom_input(wave, "GridPosition")
+    connect(position, wave, "GridPosition")
+    for i, name in enumerate(("Swell", "Secondary", "CrossWave", "Chop")):
+        vector_node = node(mat, ue.MaterialExpressionVectorParameter, -3000, -1080 + 220*i,
+                           parameter_name=name, default_value=ue.LinearColor(0, 0, 0, 0))
+        pin = f"W{i}"
+        materials.add_custom_input(wave, pin)
+        # Default vector output only has RGB; phase occupies the fourth channel.
+        rgba = node(mat, ue.MaterialExpressionAppendVector, -2600, -1080 + 220*i)
+        connect(vector_node, rgba, "A")
+        check(materials.connect_material_expressions(vector_node, "A", rgba, "B"), name)
+        connect(rgba, wave, pin)
+    offset = node(mat, ue.MaterialExpressionMultiply, -1550, -830)
+    vertical = node(mat, ue.MaterialExpressionConstant3Vector, -1900, -1020,
+                    constant=ue.LinearColor(0, 0, 1, 1))
+    connect(wave, offset, "A")
+    connect(vertical, offset, "B")
+    check(materials.connect_material_property(
+        offset, "", ue.MaterialProperty.MP_WORLD_POSITION_OFFSET), "wave displacement")
+    slopes = node(mat, ue.MaterialExpressionVertexInterpolator, -1560, -510)
+    connect(wave, slopes, materials.get_material_expression_input_names(slopes)[0])
+    return slopes
+
+
 def water_graph(mat):
     water = node(mat, ue.MaterialExpressionSubstrateSingleLayerWaterBSDF, -420, 0)
 
@@ -91,8 +131,9 @@ def water_graph(mat):
     connect(phase, legacy, inputs[2])
     connect(phase, water, "WaterPhaseG")
 
-    uv = node(mat, ue.MaterialExpressionTextureCoordinate, -1740, -180)
-    seconds = node(mat, ue.MaterialExpressionTime, -1740, 0)
+    uv = node(mat, ue.MaterialExpressionTextureCoordinate, -3000, -180)
+    slopes = wave_graph(mat)
+    seconds = scalar("SurfaceSeconds", 0, -1740, 0)
     speed = scalar("RippleSpeed", 0.7, -1740, 180)
 
     def drive(pattern, control, value):
@@ -126,9 +167,11 @@ float2 chop = float2(dot(fine, float4(-0.62, 0.54, 0.17, 0.39)),
                      dot(fine, float4( 0.40, 0.34, 0.54,-0.25)));
 float gust = 1.0 + 0.23 * drift.x + 0.16 * broad.z;
 float fade = 1 - smoothstep(0.035, 0.17, length(fwidth(p)));
-return normalize(float3(Strength * (slope + gust * fade * chop), 1));
+return normalize(float3(Strength * (slope + gust * fade * chop) - WaveSlopes.xy, 1));
 """)
     drive(ripple, "Strength", scalar("RippleStrength", 0.068, -1350, 180))
+    materials.add_custom_input(ripple, "WaveSlopes")
+    connect(slopes, ripple, "WaveSlopes")
     connect(ripple, water, "Normal")
     # A light modulation of the transmitted scene, not projected caustics.
     # In-scattered deep water and reflected highlights are deliberately untouched.
@@ -186,6 +229,13 @@ def bake(name, shape, material):
     return mesh
 
 
+def bake_grid(cm, material):
+    mesh = bake(f"WaterGrid_{cm}", coast.water_grid(cm), material)
+    mesh.set_editor_properties(dict(positive_bounds_extension=ue.Vector(0, 0, 60),
+                                    negative_bounds_extension=ue.Vector(0, 0, 60)))
+    return mesh
+
+
 def spawn(kind, label, point, yaw=0, pitch=0):
     rotation = ue.Rotator(roll=0, pitch=pitch, yaw=yaw)
     actor = check(actors.spawn_actor_from_class(kind, vector(point), rotation), label)
@@ -231,13 +281,11 @@ def build():
             component.set_static_mesh(mesh)
             actor.set_actor_scale3d(ue.Vector(*scale))
 
-    plane = spawn(ue.StaticMeshActor, "Water | 100 m", (0, 0, 0))
-    surface = plane.static_mesh_component
-    surface.set_static_mesh(check(ue.load_asset("/Engine/BasicShapes/Plane"), "plane"))
-    surface.set_material(0, water)
-    surface.set_cast_shadow(False)
-    surface.set_collision_enabled(ue.CollisionEnabled.NO_COLLISION)
-    plane.set_actor_scale3d(ue.Vector(100, 100, 1))
+    fine = bake_grid(25, water)
+    coarse = bake_grid(50, water)
+    actor = spawn(ue.LabWaveSurface, "Water | Shared waves", (0, 0, 0))
+    actor.set_editor_properties(dict(fine_grid=fine, coarse_grid=coarse))
+    actor.get_component_by_class(ue.StaticMeshComponent).set_static_mesh(fine)
     lighting()
     for label, point, pitch, yaw, fov in [
         ("Gameplay", (0, -21, 25), -46, 90, 60),
@@ -245,6 +293,7 @@ def build():
         ("Low", (-6, -13, 6.3), -23.2, 65, 54),
     ]:
         camera = spawn(ue.CameraActor, label, point, yaw, pitch)
+        camera.set_editor_property("tags", [label])
         camera.camera_component.set_editor_properties(
             dict(field_of_view=fov, constrain_aspect_ratio=False))
         if label == "Gameplay":

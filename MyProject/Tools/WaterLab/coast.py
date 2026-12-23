@@ -54,6 +54,24 @@ class Mesh:
                            (x-a, y+b, k)] for k in (z-h, z+h)])
 
 
+def water_grid(spacing_cm):
+    """Axis-aligned 100 m patch: UV0 increases with local X and Y."""
+    if spacing_cm not in (25, 50):
+        raise ValueError("WaterLab grids are 25 or 50 cm")
+    mesh = Mesh()
+    cells = 10000 // spacing_cm
+    for j in range(cells + 1):
+        for i in range(cells + 1):
+            uv = (i / cells, j / cells)
+            mesh.vertex((i * spacing_cm / 100 - 50, j * spacing_cm / 100 - 50, 0),
+                        (1, 1, 1), uv)
+            if i and j:
+                k = j * (cells + 1) + i
+                prev = k - cells - 1
+                mesh.triangles.extend([(prev - 1, prev, k), (prev - 1, k, k - 1)])
+    return mesh
+
+
 def shore(y):
     return 11.0 + 2.6 * sin(0.29 * y) + 1.2 * sin(0.62 * y)
 

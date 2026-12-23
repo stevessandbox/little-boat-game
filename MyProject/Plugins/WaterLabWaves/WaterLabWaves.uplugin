@@ -1,0 +1,13 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "VersionName": "0.3",
+    "FriendlyName": "WaterLab Waves",
+    "Description": "Shared analytic water surface and Blueprint sample queries.",
+    "Category": "Rendering",
+    "EnabledByDefault": true,
+    "CanContainContent": false,
+    "Modules": [
+        { "Name": "WaterLabWaves", "Type": "Runtime", "LoadingPhase": "Default" }
+    ]
+}
