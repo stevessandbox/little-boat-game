@@ -9,8 +9,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import coast
 
 
-ROOT = "/Game/WaterLab"
-LEVEL = ROOT + "/L_WaterLab"
+# Keep the approved v0.1 packages and all of their references untouched.
+ROOT = "/Game/WaterLab_v02"
+LEVEL = ROOT + "/L_WaterLab_v02"
 assets = ue.EditorAssetLibrary
 materials = ue.MaterialEditingLibrary
 actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
@@ -72,8 +73,8 @@ def water_graph(mat):
         connect(param, water, pin)
         return param
 
-    albedo = optical("WaterAlbedo", (0.035, 0.37, 0.78), 370)
-    extinction = optical("WaterExtinction", (0.0062, 0.0026, 0.0018), 620)
+    albedo = optical("WaterAlbedo", (0.045, 0.405, 0.78), 370)
+    extinction = optical("WaterExtinction", (0.0058, 0.00235, 0.0018), 620)
     # UE 5.9 RayTracingMaterialHitShaders.usf reads the legacy outputs even
     # with Front Material connected. Keep both paths on the same coefficients.
     legacy = node(mat, ue.MaterialExpressionSingleLayerWaterMaterialOutput, -320, 900)
@@ -90,32 +91,64 @@ def water_graph(mat):
     connect(phase, legacy, inputs[2])
     connect(phase, water, "WaterPhaseG")
 
-    # The plane has one UV tile across 100 m. Distort two directional ripple
-    # bands with longer swells, then attenuate unresolved slopes in the distance.
+    uv = node(mat, ue.MaterialExpressionTextureCoordinate, -1740, -180)
+    seconds = node(mat, ue.MaterialExpressionTime, -1740, 0)
+    speed = scalar("RippleSpeed", 0.7, -1740, 180)
+
+    def drive(pattern, control, value):
+        for name, source in [("SurfaceUV", uv), ("Seconds", seconds), ("Speed", speed),
+                             (control, value)]:
+            materials.add_custom_input(pattern, name)
+            connect(source, pattern, name)
+
+    # One UV tile spans 100 m. Add slopes along each travelling wave's own
+    # direction. Longer crests bend the shorter waves and modulate their energy.
     ripple = node(mat, ue.MaterialExpressionCustom, -850, 40,
                   description="Wind ripples (tangent space)",
                   output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3, code="""
 float2 p = SurfaceUV * 100.0;
 float t = Seconds * Speed;
-float2 bend = sin(p.yx * float2(1.2, 0.72) + t * float2(0.45, -0.37));
-float2 q = p + 0.38 * bend + 0.16 * cos(p * 2.63 + bend + t * 0.47);
-float2 swell = sin(q * float2(3.7, 5.1) + q.yx * float2(1.8, -1.6) - t * 1.2);
-swell += 0.65 * cos(q.yx * 3.9 - q * 2.4 + t * 1.4);
-float2 r = q + 0.052 * swell;
-float2 fine = cos(r * float2(14.4, 19.1) + r.yx * float2(-6.7, 7.2) - t * 2.2);
-fine += 0.5 * sin(p.yx * 26.5 + 2.4 * bend + t * 2.7);
-float fade = 1 - smoothstep(0.025, 0.14, length(fwidth(p)));
-return normalize(float3(Strength * (swell + fine * fade * 0.75), 1));
+float2 drift = sin(p.x * float2(0.56, -0.39) + p.y * float2(0.33, 0.81)
+                   - t * float2(0.46, 0.61));
+float2 crossWind = sin(p.x * float2(-1.39, 2.02) + p.y * float2(2.18, 1.13)
+                       + drift.yx + t * float2(0.92, -0.85));
+float2 q = p + 0.42 * drift + 0.15 * crossWind;
+float4 broad = sin(q.x * float4(2.64, -2.15, 1.62, 6.31)
+                 + q.y * float4(1.08, 3.83, 5.56, -2.56)
+                 - t * float4(1.19, 1.54, 1.87, 2.13));
+float2 slope = float2(dot(broad, float4(0.87, -0.40, 0.20, 0.57)),
+                      dot(broad, float4(0.36,  0.72, 0.69,-0.23)));
+float2 r = q + 0.054 * slope;
+float4 fine = sin(r.x * float4(-9.46, 12.37, 5.69, 21.14)
+                + r.y * float4( 6.03,  7.84, 18.22,-13.38)
+                - t * float4(2.95, 3.37, 4.13, 4.79));
+float2 chop = float2(dot(fine, float4(-0.62, 0.54, 0.17, 0.39)),
+                     dot(fine, float4( 0.40, 0.34, 0.54,-0.25)));
+float gust = 1.0 + 0.23 * drift.x + 0.16 * broad.z;
+float fade = 1 - smoothstep(0.035, 0.17, length(fwidth(p)));
+return normalize(float3(Strength * (slope + gust * fade * chop), 1));
 """)
-    for name, source in [
-        ("SurfaceUV", node(mat, ue.MaterialExpressionTextureCoordinate, -1350, -180)),
-        ("Seconds", node(mat, ue.MaterialExpressionTime, -1350, 0)),
-        ("Speed", scalar("RippleSpeed", 0.7, -1350, 180)),
-        ("Strength", scalar("RippleStrength", 0.063, -1350, 360)),
-    ]:
-        materials.add_custom_input(ripple, name)
-        connect(source, ripple, name)
+    drive(ripple, "Strength", scalar("RippleStrength", 0.068, -1350, 180))
     connect(ripple, water, "Normal")
+    # A light modulation of the transmitted scene, not projected caustics.
+    # In-scattered deep water and reflected highlights are deliberately untouched.
+    light = node(mat, ue.MaterialExpressionCustom, -1320, 520,
+                 description="Transmitted light breakup",
+                 output_type=ue.CustomMaterialOutputType.CMOT_FLOAT1, code="""
+float2 p = SurfaceUV * 100.0;
+float t = Seconds * Speed;
+float2 bend = sin(p.yx * float2(2.31, 1.97) + p * float2(1.45, -0.88)
+                  - t * float2(0.76, 0.53));
+float2 q = p + 0.28 * bend;
+float focus = sin(dot(q, float2(4.6, 2.4)) - t * 1.19)
+            + 0.83 * sin(dot(q, float2(-3.3, 5.7)) - t * 1.54)
+            + 0.56 * cos(dot(q, float2(1.4, 8.1)) - t * 1.87);
+float fleck = 1.0 - smoothstep(0.0, 0.53, abs(focus));
+return 1.0 + Amount * ((0.70 + 0.30 * bend.x) * fleck - 0.08);
+""")
+    drive(light, "Amount", scalar("ShallowLight", 0.16, -1740, 480))
+    connect(light, water, "ColorScaleBehindWater")
+    connect(light, legacy, inputs[3])
     finish(mat, water, ue.MaterialProperty.MP_FRONT_MATERIAL)
 
 
@@ -161,11 +194,11 @@ def spawn(kind, label, point, yaw=0, pitch=0):
 
 
 def lighting():
-    sun = spawn(ue.DirectionalLight, "Afternoon sun", (0, 0, 18), -112, -48)
+    sun = spawn(ue.DirectionalLight, "Afternoon sun", (0, 0, 18), -109, -50)
     light = sun.get_component_by_class(ue.DirectionalLightComponent)
     light.set_mobility(ue.ComponentMobility.MOVABLE)
     light.set_editor_properties(dict(intensity=8.0, atmosphere_sun_light=True,
-                                     light_source_angle=1.0))
+                                     light_source_angle=2.2))
     light.set_light_color(ue.LinearColor(1, 0.93, 0.85, 1))
     spawn(ue.SkyAtmosphere, "Maritime sky", (0, 0, 0))
     sky = spawn(ue.SkyLight, "Sky fill", (0, 0, 15))

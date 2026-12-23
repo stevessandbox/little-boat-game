@@ -1,11 +1,21 @@
 """Deterministic water-lab geometry. Coordinates are metres; colours are linear RGB."""
 
+from bisect import bisect_left, bisect_right
 from math import cos, exp, sin, tau
 from random import Random
 
 
 def tint(color, factor):
     return tuple(c * factor for c in color)
+
+
+def blend(a, b, amount):
+    return tuple(x + (y - x) * amount for x, y in zip(a, b))
+
+
+def smooth(low, high, value):
+    f = max(0, min(1, (value - low) / (high - low)))
+    return f * f * (3 - 2 * f)
 
 
 class Mesh:
@@ -49,28 +59,60 @@ def shore(y):
 
 
 def height(x, y):
-    # A shallow, gently corrugated shelf with a steeper drop beyond the boat.
-    d = shore(y) - x
+    # Fade the winding coast offshore. Extruding all its bends down the
+    # quadratic drop creates steep, shadowed walls across the open water.
+    d = 11 - x + (shore(y) - 11) * smooth(-17, 1, x)
     bank = 0.64 * exp(-((x - 3) ** 2 + (y - 8) ** 2) / 25)
     slope = -0.16 * d - 0.038 * max(0, d - 12) ** 2
     return max(-16, min(3.8, slope + bank + 0.07 * sin(2 * x + 0.8 * y)))
 
 
-def shelf():
+def samples(start, end):
+    """20 cm around the cove, 1 m outside it. No disconnected patch edges."""
+    return (list(range(-50, start))
+            + [i / 5 for i in range(start * 5, end * 5)]
+            + list(range(end, 51)))
+
+
+def contact_shade(xs, ys, rocks, plants):
+    # Bake a soft contact tint beneath the actual footprints. Use the strongest
+    # contact instead of stacking shadows where several plants overlap.
+    shade = {}
+    for placements, size, amount in [(rocks, 1.38, 0.32), (plants, 0.79, 0.21)]:
+        for _, (x, y, z), _, scale in placements:
+            if z > 0.4 or z < -8:
+                continue
+            radius = size * scale[0]
+            for j in range(bisect_left(ys, y-radius), bisect_right(ys, y+radius)):
+                for i in range(bisect_left(xs, x-radius), bisect_right(xs, x+radius)):
+                    d2 = ((xs[i] - x) ** 2 + (ys[j] - y) ** 2) / radius**2
+                    shade[i, j] = max(shade.get((i, j), 0), amount * (1 - smooth(0.1, 1, d2)))
+    return shade
+
+
+def shelf(rocks, plants):
     mesh = Mesh()
-    count = 201
-    for j in range(count):
-        y = j * 0.5 - 50
-        for i in range(count):
-            x = i * 0.5 - 50
+    xs, ys = samples(-8, 18), samples(-10, 20)
+    shade = contact_shade(xs, ys, rocks, plants)
+    for j, y in enumerate(ys):
+        for i, x in enumerate(xs):
             z = height(x, y)
-            meadow = max(0, min(1, (z - 0.39 + 0.07 * sin(y * 2)) / 0.64))
-            color = (0.78 - 0.45 * meadow, 0.66 - 0.19 * meadow, 0.45 - 0.34 * meadow)
+            meadow = smooth(0.39, 1.03, z + 0.07 * sin(y * 2))
+            color = blend((0.78, 0.66, 0.45), (0.33, 0.47, 0.11), meadow)
+            # Feather damp sand across the waterline. Broken pale patches sit
+            # just below it, not on a fixed width strip around the entire beach.
+            wet = smooth(-0.24, -0.01, z) * (1 - smooth(0.015, 0.23, z))
+            color = blend(color, (0.52, 0.415, 0.29), wet)
+            edge = 1 - smooth(0.012, 0.068, abs(z + 0.05))
+            breaks = 0.5 + 0.25 * sin(2.8*y + x) + 0.25 * sin(6.3*x - y)
+            color = blend(color, (0.96, 0.94, 0.79), edge * breaks * 0.72)
             light = 0.93 + 0.06 * sin(x + y * 0.5) + 0.04 * cos(3 * y - x)
-            mesh.vertex((x, y, z), tint(color, light), (i / 200, j / 200))
+            light *= 1 - shade.get((i, j), 0)
+            mesh.vertex((x, y, z), tint(color, light), (x/100 + 0.5, y/100 + 0.5))
             if i and j:
-                k = j * count + i
-                mesh.triangles.extend([(k-count-1, k-count, k), (k-count-1, k, k-1)])
+                k = j * len(xs) + i
+                prev = k - len(xs)
+                mesh.triangles.extend([(prev-1, prev, k), (prev-1, k, k-1)])
     return mesh
 
 
@@ -78,9 +120,12 @@ def rock():
     mesh = Mesh()
     outline = [(1, 0), (0.48, 0.7), (-0.35, 0.78), (-1, 0.22),
                (-0.8, -0.39), (-0.23, -0.7), (0.7, -0.52)]
-    mesh.loft((0.24, 0.22, 0.20), [
+    base = (0.13, 0.135, 0.105)
+    mesh.loft(base, [
         [(x * s + dx, y * s, z + y * 0.12) for x, y in outline]
         for s, z, dx in [(1, -0.38, 0), (0.94, 0.34, 0), (0.61, 0.68, -0.12)]])
+    mesh.colors = [blend(base, (0.32, 0.29, 0.25), smooth(-0.15, 0.68, z))
+                   for _, _, z in mesh.points]
     return mesh
 
 
@@ -94,9 +139,11 @@ def grass():
         x, y = dx * r, dy * r
         h = rng.uniform(0.24, 0.83)
         color = rng.choice([(0.09, 0.34, 0.22), (0.28, 0.49, 0.14), (0.48, 0.59, 0.13)])
-        mesh.face(color, (x - dy * 0.075, y + dx * 0.075, -0.16),
-                  (x + dy * 0.075, y - dx * 0.075, -0.16),
-                  (x + 0.19 * dx, y + 0.19 * dy, h))
+        root = (x - dy * 0.067, y + dx * 0.067, -0.22)
+        base = (x + dy * 0.067, y - dx * 0.067, -0.22)
+        tip = (x + 0.38 * dx, y + 0.38 * dy, h)
+        mesh.face(color, root, base, tip)
+        mesh.colors[-3:] = [tint(color, 0.43), tint(color, 0.43), tint(color, 1.38)]
     return mesh
 
 
@@ -162,9 +209,6 @@ def boat():
 
 def scene():
     unit = (1, 1, 1)
-    yield "Shelf", shelf(), [("Sand shelf", (0, 0, 0), 0, unit)]
-    yield "Pier", dock(), [("Tide pier", (6.4, 4, 0), 0, unit)]
-    yield "Boat", boat(), [("Boat proxy", (0, 0, 0), 150, unit)]
     rng = Random(29)
     rocks, plants = [], []
     for depth in [0.5, 2, 4, 8, 13]:
@@ -191,11 +235,22 @@ def scene():
             s = rng.uniform(0.45, 1.35)
             plants.append(("Tussock", (a, b, height(a, b)), rng.randrange(360),
                            (s, s, s)))
-    yield "Rock", rock(), rocks
-    yield "Grass", grass(), plants
     grove = []
     for y in [-7, -5, -4, -1, 0, 1, 8, 9, 12, 16, 18, 19, 22]:
         x = shore(y) + rng.uniform(4, 7)
         s = rng.uniform(0.62, 1.38)
         grove.append(("Shore pine", (x, y, height(x, y)), rng.randrange(360), (s, s, s)))
+
+    # Small stones around the submerged groups tie their bases into the sand.
+    # Append after the original layout so its random sequence stays unchanged.
+    for x, y in [(2, -6), (-5, 1), (6, -2), (3, 9)]:
+        for _ in range(7):
+            a, b = x + rng.uniform(-1.8, 1.8), y + rng.uniform(-1.2, 1.2)
+            s = rng.uniform(0.09, 0.34)
+            rocks.append(("Shingle", (a, b, height(a, b)), rng.randrange(360), (s, s, s*0.7)))
+    yield "Shelf", shelf(rocks, plants), [("Sand shelf", (0, 0, 0), 0, unit)]
+    yield "Pier", dock(), [("Tide pier", (6.4, 4, 0), 0, unit)]
+    yield "Boat", boat(), [("Boat proxy", (0, 0, 0), 150, unit)]
+    yield "Rock", rock(), rocks
+    yield "Grass", grass(), plants
     yield "Pine", pine(), grove
