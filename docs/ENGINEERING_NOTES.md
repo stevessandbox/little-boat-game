@@ -29,6 +29,12 @@ for proposed work and acceptance criteria.
   `M_Shore`, `MI_Shore`, `M_ShoreRock` and `MI_ShoreRock`. The duplication
   prevents a material or mesh edit from silently changing both sides of a
   comparison. Check the package path, not just the asset name.
+- **Experimental v0.6A:** `MyProject/Content/WaterLab_v06A/L_WaterLab_v06A.umap`,
+  with its own `M_Wash`, `MI_Wash` and `SM_Wash`. v0.6A uses `M_Coast` on
+  sand and rocks and does not load `M_Shore` or `ALivingShore`. The current
+  join correction lives on that official folder. Temporary
+  `WaterLab_v06ADbg` still holds the first prototype material (`LagAge`,
+  painted `WashColour`) and is not a baseline.
 - **Source of truth:** [coast.py](../MyProject/Tools/WaterLab/coast.py) for
   geometry and placement, [build_lab.py](../MyProject/Tools/WaterLab/build_lab.py)
   for v0.3, shared factories and lighting, and
@@ -40,6 +46,8 @@ for proposed work and acceptance criteria.
   `Floating boat built:` message, not just the intermediate blue lagoon save.
   [build_shore.py](../MyProject/Tools/WaterLab/build_shore.py) owns the v0.5
   shoreline materials, living shelf, `ALivingShore` actor and Shore camera.
+  [build_wash.py](../MyProject/Tools/WaterLab/build_wash.py) owns the v0.6A
+  wash material, shoreline band and `AShallowWash` actor.
   These generators live under
   `MyProject/Tools/WaterLab/`. The saved packages are generated deliverables;
   in-editor edits do not flow back to Python. Prototype overrides on the
@@ -372,8 +380,12 @@ linear vertex colours, two-sided, roughness `0.83`. Seeds 4 (blades) and 29
 
 - `height()` fades the winding coastline offshore over X = −17 to +1 m to
   reduce steep shadowed folds on the drop. `samples()` uses 20 cm spacing
-  on X = −8…18 and Y = −10…20 m, 1 m elsewhere on each axis. The 100 m
-  shelf has 45,305 vertices and 89,760 triangles, up from 40,401 and 80,000.
+  on X = −8…18 and, by default, Y = −10…20 m, 1 m elsewhere on each axis.
+  The default 100 m shelf has 45,305 vertices and 89,760 triangles, up
+  from 40,401 and 80,000. v0.5 keeps that density. v0.6A passes
+  `shoreline_detail=True`, which uses 20 cm Y samples from −50 to +50 m
+  so the wash can drape the whole exposed beach. That shelf has 102,705
+  vertices and 204,000 triangles.
 - `shelf()` bakes damp sand from −24 to +23 cm relative to sea level and
   broken pale patches centred 5 cm below it. No foam mesh or simulation.
   v0.5 passes `living=True` so the new shelf keeps dry vertex colours and
@@ -714,3 +726,436 @@ before; grass, pines and the pier stay on `M_Coast`; the debug polyline
 duplicates `coast.height()`; early-out uses origin Z ± `ShoreBandCm`
 rather than a baked shore mask. No packaged build, Insights trace or
 second GPU. Stop for review before the next milestone.
+
+## v0.6A: shallow wash
+
+This stage adds a shallow extension of the lagoon over the beach. It is a
+visual and architectural prototype, not a fluid solver. Persistent
+wetness, a wetness render target and the final foam system are out of
+scope. v0.5 wetness and foam stay on the v0.5 map.
+
+The first prototype read as a second body of water ahead of the lagoon.
+The later join correction keeps the same isolated v0.6A map and treats
+the wash as the lagoon's shallow film, not as an independent wave.
+
+`build_wash.py` writes a new package set from the v0.4/v0.5 sources,
+calls `coast.scene(living=True, shoreline_detail=True)` and keeps
+`M_Coast` on the shelf, rocks, grass, pines and pier. It does not load
+or resave v0.5. The generator refuses a populated destination. When
+`M_Wash` is locked, rebuild that material in place; do not delete
+packages the editor may be using. A populated v0.6A folder can also
+replace `SM_Shelf` and `SM_Wash` in place without rewriting materials.
+Package independence still does not isolate later edits to shared C++.
+
+[wash.py](../MyProject/Tools/WaterLab/wash.py) copies living-shelf
+triangles that meet the swash height band `Z=-0.95…0.68` m and a
+waterline corridor of 11 m seaward and 7 m inland, then lifts those
+vertices 1.5 cm. The corridor follows `coast.height()` along the
+winding beach. Every wash vertex is a lifted copy of a generated shelf
+sample. `matches_shelf()` checks that identity. The wash does **not**
+rebuild `coast.height()`. Future beaches should extract the same band
+from their own rendered shelf. The current full-shore extraction uses
+27,444 vertices and 53,364 triangles, against 102,705 / 204,000 on the
+v0.6A shelf. The earlier cove-only clip used 9,142 / 17,691 on the
+45,305 / 89,760 shelf.
+
+The 1.5 cm lift is only a dry-sand z-fight offset. At and seaward of the
+waterline the material drapes the mesh onto the published lagoon height,
+so the lift must not appear as a floating sheet at the connection.
+
+[ShallowWash.h](../MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon/Public/ShallowWash.h)
+and [ShallowWash.cpp](../MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon/Private/ShallowWash.cpp)
+add `AShallowWash` (`Wash | Shallow shoreline`). It ticks in
+`TG_PostPhysics` after lagoon publication, including editor viewports.
+`BeginPlay` registers the assigned `Water` actor as a tick prerequisite.
+Each tick copies the published lagoon parameters onto a dynamic instance
+of `MI_Wash`. The actor does not own time or invent a second wave clock.
+There is no `LagAge` rewind.
+
+The wash Custom node inverse-maps the same Gerstner field as
+`SampleWaterSurface`, using the current published wrapped phase.
+Terrain Z is the wash mesh Z minus `LiftCm`. Current depth is
+`WaterOrigin.z + height − terrainZ`. Vertex height and the wash normal
+lerp from the lifted beach to the lagoon over `DrapeCm=5.5`. Coverage
+uses a wider `ShoreFilmCm=16.0` so the optical film can follow the beach
+without pulling the vertex drape inland. Advance adds `RunupCm=4.0`
+times rising speed. Two sine terms break the leading edge.
+Coverage uses `DepthNow + ShoreFilmCm + Runup` with `EdgeSoftCm=7.0`
+and `EdgeNoiseCm=1.6`. Where current depth exceeds `JoinStartCm=0` and
+reaches `JoinEndCm=4.4`, the wash fades out so the existing lagoon
+remains the offshore body. Opacity falls from 0.90 to 0.08 toward the
+inland edge. A separate `InlandFeatherCm=16` then reduces opacity and
+optical path only inland of the waterline, reaching zero at the same
+Cover limit. The join, `ShoreFilmCm`, `RunupCm` and `PathScale` stay
+unchanged. There is no foam paint and no wetness history.
+
+The first prototype separated for several independent reasons, not
+`LagAge` alone:
+
+- The wash mesh sat 1.5 cm above the beach and was not draped onto the
+  lagoon surface, so the join could float or gap.
+- `LagAge=0.22` s rewound the whole wash phase, so the sheet moved on a
+  delayed copy of the lagoon wave.
+- `InlandBiasCm` plus a larger `RunupCm` pushed a second waterline inland
+  of the lagoon intersection.
+- Join fade from 6.5 cm to 20 cm left a visible wash band over water that
+  the lagoon already occupied.
+- Lit cyan paint, then unlit cyan emission, drew a pale sheet with its
+  own colour and highlight.
+- Sand or lagoon CustomDepth could discard the join.
+
+Single Layer Water writes the lagoon mesh into scene depth before the
+translucency pass. A normal translucent sheet on the sand is discarded
+under that water. `M_Wash` therefore disables the hardware depth test.
+Sand and the lagoon do not write CustomDepth. The generator enables
+CustomDepth on every other placed coast mesh, including rocks, grass,
+pines, the pier and the boat. `AShallowWash::EnableOccluders()` requests
+`r.CustomDepth`, clears CustomDepth on the lagoon and shelf, and enables
+it on the remaining primitives. The wash discards a pixel when CustomDepth
+is closer than the sheet by `DepthBiasCm=0.6`. That centre-pixel test
+stays hard, so the wash cannot show through the pier deck. Nearby
+CustomDepth samples then measure screen-space distance to the same
+silhouette and fade wash opacity over `OcclusionFadeCm=14`. The fade
+radius is converted from world centimetres with `ddx`/`ddy` of the wash
+position and clamped to 1.5–6 pixels. `OcclusionFadeCm=0` restores the
+hard clip. The fade is local to CustomDepth contacts; it does not change
+`ShoreFilmCm`, join, run-up or open-beach coverage.
+`run_wash.ps1` passes `-dpcvars=r.CustomDepth=2`.
+
+`M_Water` is unchanged. `M_Wash` is unlit and composites the already
+rendered scene with the lagoon extinction and base colour:
+
+```
+Film = saturate((DepthNow + ShoreFilmCm + RunupCm) / (ShoreFilmCm + RunupCm))
+PathCm = Film^FilmPower * ShoreFilmCm * PathScale * saturate(InlandFeather)
+ShoreWeight = Film^ShoreColourPower
+if DepthNow > 0: ShoreWeight *= 1 - saturate(DepthNow / JoinEndCm)
+PathCm *= 1 + ShoreColourAmount * ShoreWeight * saturate(InlandFeather)
+T = exp(-WaterExtinction * PathCm)
+Watery = Behind * T + BaseWaterColour * (1 - T)
+```
+
+`PathScale=13.5`. `FilmPower=0.75`. `ShoreColourAmount=0.90`.
+`ShoreColourPower=1.35`. `WashMultiply` and `DeepMultiply` default to
+white. The near-waterline boost uses the same lagoon extinction and
+base colour; it does not change Cover, opacity or the join fade.
+`ShoreColourAmount=0` restores the previous path. `Film` is 1 at and
+seaward of the waterline, so `FilmPower` changes only the inland
+optical path. Dry sand stays at `Film=0`. v0.5 `M_Shore` foam and
+wetness are not used.
+
+Adaptive unity builds can merge `ShoreRun.cpp` with `BoatRun.cpp`.
+Anonymous `FSea` / `Cases` / `Views` names then collide. v0.6A renames
+those ShoreRun internals only. ShoreRun behaviour and the v0.5 map are
+unchanged.
+
+### v0.6A verification (UE 5.9.0, 2026-12-24)
+
+The join correction was reviewed on `/Game/WaterLab_v06A/L_WaterLab_v06A`.
+`M_Wash` and `MI_Wash` were rebuilt in place from current `build_wash.py`.
+Live defaults: `DrapeCm=5.5`, `ShoreFilmCm=16.0`, `RunupCm=4.0`,
+`PathScale=13.5`, `DebugForce=0`. Previous prototype captures are in
+`Saved/WaterLab_v06A_before/`. Hidden-wash controls are in
+`Saved/WaterLab_v06A_hide_now/`. Join-correction Cases and Film captures
+were later copied to `Saved/WaterLab_v06A_prefade/` before the occlusion
+fade. Current Cases and Film captures are in `Saved/WaterLab_v06A/`.
+
+`python -B Tools/WaterLab/verify_wash.py --mesh` passed: wash vertices
+match the living shelf, the band reaches offshore and inland of the mean
+waterline, and the mesh stays shoreline-local. Extraction remained
+9,142 vertices and 17,691 triangles.
+
+`WashRun` freezes the lagoon clock and samples the same five Y transects
+as v0.5. `verify_wash.py` finds the `waterZ − 100×coast.height` crossing.
+That offline check measures the published waterline, not wash opacity.
+Mean travel over 8 s matched the v0.5 control: Flat 0.000 m, Reduced
+1.349 m, Lagoon 3.562 m, Increased 4.744 m, Rotated 3.810 m, Fast
+4.003 m.
+
+Cases stills at t=0, 1.5 and 3.0 s: Flat 0.000, Reduced 1.035, Lagoon
+3.005, Increased 3.577, Rotated 3.083, Fast 2.985 m. Flat Shore stills
+keep a stationary connection. Hidden-wash stills stop at the lagoon
+intersection. Current stills continue that lagoon onto the sand as a
+cyan film with the sand still visible. Compared with the hidden control,
+Lagoon Shore_045 changed 13,367 pixels by more than 12/255; those pixels
+moved from sand RGB ≈180/174/155 toward ≈148/166/159. The earlier
+prototype painted a pale band ahead of the darker lagoon edge.
+
+Film used 120 warmup frames, then 180 frames / 6.000 s at 1280×720 for
+Overhead, Low, Gameplay and Shore. Mean film waterline travel 3.683 m.
+Shore_000, Shore_045, Shore_075, Shore_105 and Shore_150 show water
+leaving the sand, covering it, reaching an inland extent, starting to
+retreat and returning toward the lagoon. The leading edge stays attached
+to the lagoon. Gameplay and Low keep the lagoon colour, boat silhouette
+and sunlight glints.
+
+Depth on the official map, isolated `-UserDir`, 25 cm grid: peak absolute
+cm matched the v0.4/v0.5 control. Sinusoidal 0.2005, Sharpened 0.3258,
+Gerstner 0.2006; original-profile Sinusoidal 0.0676; capped Gerstner
+0.2824.
+
+Boat `-BoatRun=Check -BoatRunDir=WaterLab_v06A` passed. Default 60 Hz Z
+spanned −27.529…22.944 cm, matching the v0.4/v0.5 fixture.
+
+Same-session 1920×1080 Gameplay benches, 300 warmup + 900 measured
+frames, interactive editor open. GPU mean / median / p95 ms: visible
+wash 5.963/5.092/11.052 then 6.060/5.195/10.678; hidden wash
+5.886/4.874/11.113 then 5.876/5.026/10.497. Hide/show GPU median
+difference was 0.22 ms then 0.17 ms. A same-session v0.5 bench measured
+GPU 5.395/4.964/10.423. GPU p95 was noisy on both maps while the editor
+was open. These are scene times, not isolated wash cost.
+
+### v0.6A occlusion fade (UE 5.9.0, 2026-12-24)
+
+The pale pier-side band was the wash film clipped by the pier's
+CustomDepth. `M_Wash` was rebuilt in place with the local fade.
+Prefade packages are in `Saved/WaterLab_v06A_prefade_packages/`.
+Matching before stills are in `Saved/WaterLab_v06A_prefade/`.
+Live defaults otherwise stayed `DrapeCm=5.5`, `ShoreFilmCm=16.0`,
+`RunupCm=4.0`, `JoinStartCm=0`, `JoinEndCm=4.4`, `PathScale=13.5`,
+`DebugForce=0`. `OcclusionFadeCm=14`.
+
+Mesh identity still passed: 9,142 vertices and 17,691 triangles.
+Check, Cases and Film waterline travel matched the join-correction
+control: Check Lagoon 3.562 m, Cases Lagoon 3.005 m, Film 3.683 m.
+Flat travel remained 0.000 m.
+
+Lagoon Overhead_045, Shore_045 and Film Low/Overhead/Shore were
+compared with the prefade stills. Open-beach Overhead pixels away from
+CustomDepth contacts changed by at most 5/255. The wash still reached
+the pier, then thinned over a few pixels at the deck edge. The same
+local fade appeared at rock and post silhouettes, because those meshes
+also write CustomDepth. No new detached wash patch or shoreline-wide
+opacity drop was measured. Small CustomDepth misses on the pier deck
+remained, similar to the prefade stills: 26 interior pier pixels above
+12/255 before, 28 after, on Lagoon Overhead_045.
+
+Same-session 1920×1080 Gameplay benches, editor closed, 300 warmup +
+900 measured frames. GPU mean / median / p95 ms: fade visible
+6.439/5.747/10.204; wash hidden 6.277/5.704/10.169; prefade visible
+6.543/6.053/10.238. The fade cost sits inside run-to-run variation.
+These are scene times, not isolated wash cost.
+
+### v0.6A inland leading-edge feather (UE 5.9.0, 2026-12-24)
+
+The remaining shoreline cut-off after the occlusion fade was the
+open-beach inland Cover edge. `M_Wash` was rebuilt in place with a
+separate inland feather. Pref feather packages are in
+`Saved/WaterLab_v06A_prefeather_packages/`. Matching before stills are
+in `Saved/WaterLab_v06A_prefeather/`.
+Live defaults otherwise stayed `DrapeCm=5.5`, `ShoreFilmCm=16.0`,
+`RunupCm=4.0`, `JoinStartCm=0`, `JoinEndCm=4.4`, `PathScale=13.5`,
+`EdgeSoftCm=7.0`, `OcclusionFadeCm=14`, `DebugForce=0`.
+`InlandFeatherCm=16`. A 10 cm trial left the open-beach contour
+unchanged. `InlandFeatherCm=0` restores the previous inland edge.
+
+The feather multiplies wash opacity and colour path only where
+`DepthNow < 0`. It starts `InlandFeatherCm` seaward of the existing
+Cover inland limit and reaches zero at that same limit, so coverage
+width and run-up stay put. The lagoon join is unchanged.
+
+Mesh identity still passed: 9,142 vertices and 17,691 triangles.
+Check, Cases and Film waterline travel matched the occlusion-fade
+control: Check Lagoon 3.562 m, Cases Lagoon 3.005 m, Film 3.683 m.
+Flat travel remained 0.000 m.
+
+Lagoon Overhead_045 open-beach transect at image row 360: dry sand
+stayed within 1/255. The inland leading-edge pixels moved 3–6/255
+back toward sand. Waterline pixels changed by at most 2/255. The wash
+still reads as a defined film near the water, and the pier CustomDepth
+fade remains. A thin lighter leading edge is still visible on Overhead
+and Shore.
+
+### v0.6A open shoreline wash readability (UE 5.9.0, 2026-12-24)
+
+Pre-work review found two documentation/code mismatches. The notes
+listed `PathCm = Film^1.35 * ShoreFilmCm * PathScale`, while
+`build_wash.py` already multiplied that path by `saturate(InlandFeather)`.
+`WashRun` Cases captured Shore and Overhead only. This review needed
+matching Low stills, so Cases now also writes Low at t=0, 1.5 and 3.0 s.
+
+The inland wash was already generated along the eligible shoreline.
+Uneven visibility came from wave placement, local slope, shadow and
+low contrast against warm sand. The previous hardcoded `Film^1.35`
+thinned the optical path faster than the coverage feather, so thin
+inland water lost lagoon extinction before the Cover limit.
+
+The smallest change is a new scalar `FilmPower`, default `0.75`.
+Coverage, `ShoreFilmCm`, `RunupCm`, `EdgeSoftCm`, `InlandFeatherCm`,
+`JoinStartCm`/`JoinEndCm`, `PathScale`, CustomDepth occlusion and
+`OcclusionFadeCm=14` stayed put. `M_Wash` and `MI_Wash` were rebuilt
+in place. `SM_Wash` hash matched the prereadability copy. Pref
+readability packages are in `Saved/WaterLab_v06A_prereadability_packages/`.
+Matching before stills, including Low, are in
+`Saved/WaterLab_v06A_prereadability/`. Live defaults otherwise stayed
+`DrapeCm=5.5`, `ShoreFilmCm=16.0`, `RunupCm=4.0`, `JoinStartCm=0`,
+`JoinEndCm=4.4`, `PathScale=13.5`, `EdgeSoftCm=7.0`,
+`InlandFeatherCm=16`, `OcclusionFadeCm=14`, `DebugForce=0`.
+`FilmPower=1.35` restores the previous inland path.
+
+`Film` is 1 wherever `DepthNow >= 0`, so the lagoon join colour is
+unchanged. Dry sand remains at `Film=0` and does not acquire a wash
+tint. Lowering `FilmPower` below 1 keeps more optical path in thin
+inland water, which increases red extinction against the sand without
+widening Cover or raising opacity.
+
+Lagoon Overhead_045 beach pixels changed by more than 3/255:
+`FilmPower=1.10` moved 1,161 pixels, mean `|dR|` 1.67;
+`FilmPower=0.90` moved 6,085 pixels, mean `|dR|` 4.40;
+`FilmPower=0.75` moved 7,428 pixels, mean `|dR|` 5.72 and mean
+channel delta 6.48/255. 1.10 and 0.90 left open sand close to the
+baseline. 0.75 was kept. Trial stills are in
+`Saved/WaterLab_v06A_filmpower110/` and
+`Saved/WaterLab_v06A_filmpower090/`. Side-by-side crops are in
+`Saved/WaterLab_v06A_diff/readability075/`.
+
+Mesh identity still passed: 9,142 vertices and 17,691 triangles.
+Check, Cases and Film waterline travel matched the inland-feather
+control: Check Lagoon 3.562 m, Cases Lagoon 3.005 m, Film 3.683 m.
+Flat travel remained 0.000 m. v0.5 packages were not rewritten.
+`M_Water` and `M_Coast` on the v0.6A map kept their previous timestamps.
+
+Matching Cases stills compared Lagoon `000`/`045`/`090` and Flat
+`045` on Overhead, Shore and Low. On Lagoon Overhead_045, changed
+beach pixels moved from mean RGB ≈173/178/163 to ≈167/176/164.
+Mean `B−R` rose from −9.7 to −3.6. Open-sand row 250, x=400–415:
+red fell 5–8/255 while blue stayed within 1/255. Dry sand inland of
+that band, x=380–390, stayed within 1/255. Far-left inland pixels
+`x<220` changed by at most 4/255. Open water `x>900` changed by at
+most 3/255. The same red-loss pattern appeared on Lagoon Overhead
+`000` and `090`, Flat Overhead_045, and the matching Shore and Low
+stills. Delta images show a shoreline-local film, not a new outline
+or a haze over dry sand. Wave placement, slope and shadow still
+break the wash. Rock and pier CustomDepth contacts remain faded.
+A thin lighter leading edge is still visible on Overhead and Shore.
+
+Known limits: the wash is a coverage film on a beach band, not a
+conserved volume; run-up is a depth threshold on the current published
+phase, with no delayed retreat hold; Overhead still shows a thin lighter
+leading edge on the sand; open-sand wash readability still depends on
+wave placement, slope, shadow and contrast against the sand; the unlit
+scene composite does not reproduce Single Layer Water reflections or
+refraction; the lagoon mesh still occupies the terrain intersection;
+CustomDepth and disabled depth testing are required for this
+translucency path; the occlusion fade is a screen-space CustomDepth
+neighbourhood, not fluid contact or diffraction; grass and pines also
+write CustomDepth; small pier-deck CustomDepth misses can still leave
+isolated wash pixels; there is no persistent wetness, final foam,
+packaged build or second GPU. Stop for review before v0.6B. Do not
+add persistent wetness in this stage.
+
+### v0.6A near-waterline wash colour (UE 5.9.0, 2026-12-24)
+
+The wash film was already present along the eligible shoreline. On
+open sand it still read as pale mint because the unlit composite over
+bright sand kept too much red. Coverage, mesh draping, `ShoreFilmCm`,
+`RunupCm`, `EdgeSoftCm`, `InlandFeatherCm`, `JoinStartCm`/`JoinEndCm`,
+CustomDepth occlusion and `OcclusionFadeCm=14` stayed put.
+
+The colour-only change lengthens the existing Beer-Lambert path near
+the instantaneous waterline. `ShoreColourAmount=0.90` and
+`ShoreColourPower=1.35` peak at `DepthNow=0`, thin with `Film` inland,
+and fall through the existing join so the lagoon handoff does not pick
+up a second stripe. `M_Wash` and `MI_Wash` were rebuilt in place.
+`SM_Wash` hash matched the preband copy. Pref colour packages are in
+`Saved/WaterLab_v06A_preband_packages/`. Matching before stills are in
+`Saved/WaterLab_v06A_preband/`. A weaker `ShoreColourAmount=0.55` trial
+is in `Saved/WaterLab_v06A_shorecolour055/`. Live defaults otherwise
+stayed `DrapeCm=5.5`, `ShoreFilmCm=16.0`, `RunupCm=4.0`,
+`JoinStartCm=0`, `JoinEndCm=4.4`, `PathScale=13.5`, `FilmPower=0.75`,
+`EdgeSoftCm=7.0`, `InlandFeatherCm=16`, `OcclusionFadeCm=14`,
+`DebugForce=0`.
+
+Mesh identity still passed: 9,142 vertices and 17,691 triangles.
+Check, Cases and Film waterline travel matched the readability
+control: Check Lagoon 3.562 m, Cases Lagoon 3.005 m, Film 3.683 m.
+Flat travel remained 0.000 m. v0.5 packages were not rewritten.
+
+Lagoon Overhead_045 open-beach transect at `y=2`: waterline wash moved
+from RGB ≈176/194/183 to ≈143/181/182. Inland of that film, `x=14.57`
+stayed within 1/255 of the baseline. Dry sand inland of Cover stayed
+within 3/255 of the baseline and within 6/255 of the hide control.
+Open-water pixels stayed within 4/255. The same red-loss pattern
+appeared above the pier at `y=10`, on Lagoon Overhead `000` and `090`,
+and on the matching Shore and Low stills. Shore_045 changed pixels
+moved from mean RGB ≈138/158/153 to ≈123/154/155. Side-by-side crops
+are in `Saved/WaterLab_v06A_diff/shore_colour/`. The wash remains a
+thin film over sand, lighter than nearby Single Layer Water shallows
+(Overhead ≈84–114 / 154–169 / 154–169), and still fades toward the
+inland edge. Wave placement, slope and shadow still break the wash.
+Rock and pier CustomDepth contacts remain faded.
+
+Known limits after this colour pass: the unlit wash still cannot match
+Single Layer Water reflections, refraction or scattering; open-sand
+wash remains lighter than the lagoon shallows; Overhead still shows a
+thin lighter leading edge; wave placement, slope and shadow still vary
+the band. Stop for review before v0.6B. Do not add persistent wetness
+in this stage.
+
+### v0.6A full shoreline coverage (UE 5.9.0, 2026-12-24)
+
+Pre-work review found a documentation/code mismatch. The notes and the
+readability/colour reviews treated the wash as already generated along
+the eligible shoreline. `wash.py` actually kept the extracted band
+inside the 20 cm cove samples and clipped it to about Y = −12…22 m.
+The rendered beach continues to the shelf edges at Y = ±50 m. Every
+Y on that shelf has one mean-water crossing. Waterline X ranges from
+6.98 to 15.02 m. There are no headlands; the geometric endpoints are
+the shelf edges. The winding waterline is 127.5 m long. The previous
+Y clip covered 44.0 m.
+
+The coverage change is geometric only. Wash colour, `FilmPower=0.75`,
+`ShoreColourAmount=0.90`, `ShoreColourPower=1.35`, `ShoreFilmCm=16`,
+`PathScale=13.5`, `RunupCm=4`, `InlandFeatherCm=16`, the lagoon join
+and CustomDepth occlusion/fade stayed put. `M_Wash` and `MI_Wash`
+hashes matched the precoverage copies. Gameplay remains at
+`(0, −21, 25)` m, pitch −46, yaw 90, FOV 60.
+
+`wash_band()` now keeps Z-band triangles whose X overlaps the local
+waterline corridor. It no longer uses a Y rectangle. v0.6A
+`shoreline_detail=True` densifies Y to 20 cm along the whole beach so
+the 16 cm film is not extracted from 1 m outer samples. v0.5
+`scene(living=True)` still generates the original 45,305 / 89,760
+shelf. `SM_Shelf` and `SM_Wash` were replaced in place on the official
+v0.6A map. Precoverage packages are in
+`Saved/WaterLab_v06A_precoverage_packages/`. Matching before stills
+are in `Saved/WaterLab_v06A_precoverage/`.
+
+The rebuilt wash reaches Y = −50…50 m and X = 0.80…20.00 m. Vertices
+sit 9.94 m seaward to 6.12 m inland of the local waterline. Mesh
+identity passed: every wash vertex is a lifted shelf sample, and a
+waterline sample exists every 0.5 m from −50 to 50. Check waterline
+travel matched the colour-pass control: Flat 0.000 m, Lagoon 3.562 m,
+Reduced 1.349 m, Increased 4.744 m, Rotated 3.810 m, Fast 4.003 m.
+Boat Check passed. Default 60 Hz Z spanned −27.529…22.944 cm. v0.5
+`SM_Shelf` and map timestamps remained 23-12-2026.
+
+Full-shelf overhead stills at 160 m, pitch −90, yaw 90, FOV 68, are in
+`Saved/WaterLab_v06A_coverage/`. The wash-visible still shows a thin
+turquoise film following the winding beach from the south shelf edge
+to the north shelf edge. The hide still has no film. The delta is a
+shoreline-local line, including the previously missing south
+Y = −50…−13 and north Y = 23…50 sections, open beach away from the
+pier, and beach beside rock clusters. The film still reads as a narrow
+band because appearance scalars were not changed.
+
+Visible gaps remain where CustomDepth hides the wash under rocks, the
+pier, the boat, grass and pines. Waterline samples with little or no
+wash/hide difference sit beside outcrops at about Y = −7.5, −1.5,
+12.5…13.5 and 19.5…21.5. Those interruptions are occlusion, not
+missing mesh. The mesh is still generated along the waterline beside
+those objects. Obstacle continuity is later work.
+
+Same-session 1920×1080 Gameplay benches, 300 warmup + 900 measured
+frames, interactive editor open. GPU mean / median / p95 ms: visible
+wash 5.029/4.864/5.585; hidden wash 4.920/4.808/5.445. Hide/show GPU
+median difference was 0.056 ms. These are scene times, not isolated
+wash cost.
+
+Known limits after this coverage pass: the wash is still a thin
+optical film, not a wider shallow-water transition; CustomDepth still
+breaks the visible film at obstacles; 1 m X samples remain outside
+X = −8…18; the unlit composite still cannot match Single Layer Water
+reflections or refraction. Stop for review before obstacle continuity
+or wider shallow-water appearance. Do not add persistent wetness in
+this stage.

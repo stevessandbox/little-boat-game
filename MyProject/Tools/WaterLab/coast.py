@@ -108,9 +108,11 @@ def contact_shade(xs, ys, rocks, plants):
     return shade
 
 
-def shelf(rocks, plants, living=False):
+def shelf(rocks, plants, living=False, shoreline_detail=False):
     mesh = Mesh()
-    xs, ys = samples(-8, 18), samples(-10, 20)
+    # The wash needs 20 cm samples along the whole exposed beach. v0.5 keeps
+    # the original cove-only dense band so its saved shelf stays unchanged.
+    xs, ys = samples(-8, 18), samples(-50, 50) if shoreline_detail else samples(-10, 20)
     shade = contact_shade(xs, ys, rocks, plants)
     for j, y in enumerate(ys):
         for i, x in enumerate(xs):
@@ -228,7 +230,7 @@ def boat():
     return mesh
 
 
-def scene(living=False):
+def scene(living=False, shoreline_detail=False):
     unit = (1, 1, 1)
     rng = Random(29)
     rocks, plants = [], []
@@ -269,7 +271,7 @@ def scene(living=False):
             a, b = x + rng.uniform(-1.8, 1.8), y + rng.uniform(-1.2, 1.2)
             s = rng.uniform(0.09, 0.34)
             rocks.append(("Shingle", (a, b, height(a, b)), rng.randrange(360), (s, s, s*0.7)))
-    yield "Shelf", shelf(rocks, plants, living), [("Sand shelf", (0, 0, 0), 0, unit)]
+    yield "Shelf", shelf(rocks, plants, living, shoreline_detail), [("Sand shelf", (0, 0, 0), 0, unit)]
     yield "Pier", dock(), [("Tide pier", (6.4, 4, 0), 0, unit)]
     yield "Boat", boat(), [("Boat proxy", (0, 0, 0), 150, unit)]
     yield "Rock", rock(), rocks

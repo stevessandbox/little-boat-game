@@ -13,22 +13,22 @@
 
 namespace
 {
-    struct FSea
+    struct FShoreSea
     {
         const TCHAR* Name;
         float Amplitude, Rotate, Rate;
     };
 
-    const FSea Cases[] = {
+    const FShoreSea ShoreCases[] = {
         {TEXT("Flat"), 0, 0, 1}, {TEXT("Lagoon"), 1, 0, 1},
         {TEXT("Reduced"), .4f, 0, 1}, {TEXT("Increased"), 1.3f, 0, 1},
         {TEXT("Rotated"), 1, 35, 1}, {TEXT("Fast"), 1, -20, 1.5f}
     };
 
-    const float TransectY[] = {-6.f, -2.f, 2.f, 6.f, 10.f};
-    const TCHAR* Views[] = {TEXT("Overhead"), TEXT("Low"), TEXT("Gameplay"), TEXT("Shore")};
+    const float ShoreTransectY[] = {-6.f, -2.f, 2.f, 6.f, 10.f};
+    const TCHAR* ShoreViews[] = {TEXT("Overhead"), TEXT("Low"), TEXT("Gameplay"), TEXT("Shore")};
 
-    void Report(const TCHAR* Metric, TArray<double>& Times)
+    void ShoreReport(const TCHAR* Metric, TArray<double>& Times)
     {
         Times.Sort();
         double Sum = 0;
@@ -70,7 +70,7 @@ void FShoreRun::Start(ALivingShore& Shore, const FString& InMode)
 
 void FShoreRun::Prepare(ALivingShore& Shore)
 {
-    const FSea& Sea = Cases[Scenario];
+    const FShoreSea& Sea = ShoreCases[Scenario];
     ALagoonSurface& Water = *Shore.Water;
     Water.Profile = Original;
     Water.AmplitudeScale = Sea.Amplitude;
@@ -88,7 +88,7 @@ void FShoreRun::Prepare(ALivingShore& Shore)
 void FShoreRun::Record(ALivingShore& Shore, const TCHAR* Case)
 {
     ALagoonSurface& Water = *Shore.Water;
-    for (float Ym : TransectY)
+    for (float Ym : ShoreTransectY)
     {
         for (int32 IX = 20; IX <= 90; ++IX)
         {
@@ -104,7 +104,7 @@ void FShoreRun::Record(ALivingShore& Shore, const TCHAR* Case)
 
 void FShoreRun::Film(ALivingShore& Shore)
 {
-    const FString Name(Views[Scenario]);
+    const FString Name(ShoreViews[Scenario]);
     if (Frame == 0)
     {
         ACameraActor* Camera = nullptr;
@@ -134,7 +134,7 @@ void FShoreRun::Film(ALivingShore& Shore)
     if (++Frame == Warmup + 181)
     {
         Frame = 0;
-        if (++Scenario == UE_ARRAY_COUNT(Views))
+        if (++Scenario == UE_ARRAY_COUNT(ShoreViews))
         {
             Finish(!bFailed);
             return;
@@ -152,7 +152,7 @@ void FShoreRun::CaptureCases(ALivingShore& Shore)
     const int32 ViewIndex = (Frame / PerView) % UE_ARRAY_COUNT(CaseViews);
     const int32 CaseIndex = Frame / (PerView * UE_ARRAY_COUNT(CaseViews));
     const int32 Local = Frame % PerView;
-    if (CaseIndex >= UE_ARRAY_COUNT(Cases))
+    if (CaseIndex >= UE_ARRAY_COUNT(ShoreCases))
     {
         Finish(!bFailed);
         return;
@@ -162,7 +162,7 @@ void FShoreRun::CaptureCases(ALivingShore& Shore)
         Scenario = CaseIndex;
         Prepare(Shore);
     }
-    const FSea& Sea = Cases[CaseIndex];
+    const FShoreSea& Sea = ShoreCases[CaseIndex];
     const TCHAR* View = CaseViews[ViewIndex];
     if (Local == 0)
     {
@@ -239,19 +239,19 @@ void FShoreRun::Step(ALivingShore& Shore)
         Previous = Now;
         if (++Frame == 1200)
         {
-            Report(TEXT("wall"), Wall);
-            Report(TEXT("gpu"), GPU);
+            ShoreReport(TEXT("wall"), Wall);
+            ShoreReport(TEXT("gpu"), GPU);
             Finish(!bFailed);
         }
         return;
     }
-    const FSea& Sea = Cases[Scenario];
+    const FShoreSea& Sea = ShoreCases[Scenario];
     Record(Shore, Sea.Name);
     ++Frame;
     if (Frame > 240)
     {
         Frame = 0;
-        if (++Scenario == UE_ARRAY_COUNT(Cases))
+        if (++Scenario == UE_ARRAY_COUNT(ShoreCases))
         {
             Finish(!bFailed);
             return;

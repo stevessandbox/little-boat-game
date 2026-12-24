@@ -1,11 +1,59 @@
 # Water lab
 
 On a fresh checkout, [build the plugins first](#build-and-run-windows-powershell-from-myproject).
-Open **Content → WaterLab_v05 → L_WaterLab_v05** explicitly in UE 5.9.
-Press **Play** for Gameplay or **Simulate** and pilot **Low**, **Crest** or
-**Shore**. The editor viewport can animate water and the living shoreline
-without running the boat component. No regeneration or startup map change
-is needed to play the saved map.
+Open **Content → WaterLab_v06A → L_WaterLab_v06A** explicitly in UE 5.9
+to review the experimental shallow wash, or **WaterLab_v05** for the
+living-shore control. Press **Play** for Gameplay or **Simulate** and
+pilot **Low**, **Crest** or **Shore**. The editor viewport can animate
+water and the wash without running the boat component. No regeneration
+or startup map change is needed to play a saved map. Review the official
+`WaterLab_v06A` packages. Temporary `WaterLab_v06ADbg` still holds the
+first prototype material and is not a baseline.
+
+## Shallow wash v0.6A
+
+- Select **Wash | Shallow shoreline**. `Water` must point at **Water |
+  Blue lagoon**. `Wash Material` is `WaterLab_v06A/MI_Wash`. The actor
+  copies the published lagoon state onto the wash MID; it does not run
+  a second wave clock.
+- Play and watch the beach from **Shore** or **Overhead**. The lagoon
+  should continue onto the sand as one body of water, becoming a thin
+  film that advances, loses momentum and retreats. The sand stays
+  visible through the water. v0.5 foam and wet paint are not used.
+- Temporary look tests belong on the v0.6A instances only. Useful
+  scalars: `DrapeCm`, `ShoreFilmCm`, `RunupCm`, `PathScale`,
+  `FilmPower`, `ShoreColourAmount`, `ShoreColourPower`, `EdgeSoftCm`,
+  `InlandFeatherCm`, `EdgeNoiseCm`, `MinOpacity`, `MaxOpacity`,
+  `JoinStartCm` / `JoinEndCm`, `LiftCm`, `DepthBiasCm` and
+  `OcclusionFadeCm`. `DrapeCm` controls the vertex blend onto the
+  lagoon; `ShoreFilmCm` and `PathScale` control the inland coverage
+  film. `FilmPower` defaults to 0.75 and changes only the inland
+  optical path. Set it to 1.35 to restore the previous inland
+  extinction. `ShoreColourAmount` defaults to 0.90 and lengthens that
+  path near the waterline. Set it to 0 to restore the previous
+  near-waterline colour. `ShoreColourPower` defaults to 1.35 and
+  concentrates the boost at the waterline. Dry sand stays untinted.
+  `InlandFeatherCm`
+  defaults to 16 and fades wash opacity and colour only on the inland
+  side of the waterline, without moving the Cover limit. Set it to 0
+  to restore the previous inland edge. `OcclusionFadeCm` defaults to
+  14 and softens wash opacity only beside CustomDepth contacts such
+  as the pier, rocks and boat. Set it to 0 to restore the hard clip.
+  `WashMultiply` and `DeepMultiply` default to white. Reset overrides
+  before comparing against the shipped map.
+- The wash mesh is a lifted copy of the living shelf along the exposed
+  beach from the south shelf edge to the north shelf edge. Extraction
+  follows the local waterline rather than a fixed Y rectangle. At the
+  waterline the material drapes that mesh onto the lagoon surface.
+  Do not replace it with a separate `coast.height()` approximation.
+  v0.6A uses 20 cm shelf samples along that whole beach. v0.5 keeps
+  the original cove-only dense band.
+- The boat controls match v0.4 below. Use `WaterLab_v06A/MI_Lagoon` for
+  water optics.
+
+See [verification commands](#v06a-verification-and-capture),
+[engineering notes](../../../docs/ENGINEERING_NOTES.md#v06a-shallow-wash) and
+the [implementation roadmap](../../../docs/WATER_AND_WORLD_IMPLEMENTATION_ROADMAP.md).
 
 ## Living shoreline v0.5
 
@@ -160,6 +208,85 @@ $tools = "$PWD\Tools\WaterLab"
 ```
 
 Saved assets need no Python at runtime.
+
+### v0.6A verification and capture
+
+Use the variables from the build block above and run **sequentially**.
+`Depth` needs only the built project. For the other modes put desktop
+`python` with NumPy on PATH; `Film` also requires FFmpeg with libx264.
+Keep space for 720 raw film PNGs plus the Cases stills. Runs replace
+their own outputs under `MyProject/Saved/WaterLab_v06A/` (ignored by Git).
+Copy evidence elsewhere before repeating a mode if you need to compare
+runs. `Boat` writes `Check.csv` and then copies it to `BoatCheck.csv`,
+so rerun `Check` afterwards if you need the wash waterline CSV. If the
+interactive editor is open, ignore MCP/HTTP bind errors on port 8000;
+`run_wash.ps1` already does that. Close the editor before relinking
+`WaterLabLagoon` or regenerating locked packages. If `M_Wash` is locked,
+rebuild that material in place rather than deleting the folder.
+
+```powershell
+& "$tools\run_wash.ps1" -Editor $ue -Mode Depth
+& "$tools\run_wash.ps1" -Editor $ue -Mode Check
+& "$tools\run_wash.ps1" -Editor $ue -Mode Cases
+& "$tools\run_wash.ps1" -Editor $ue -Mode Film
+& "$tools\run_wash.ps1" -Editor $ue -Mode Boat
+& "$tools\run_wash.ps1" -Editor $ue -Mode Bench
+& "$tools\run_wash.ps1" -Editor $ue -Mode HideBench
+```
+
+- `Depth` runs `-LagoonRun=Check` on the saved 25 cm grid. Expect
+  `Lagoon result PASS` and ≤2 cm peak. The wrapper redirects `-UserDir`
+  to `Depth/` so the driver's `Saved/WaterLab_v031/25/` does not replace
+  old results.
+- `Check` samples Flat, Lagoon, Reduced (0.4×), Increased (1.3×),
+  Rotated (+35°) and Fast (1.5× frequency, −20°) for 8 s at 30 Hz.
+  Look for `WashRun Check result PASS` **and** `Check: PASS` from
+  `verify_wash.py`. Recheck a log without launching UE:
+  `python -B "$tools\verify_wash.py" "$PWD\Saved\WaterLab_v06A\Check.csv"`.
+  Mesh identity: `python -B "$tools\verify_wash.py" --mesh`. The mesh
+  check requires wash coverage of the shelf shoreline ends and a
+  waterline sample every 0.5 m from Y = −50 to 50.
+- `Cases` writes Shore, Overhead and Low stills at t=0, 1.5 and 3.0 s
+  for those six seas, plus `Cases.csv`.
+- `Film` steps the wave clock at 30 Hz. After 120 warmup frames it
+  captures 180 frames, so the movies span t=4.000 s to t=9.967 s.
+  `Overhead.mp4`, `Low.mp4`, `Gameplay.mp4` and `Shore.mp4` are
+  1280 × 720, 30 fps, 6.000 s. Timing is deterministic, not a benchmark.
+- `Boat` runs the v0.4 buoyancy Check on the v0.6A map and writes
+  `BoatCheck.csv`. Expect `BoatRun Check result PASS` and `Check: PASS`.
+- `Bench` is 1920×1080 Gameplay, 300 warmup and 900 measured frames.
+  Read `Wash wall` / `Wash gpu` mean, median and p95 in the log.
+  `HideBench` repeats the same timing with the wash hidden. Compare
+  those two GPU medians for the shoreline-band cost. Do not treat
+  whole-scene time as isolated wash cost. Do not combine `-WashRun`,
+  `-BoatRun` and `-LagoonRun`.
+
+If the wash is missing, check that Play is running, `AShallowWash` has
+`Bound Meshes` > 0, the wash actor uses `MI_Wash`, and CustomDepth is
+available. For failed runs inspect `Saved/Logs/MyProject.log` (under the
+redirected user directory for Depth). Check shader errors and build the
+latest plugin.
+
+### Regenerate v0.6A only
+
+Use a disposable project copy with `.uproject`, `Config/`, both plugin
+sources and the complete `Tools/WaterLab/` folder, **without** existing
+`Content/WaterLab_v06A/` packages. Build there and set the variables above
+from that copy. Do not clear the original. Earlier generated maps are not
+inputs. The open editor must not hold the destination packages.
+
+```powershell
+& $ue $project -run=pythonscript "-script=$tools\build_wash.py" `
+    '-EnablePlugins=GeometryScripting,PythonScriptPlugin,EditorScriptingUtilities' `
+    -AllowCommandletRendering -RenderOffscreen -unattended -nosound -nop4 -NoSplash -stdout -FullStdOutLogOutput
+```
+
+Require `Shallow wash built: /Game/WaterLab_v06A/L_WaterLab_v06A`, a clean
+commandlet result and 15 packages. If interrupted, restart in a fresh
+copy. Run the checks above. Do not run the builder in an interactive
+editing session: it saves dirty packages. If the official folder is
+already populated, replace `SM_Shelf` and `SM_Wash` in place rather
+than deleting the map or rewriting `M_Wash` / `MI_Wash`.
 
 ### v0.5 verification and capture
 
