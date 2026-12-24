@@ -13,9 +13,10 @@ from build_lab import check, connect, materials, node, spawn
 ROOT = "/Game/WaterLab_v06A"
 LEVEL = ROOT + "/L_WaterLab_v06A"
 
-# Inverse Gerstner sample matching ALagoonSurface::SampleWaterSurface.
+# Inverse Gerstner sample using the same mapping as SampleWaterSurface.
 # WorldPos is the pre-skinned wash mesh, lifted from the rendered shelf.
-# The wash uses the current published phase only.
+# The wash uses the current published phase only. On a residual miss the
+# wash keeps the last Newton iterate; the CPU query still rejects.
 SOLVE = """
 float3 World = WorldPos;
 float TerrainZ = World.z - LiftCm;
@@ -65,12 +66,9 @@ for (int Iter = 0; Iter < 6; ++Iter)
     float Det = max(XX*YY - XY*XY, 1e-8);
     U -= float2(YY*Residual.x - XY*Residual.y, XX*Residual.y - XY*Residual.x) / Det;
 }
-if (!Solved)
-{
-    Height = 0;
-    Speed = 0;
-    Grad = 0;
-}
+// A residual miss after the available Newton iterations keeps the last
+// Height, Speed and Grad. Zeroing those values punched shoreline holes
+// where float residual sat just above 1e-8. Do not relax the tolerance.
 float WaterZ = WaterOrigin.z + Height;
 float DepthNow = WaterZ - TerrainZ;
 """

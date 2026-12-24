@@ -774,7 +774,11 @@ There is no `LagAge` rewind.
 
 The wash Custom node inverse-maps the same Gerstner field as
 `SampleWaterSurface`, using the current published wrapped phase.
-Terrain Z is the wash mesh Z minus `LiftCm`. Current depth is
+The residual test stays `dot(Residual, Residual) <= 1e-8` after at
+most six Newton iterations. If that test still fails, the wash keeps
+the last Height, Speed and Grad. It no longer replaces them with
+zero. `SampleWaterSurface` still rejects a miss. Terrain Z is the
+wash mesh Z minus `LiftCm`. Current depth is
 `WaterOrigin.z + height − terrainZ`. Vertex height and the wash normal
 lerp from the lifted beach to the lagoon over `DrapeCm=5.5`. Coverage
 uses a wider `ShoreFilmCm=16.0` so the optical film can follow the beach
@@ -1159,3 +1163,65 @@ X = −8…18; the unlit composite still cannot match Single Layer Water
 reflections or refraction. Stop for review before obstacle continuity
 or wider shallow-water appearance. Do not add persistent wetness in
 this stage.
+
+### v0.6A inverse-solve keep-last (UE 5.9.0, 2026-12-24)
+
+After the coverage rebuild, outer shoreline wash speckled while the
+central cove stayed smooth. Matching 43 m overheads and 12 m close-ups
+showed the grain on south, north, steep and flat outer beaches at
+Lagoon t=0, 1.5 and 3.0. Central close-ups stayed smooth. The wash
+pixel shader used the same six-iteration inverse Gerstner solve as
+`SampleWaterSurface`, residual `1e-8`. On a miss it set Height, Speed
+and Grad to zero. Float residual stayed at or below `1e-8` through
+about |Y| = 20 m and crossed that test from about |Y| = 22 m, so the
+zero fallback punched one-pixel holes in drape, normals and coverage.
+
+The correction is limited to that failure path in `build_wash.py`.
+A residual miss now keeps the last calculated Height and the
+corresponding Speed and Grad. The iteration structure and residual
+tolerance are unchanged. `M_Wash` and `MI_Wash` were rebuilt in place.
+Pre-correction packages are in
+`Saved/WaterLab_v06A_preiterate_packages/`. Matching before stills
+are in `Saved/WaterLab_v06A_iterate_before/`. After stills are in
+`Saved/WaterLab_v06A_iterate_after/`. `SM_Wash`, `SM_Shelf`, the
+v0.6A map, lagoon materials and every v0.5 package kept their
+previous hashes and timestamps.
+
+Outer close-up wash/hide high-frequency energy divided by delta fell
+from 0.123–0.160 before to 0.007–0.008 after, matching the unchanged
+central close-up value of 0.008. Overhead south and north grain fell
+the same way. Hide stills stayed within 0.22 mean absolute difference
+of the before hide stills. The wash remains a continuous film along
+the captured central, south and north beaches at all three phases.
+Increased-amplitude outer close-ups are also smooth. No new height
+seam appeared at the central-to-outer transition.
+
+Keep-last safety was checked on Flat, Lagoon, Reduced, Increased,
+Rotated and Fast at t=0, 1.5 and 3.0 along Y = −50…50. Residual
+misses still occur, up to 6.82% of the sampled corridor on Increased
+t=0. After six float iterations the residual squared stayed at most
+2.53e-7. Keep-last height differed from a 24-iteration float64 solve
+by at most 0.00008 cm. Zeroing those misses differed by up to 46.7 cm.
+Keep-last waterline X matched the float64 crossing to 0.0000 m on the
+sampled outer and central Y values; the old zero fallback moved one
+Lagoon t=0 crossing at Y = −35 by 0.705 m.
+
+Check waterline travel matched the coverage control: Flat 0.000 m,
+Lagoon 3.562 m, Reduced 1.349 m, Increased 4.744 m, Rotated 3.810 m,
+Fast 4.003 m. Cases Lagoon travel remained 3.005 m. Mesh identity
+passed at 27,444 vertices and 53,364 triangles. Boat Check passed.
+Default 60 Hz Z spanned −27.529…22.944 cm. Same-session 1920×1080
+Gameplay benches, 300 warmup + 900 measured frames, editor closed.
+GPU mean / median / p95 ms: visible wash 4.975/4.861/5.436; hidden
+wash 4.811/4.711/5.279. Hide/show GPU median difference was 0.150 ms.
+These are scene times, not isolated wash cost.
+
+Remaining limits: the residual tolerance is still `1e-8`, so float
+misses continue on the outer beach; the wash now uses the last
+uncorrected Grad and Speed on those misses, while the CPU query still
+returns false. v0.5 `M_Shore` still zeros on a miss and was not
+changed. The wash is still a thin optical film. CustomDepth still
+breaks the visible film at obstacles. 1 m X samples remain outside
+X = −8…18. Stop for review before obstacle continuity or wider
+shallow-water appearance. Do not add persistent wetness in this
+stage.

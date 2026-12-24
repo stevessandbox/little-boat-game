@@ -1,11 +1,13 @@
 # Little Boat Game — water and world implementation roadmap
 
-**Handover: WaterLab v0.6A full shoreline coverage, 2026-12-24.**
+**Handover: WaterLab v0.6A inverse-solve keep-last, 2026-12-24.**
 Review the shallow wash on `/Game/WaterLab_v06A/L_WaterLab_v06A`. The
 wash is the lagoon's shallow film over the beach, using the current
-published Gerstner phase. The extracted mesh now follows the exposed
-beach from the south shelf edge to the north shelf edge. CustomDepth
-still hides the wash under the pier, rocks and boat;
+published Gerstner phase. The extracted mesh follows the exposed
+beach from the south shelf edge to the north shelf edge. A residual
+miss in the wash inverse solve now keeps the last Height, Speed and
+Grad instead of writing zero. The residual tolerance stays `1e-8`.
+CustomDepth still hides the wash under the pier, rocks and boat;
 `OcclusionFadeCm=14` softens that contact. Appearance scalars are
 unchanged: `InlandFeatherCm=16`, `FilmPower=0.75`,
 `ShoreColourAmount=0.90`, `ShoreFilmCm=16`, `PathScale=13.5` and
@@ -128,19 +130,23 @@ production swash, obstacle or drying certification. v0.4 Depth and Check
 still passed on the shared module.
 
 **v0.6A experimental, join correction, occlusion fade, inland
-feather, open-sand readability, near-waterline colour and full
-shoreline coverage:** reviewed on `/Game/WaterLab_v06A/L_WaterLab_v06A`.
-Mesh identity and Check passed after the coverage rebuild. Default-lagoon
-waterline travel again measured 3.562 m over Check. The wash mesh now
-follows the exposed beach from Y = −50 m to Y = +50 m. Full-shelf
-wash-visible and wash-hidden overhead stills show the film on the
-previously missing south and north sections. Appearance scalars stayed
-put, so the wash still reads as a thin turquoise film. CustomDepth
-still hides the wash under occluders; `OcclusionFadeCm=14` softens that
-contact without changing film width, join or run-up. Same-session
-1080p GPU median after the coverage rebuild was 4.864 ms with the wash
-visible and 4.808 ms with it hidden, editor open. Whole-scene time is
-not isolated wash cost. Persistent wetness and final foam are still
+feather, open-sand readability, near-waterline colour, full
+shoreline coverage and inverse-solve keep-last:** reviewed on
+`/Game/WaterLab_v06A/L_WaterLab_v06A`. Mesh identity and Check passed
+after the coverage rebuild. Default-lagoon waterline travel again
+measured 3.562 m over Check. The wash mesh follows the exposed beach
+from Y = −50 m to Y = +50 m. After coverage, outer beaches speckled
+because a residual miss wrote Height, Speed and Grad to zero. The
+wash shader now keeps the last Newton iterate on that miss. Residual
+tolerance remains `1e-8`. Matching central, south and north overhead
+and close-up stills at t=0, 1.5 and 3.0 show the speckled pixels gone
+and the film continuous. Appearance scalars stayed put, so the wash
+still reads as a thin turquoise film. CustomDepth still hides the
+wash under occluders; `OcclusionFadeCm=14` softens that contact
+without changing film width, join or run-up. Same-session 1080p GPU
+median after the keep-last rebuild was 4.861 ms with the wash visible
+and 4.711 ms with it hidden, editor closed. Whole-scene time is not
+isolated wash cost. Persistent wetness and final foam are still
 unimplemented. Obstacle continuity and wider shallow-water appearance
 remain later work.
 

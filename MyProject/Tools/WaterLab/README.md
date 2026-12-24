@@ -20,6 +20,9 @@ first prototype material and is not a baseline.
   should continue onto the sand as one body of water, becoming a thin
   film that advances, loses momentum and retreats. The sand stays
   visible through the water. v0.5 foam and wet paint are not used.
+  If the inverse Gerstner residual is still above `1e-8` after six
+  iterations, the wash keeps the last Height, Speed and Grad. It does
+  not write zero, and the residual tolerance is unchanged.
 - Temporary look tests belong on the v0.6A instances only. Useful
   scalars: `DrapeCm`, `ShoreFilmCm`, `RunupCm`, `PathScale`,
   `FilmPower`, `ShoreColourAmount`, `ShoreColourPower`, `EdgeSoftCm`,
@@ -46,8 +49,9 @@ first prototype material and is not a baseline.
   follows the local waterline rather than a fixed Y rectangle. At the
   waterline the material drapes that mesh onto the lagoon surface.
   Do not replace it with a separate `coast.height()` approximation.
-  v0.6A uses 20 cm shelf samples along that whole beach. v0.5 keeps
-  the original cove-only dense band.
+  v0.6A uses 20 cm Y samples along that whole beach. X remains 20 cm
+  only on −8…18 and 1 m outside that span. v0.5 keeps the original
+  cove-only dense band.
 - The boat controls match v0.4 below. Use `WaterLab_v06A/MI_Lagoon` for
   water optics.
 
@@ -286,7 +290,10 @@ commandlet result and 15 packages. If interrupted, restart in a fresh
 copy. Run the checks above. Do not run the builder in an interactive
 editing session: it saves dirty packages. If the official folder is
 already populated, replace `SM_Shelf` and `SM_Wash` in place rather
-than deleting the map or rewriting `M_Wash` / `MI_Wash`.
+than deleting the map. Rebuild `M_Wash` / `MI_Wash` in place when the
+wash shader changes. The keep-last correction lives in those two
+packages. Pre-correction copies are in
+`Saved/WaterLab_v06A_preiterate_packages/`.
 
 ### v0.5 verification and capture
 
