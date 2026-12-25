@@ -56,6 +56,18 @@ for proposed work and acceptance criteria.
   `MI_ContactRock` and `SM_Shelf`. This isolated map keeps the original
   lagoon Gerstner water unchanged and is not a replacement for v0.5,
   v0.6A, Shore or Line.
+- **Experimental beach-sheet and overtopping prototype:** `MyProject/Content/WaterLab_v08Beach/L_WaterLab_v08Beach.umap`,
+  with its own `M_BeachSheet`, `MI_BeachSheet`, `SM_BeachSheet`,
+  `M_ContactSand`, `MI_ContactSand`, `M_ContactRock` and
+  `MI_ContactRock`. This isolated map keeps a copied lagoon solve,
+  adds a raised-threshold inlet, and is not a replacement for
+  v0.7Terrain or any earlier map.
+- **Experimental coherent beach-swash prototype:** `MyProject/Content/WaterLab_v09Swash/L_WaterLab_v09Swash.umap`,
+  with its own `M_SwashSheet`, `MI_SwashSheet`, `SM_SwashSheet`,
+  `M_SwashSand`, `MI_SwashSand` and `SM_Shelf`. This isolated map
+  uses a straight uniformly sloping beach and a moving-front
+  representation. It is not a replacement for v0.8Beach or any
+  earlier map.
 - **Source of truth:** [coast.py](../MyProject/Tools/WaterLab/coast.py) for
   geometry and placement, [build_lab.py](../MyProject/Tools/WaterLab/build_lab.py)
   for v0.3, shared factories and lighting, and
@@ -79,6 +91,10 @@ for proposed work and acceptance criteria.
   owns the isolated original-waterline shoreline prototype.
   [build_terrain.py](../MyProject/Tools/WaterLab/build_terrain.py)
   owns the isolated terrain-contact prototype.
+  [build_beach.py](../MyProject/Tools/WaterLab/build_beach.py)
+  owns the isolated beach-sheet and overtopping prototype.
+  [build_swash.py](../MyProject/Tools/WaterLab/build_swash.py)
+  owns the isolated straight-beach swash prototype.
   These generators live under
   `MyProject/Tools/WaterLab/`. The saved packages are generated deliverables;
   in-editor edits do not flow back to Python. Prototype overrides on the
@@ -1765,8 +1781,253 @@ numbers are not Play pacing. No connectivity texture or CPU mask
 update ran. Contact detection is GPU material work on the existing
 LivingShore publication.
 
-The next useful step is a readable steep-impact and rock-foam pass
-on this same map, still without changing Gerstner propagation.
-Spatial wave modification remains a later, separate experiment.
-Stop for visual review. Do not promote this prototype or start the
+The next useful step after v0.7 was a beach, inlet and overtopping
+investigation, recorded below. Spatial wave modification remains a
+later, separate experiment. Do not promote v0.7Terrain or start the
 archipelago.
+
+### Beach wash, inlet flow and overtopping investigation (UE 5.9.0, 2026-12-25)
+
+v0.7Terrain contact is a shading mask on the existing Gerstner
+intersection. It is not a shallow-water body. The gentle-beach wash
+uses inverse-mapped `DepthNow` in centimetres:
+
+```
+Reach = max(WashReachCm, 4) * (1 + 0.22 * Advancing) + 5.5 * Jagged
+Inland = smoothstep(-(Reach + 8), -(0.18 * Reach), DepthNow)
+Seaward = 1 - smoothstep(2, 10 + 4 * Jagged, DepthNow)
+Wash = Inland * Seaward * Gentle * Amount
+```
+
+`WashReachCm=28` is a depth envelope, not a distance. On the 0.09
+beach that envelope is about 3.1 m inland before the jagged and
+advancing terms. Measured wash on the y=-28 transect reached 6.24 m
+inland at t=0.00, 7.20 m at t=0.50 and 6.76 m at t=1.00. The
+seaward fade starts at 2 cm and ends near 10–14 cm, so the wash is
+strongest inland of the visible water. At t=0.00, 1,167 of 1,494
+wash cells were dry. The grey sand paint then reads as a broad
+contact patch that can sit well beyond the water.
+
+The same `DepthNow` field produces more than one zero contour on
+some beach transects: three crossings on three of five sampled
+transects at t=0.00, and on one transect at t=2.00. Wet
+`DepthNow>0` stayed one connected component. The wash mask split
+into 2 components at t=0.50 and t=1.00 and 4 components at t=1.50.
+Those secondary contours, painted through a thick dry envelope,
+are the large rounded lobes that expand, merge and collapse as the
+waves move. The contact region can therefore detach from the
+visible water. Inverse mapping did not fail on the sampled beach.
+Rest-space and inverse waterlines differed by 1–18 cm, not metres.
+Visible water and contact already share the inverse-mapped
+coordinate space. Tightening opacity or smoothing would not create
+a water sheet.
+
+The desired beach behaviour needs a separate terrain-conforming
+shallow sheet. Contact shading cannot supply a continuous film that
+advances, stays attached to the lagoon, thins toward the leading
+edge and withdraws with the wave.
+
+v0.7 has one inlet, not two physical configurations. The open
+channel floor is about -1.16 m. Centreline depth stayed 81–153 cm
+through the capture window, and the banks stayed wet. The highest
+inlet or lake-mouth centreline is z=-1.110 m. The passage is
+already filled with continuous Gerstner water. The disconnected
+blob appearance is the same height field clipped by the rim and
+the dark SceneCapture water, not a dry gap in the channel. The
+lake-mouth spill look is that clipped Gerstner surface. A raised
+dry threshold does not exist on v0.7. Gerstner is a height field
+and cannot climb a dry crest. Behind a raised sill it would still
+appear wherever `WaterZ` exceeds terrain unless that leak is
+suppressed.
+
+Documentation and code still disagree on the earlier connected-wash
+facts. Play and Simulate move only the drain onto the thread pool;
+solve, flood and `PublishDisplay` remain on the game thread. README
+drain 115–121 ms, notes Connect 127–201 ms and Bench
+`ConnectUpdateMs` are different metrics and paths. The wash shader
+join uses `SeawardBlendCm`, body softness and a scene-water keep,
+not only `JoinStartCm` / `JoinEndCm`. `FWashConnect::TerrainCm` is
+the analytic coast height, while the wash mesh is a lifted shelf
+copy. C++ `HorizontalRatio` defaults to 1.65; the saved lagoon uses
+`Q=1.30`.
+
+The isolated v0.8 prototype keeps three systems separate. The
+copied lagoon remains the main Gerstner surface. `SM_BeachSheet` is
+a lifted terrain copy used as the beach swash and the
+raised-threshold spill. Steep and rock contact stay on
+`M_ContactRock` and the steep branch of `M_ContactSand`. The
+gentle-beach grey wash is forced off on this map only. Original
+lagoon, v0.5, v0.6A, Line and v0.7 packages were not overwritten.
+
+Beach coverage uses `FilmCm=8`, a leading-edge fade, and a seaward
+march that rejects a pixel if any sample on that path is dry. An
+early accept on local depth treated a detached `DepthNow>8` cm
+pocket as lagoon water and left an inland puddle at t=0.00. The
+current march keeps the sheet only when the seaward path stays
+wet. That removed the detached puddle. Remaining rounded tongues
+at t=2.00 and t=2.40 are connected `DepthNow` run-up on the curved
+beach, not a second mask. The sheet still reads as a blue band
+more than a thin turquoise film. Residual wet sand is not
+implemented. SceneCapture still draws the hidden Gerstner beach
+water almost as sand, so hide stills are a poor waterline
+reference.
+
+The open inlet on this map is the original submerged channel. The
+Gerstner surface remains continuous through it. The second inlet
+is new geometry at y=8: approach floor -1.18 m, crest z=0.08 m,
+basin floor -0.52 m. Approach head against the 8 cm crest was
+-12.6 cm at t=0.00, +1.6 cm at t=1.60, +7.7 cm at t=2.00 and
+-4.3 cm at t=2.40. Hide stills show a dry crest and an empty
+basin. The sheet then draws a scripted spill when the approach
+head is positive: climb, crest crossing and a pale film into the
+basin. That is a representation, not physical Gerstner
+overtopping. The copied water graph sinks Gerstner displacement
+by 5 m behind the crest so the height field cannot leak into the
+basin. The basin does not fill, drain or retain a volume.
+
+Steep-contact SceneCapture views remain dark against the cliff.
+The steep branch was kept separate from the beach sheet. A more
+readable steep treatment is still later work, and it should not
+reuse the beach film.
+
+Warmed Play CSV, 1920×1080, 720 frames, skip first 60, interactive
+editor still open: sheet Frame median / p95 4.589 / 7.847 ms,
+GameThread median / max 1.613 / 3.989 ms, GPU median / p95 4.807 /
+5.046 ms; hide Frame 4.335 / 6.499 ms, GameThread 1.472 / 4.100 ms,
+GPU 4.528 / 4.818 ms. Synchronous `-game -Benchmark` CSV, 300
+frames, skip first 60: sheet Frame 4.831 / 6.165 ms, GameThread
+1.740 / 4.385 ms, GPU 4.881 / 5.187 ms; hide Frame 4.511 / 6.063 ms,
+GameThread 1.590 / 4.538 ms, GPU 4.591 / 4.890 ms. These Bench
+numbers are not Play pacing. The sheet adds about 0.28 ms GPU
+median. No connectivity texture or per-frame CPU mask ran. Beach
+connectivity is GPU material work on the sheet.
+
+Protected hashes stayed v0.7 map
+`227ED950DCBE8EF3743AA2C26A41479EDE27B5F98389ABB8AF8F5659078F9B62`,
+v0.7 `M_ContactSand`
+`E9D8924DDD5EDD8D9540C3FC6A6766386004ECAF1E6699E09DB337C604E2DC70`,
+v0.7 `MI_ContactSand`
+`BFBC5E51E70D04B6AF647C3D57D09E093888E035BB18E6E0D64A5A37546601D6`,
+Line map `9A6C20B17CC02EDD8774613B529F4D354A490379C56F8ED098CD71DD4B9EA498`,
+Line `M_LineWash`
+`9B3EAEE330E0469C369C69C0D9C2883659C7421AB2E568BC34CDE66B47DD4385`,
+v0.5 map `D84D0AA934C71B47F807B3C4E7DA1A340CC901FB40B933E379D412BA483D2559`
+and v0.6A map
+`C690DF4B1EEDD0718E2273D05C14FAB36CB4B9FD788C6E6F623195E5347B014B`.
+
+Sheet stills are in `Saved/WaterLab_v08Beach_review/`. Hide stills
+are in `Saved/WaterLab_v08Beach_hide/`. v0.7 comparison stills
+remain in `Saved/WaterLab_v07Terrain_review/` and
+`Saved/WaterLab_v07Terrain_hide/`.
+
+The next useful step is visual review of this sheet and the
+scripted sill. A later milestone can improve the beach join,
+turquoise film and residual wetness, or replace the scripted spill
+with a local shallow-water solve if review finds the representation
+too thin. Do not promote this experiment, overwrite v0.7Terrain or
+start the archipelago.
+
+### Coherent beach swash and wet-sand investigation (UE 5.9.0, 2026-12-25)
+
+Isolated map: `/Game/WaterLab_v09Swash/L_WaterLab_v09Swash`.
+Generator: `Tools/WaterLab/build_swash.py`. Runtime actor:
+`ABeachSwash` in `WaterLabLagoon`. Original lagoon, v0.5, v0.6A,
+Line, v0.7Terrain and v0.8Beach packages were not overwritten.
+v0.8 steep-contact and raised-threshold experiments remain
+references and were not redesigned.
+
+v0.8Beach coverage is an instantaneous `DepthNow` film mask. The
+leading edge is the `DepthNow ≈ -FilmCm` contour, not a transported
+front. On the curved beach the inland edge spans 8.5–12.25 m and
+follows coastal indentations plus the Gerstner intersection.
+Straightening the beach does not fix that mask. A straight-beach
+diagnostic still split cover into 3 components at t=0.00, 2 at
+t=1.60 and 4 at t=2.40, with an inland-edge span of 2.5–6.75 m.
+Many transects had more than one `DepthNow=0` crossing. The 12-step
+seaward march only rejects detached pockets. It does not create
+run-up inertia, drain lag or a coherent leading edge. History
+sampling of `DepthNow` would still union those lobed contours.
+Smoothing the same mask would not create swash.
+
+The chosen prototype is a 1D alongshore moving-front
+representation, not a fluid solver and not a second wave clock.
+`ABeachSwash` samples the published Gerstner state at
+`SimulationSeconds`. Each 10 cm transect finds the first
+seaward-to-inland water-terrain crossing. Nearshore height and
+vertical speed at the toe drive a run-up target. A single leading
+front advances at 2.8 m/s and drains at 1.35 m/s toward the 70th
+percentile of those targets. The sheet covers from the local
+waterline to that front on a lifted terrain copy. Opacity falls
+toward the leading edge. Wetness is a separate sand response: wet
+where the front reached, then exponential drying with
+`DryTauSeconds=3.2`. `SheetAmount` and `WetAmount` hide the two
+effects independently.
+
+The Gerstner surface remains the incoming water. The sheet and
+wetness are visual representations of run-up and residual moisture.
+They are not physically simulated shallow water.
+
+The straight beach uses shore `x=-5.2` and slope `0.090`. Inland is
+`+X`. The swash domain is `x=-16..4 m`, `y=-36.5..-20.8 m`, kept on
+the fully weighted beach so edge rows cannot report a flooded
+crossing at the inland bound. A per-transect front still followed
+the 2–5 m alongshore Gerstner waterline variation and left a
+scalloped wet edge. The current leading front is therefore one
+alongshore value. The local waterline remains the seaward join.
+
+Capture stills are in `Saved/WaterLab_v09Swash_review/`. Overhead
+and close views show a continuous sheet that advances, thins and
+retreats, with darker wet sand remaining after withdrawal. Hide
+stills separate the sheet from wetness. The sheet still reads as a
+grey-brown band more than a thin turquoise film. SceneCapture still
+draws grazing beach water dark. Small scallops remain at the
+overhead view edges. The existing curved beach was not tested:
+this front assumes a straight shore and `+X` inland.
+
+Documentation and code still disagree on the earlier connected-wash
+facts. Play and Simulate move only the drain onto the thread pool;
+solve, flood and `PublishDisplay` remain on the game thread. README
+says Play and Simulate run the drain off the game thread. README
+drain 115–121 ms, notes Connect 127–201 ms and Bench
+`ConnectUpdateMs` are different metrics. The wash shader join uses
+`SeawardBlendCm`, body softness and a scene-water keep, not only
+`JoinStartCm` / `JoinEndCm`. `FWashConnect::TerrainCm` is the
+analytic coast height, while the wash mesh is a lifted shelf copy.
+C++ `HorizontalRatio` defaults to 1.65; the saved lagoon uses
+`Q=1.30`. README still opens with v0.6A as the review map.
+
+Warmed Play CSV, 1920×1080, 720 frames, skip first 60, interactive
+editor closed: both Frame median / p95 4.494 / 6.352 ms,
+GameThread median / max 3.251 / 8.539 ms, GPU median / p95 4.354 /
+4.625 ms; hide Frame 4.226 / 6.014 ms, GameThread 3.078 / 7.323 ms,
+GPU 4.362 / 4.638 ms. Synchronous `-game -Benchmark` CSV, 300
+frames, skip first 60: both Frame 4.368 / 5.678 ms, GameThread
+3.160 / 6.225 ms, GPU 4.402 / 4.648 ms; hide Frame 4.373 / 6.227 ms,
+GameThread 3.286 / 7.716 ms, GPU 4.415 / 4.687 ms. These Bench
+numbers are not Play pacing. Game-thread cost is higher than v0.8
+because the front solve runs on the CPU each tick. GPU median is
+almost unchanged with the sheet hidden.
+
+Protected hashes stayed v0.7 map
+`227ED950DCBE8EF3743AA2C26A41479EDE27B5F98389ABB8AF8F5659078F9B62`,
+v0.7 `M_ContactSand`
+`E9D8924DDD5EDD8D9540C3FC6A6766386004ECAF1E6699E09DB337C604E2DC70`,
+v0.7 `MI_ContactSand`
+`BFBC5E51E70D04B6AF647C3D57D09E093888E035BB18E6E0D64A5A37546601D6`,
+Line map `9A6C20B17CC02EDD8774613B529F4D354A490379C56F8ED098CD71DD4B9EA498`,
+Line `M_LineWash`
+`9B3EAEE330E0469C369C69C0D9C2883659C7421AB2E568BC34CDE66B47DD4385`,
+v0.5 map `D84D0AA934C71B47F807B3C4E7DA1A340CC901FB40B933E379D412BA483D2559`,
+v0.6A map
+`C690DF4B1EEDD0718E2273D05C14FAB36CB4B9FD788C6E6F623195E5347B014B`,
+v0.8 map `48890BE32A10F82F1FA7C6987D7629C104BA988B012EBF174F438625CA3DAA0B`,
+v0.8 `M_BeachSheet`
+`AAC768C75A4A45C5D34732C28E2B514C8CED63E7779E297AF420817901537671`
+and v0.8 `MI_BeachSheet`
+`AF896ED6E5EC1F2651BE294D03CB05CD21361EA07BAF0F026D62281E57D94445`.
+
+Stop for visual and technical review. Do not promote this
+experiment, overwrite v0.8Beach or start the archipelago. A later
+step can test a shore-normal front on the curved beach, improve
+the film appearance, or replace the representation with a local
+shallow-water solve if review finds the straight front too rigid.

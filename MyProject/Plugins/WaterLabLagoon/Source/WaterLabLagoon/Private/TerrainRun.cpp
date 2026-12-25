@@ -54,7 +54,7 @@ void FTerrainRun::ApplyHide(ALivingShore& Shore)
 
 void FTerrainRun::Capture(ALivingShore& Shore)
 {
-    static const TCHAR* Views[] = {
+    static const TCHAR* TerrainViews[] = {
         TEXT("Overhead"), TEXT("Gameplay"),
         TEXT("BeachClose"), TEXT("BeachOverhead"),
         TEXT("SteepClose"), TEXT("SteepOverhead"),
@@ -66,7 +66,7 @@ void FTerrainRun::Capture(ALivingShore& Shore)
     const int32 Warmup = 90;
     const int32 Settle = 18;
     const int32 Hold = 2;
-    const int32 PerTime = (Warmup + Hold) + (UE_ARRAY_COUNT(Views) - 1) * (Settle + Hold);
+    const int32 PerTime = (Warmup + Hold) + (UE_ARRAY_COUNT(TerrainViews) - 1) * (Settle + Hold);
     const int32 Tail = 8;
     if (Frame >= TimeCount * PerTime + Tail)
     {
@@ -98,7 +98,7 @@ void FTerrainRun::Capture(ALivingShore& Shore)
         ACameraActor* Camera = nullptr;
         for (TActorIterator<ACameraActor> It(Shore.GetWorld()); It; ++It)
         {
-            if (It->ActorHasTag(FName(Views[ViewIndex])) || It->GetActorLabel() == Views[ViewIndex])
+            if (It->ActorHasTag(FName(TerrainViews[ViewIndex])) || It->GetActorLabel() == TerrainViews[ViewIndex])
             {
                 Camera = *It;
                 break;
@@ -112,12 +112,12 @@ void FTerrainRun::Capture(ALivingShore& Shore)
         }
         Shore.GetWorld()->GetFirstPlayerController()->SetViewTarget(Camera);
         UE_LOG(LogTemp, Display, TEXT("TerrainRun Capture %s t=%.2f %s"),
-            Views[ViewIndex], Time, bHide ? TEXT("hide") : TEXT("contact"));
+            TerrainViews[ViewIndex], Time, bHide ? TEXT("hide") : TEXT("contact"));
     }
     if (ViewLocal == ViewWarmup)
     {
         const FString File = FString::Printf(TEXT("%s_t%.2f_%s.png"),
-            Views[ViewIndex], Time, bHide ? TEXT("hide") : TEXT("contact"));
+            TerrainViews[ViewIndex], Time, bHide ? TEXT("hide") : TEXT("contact"));
         FScreenshotRequest::RequestScreenshot(Folder / File, false, false);
         UE_LOG(LogTemp, Display, TEXT("TerrainRun shot %s"), *File);
     }

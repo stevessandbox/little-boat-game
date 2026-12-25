@@ -232,7 +232,7 @@ void FWashRun::CaptureRetreat(AShallowWash& Wash)
         FVector Location;
         float Fov;
     };
-    static const FRetreatView Views[] = {
+    static const FRetreatView RetreatViews[] = {
         {TEXT("CloseSouth"), FVector(964.f, -3200.f, 1200.f), 50.f},
         {TEXT("CloseNorth"), FVector(1236.f, 3200.f, 1200.f), 50.f},
         {TEXT("CloseSteepNorth"), FVector(876.f, 4000.f, 1200.f), 50.f},
@@ -242,7 +242,7 @@ void FWashRun::CaptureRetreat(AShallowWash& Wash)
     const int32 Warmup = 120;
     const int32 Settle = 16;
     const int32 Hold = 2;
-    const int32 PerTime = (Warmup + Hold) + (UE_ARRAY_COUNT(Views) - 1) * (Settle + Hold);
+    const int32 PerTime = (Warmup + Hold) + (UE_ARRAY_COUNT(RetreatViews) - 1) * (Settle + Hold);
     const int32 Tail = 8;
     if (Frame >= TimeCount * PerTime + Tail)
     {
@@ -266,7 +266,7 @@ void FWashRun::CaptureRetreat(AShallowWash& Wash)
         ViewLocal = AfterFirst % (Settle + Hold);
         ViewWarmup = Settle;
     }
-    const FRetreatView& View = Views[ViewIndex];
+    const FRetreatView& View = RetreatViews[ViewIndex];
     const float Time = TimeIndex * 0.25f;
     const bool bHide = FParse::Param(FCommandLine::Get(), TEXT("WashHide"));
     Wash.Water->SimulationSeconds = Time;

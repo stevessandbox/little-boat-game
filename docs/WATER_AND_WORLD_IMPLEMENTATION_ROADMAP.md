@@ -25,6 +25,18 @@ A separate terrain-contact prototype lives on
 original lagoon waves unchanged, detects shoreline contact from
 inverse-mapped depth and slope, and is waiting for review. Do not
 promote it or overwrite Line, Shore, `front_v4` or v5.
+A separate beach-sheet and overtopping prototype lives on
+`/Game/WaterLab_v08Beach/L_WaterLab_v08Beach`. It keeps a copied
+lagoon solve, replaces the v0.7 beach wash with a terrain sheet,
+and adds a raised-threshold inlet. It is waiting for review. Do
+not promote it or overwrite v0.7Terrain, Line, Shore, `front_v4`
+or v5.
+A separate coherent beach-swash prototype lives on
+`/Game/WaterLab_v09Swash/L_WaterLab_v09Swash`. It uses a straight
+beach, a wave-driven moving front and independent wet sand. It is
+a representation, not physically simulated water. It is waiting
+for review. Do not promote it or overwrite v0.8Beach, v0.7Terrain,
+Line, Shore, `front_v4` or v5.
 A residual miss in the wash inverse solve still keeps the last Height, Speed and
 Grad. The residual tolerance stays `1e-8`. CustomDepth still hides
 the wash under the pier, rocks and boat; `OcclusionFadeCm=14` softens
@@ -71,9 +83,9 @@ Do not select a revision by its subject alone.
 
 ### Where changes belong
 
-- [Tools/WaterLab](../MyProject/Tools/WaterLab): `coast.py` produces metre-space geometry and seeded placements. `build_lab.py` supplies asset factories, `bake()`, lighting and the v0.3 graph. `build_lagoon.py` supplies shader expressions; `build_blue.py` owns `PROFILE`, `RATIO`, optics and scene assembly. `build_float.py` owns v0.4 actor wiring. `build_shore.py` owns v0.5 shoreline materials and `ALivingShore`. `build_wash.py` and `wash.py` own the v0.6A wash mesh, material and `AShallowWash`. Python writes packages, not runtime animation. Editing a `.uasset` does not update its generator.
+- [Tools/WaterLab](../MyProject/Tools/WaterLab): `coast.py` produces metre-space geometry and seeded placements. `build_lab.py` supplies asset factories, `bake()`, lighting and the v0.3 graph. `build_lagoon.py` supplies shader expressions; `build_blue.py` owns `PROFILE`, `RATIO`, optics and scene assembly. `build_float.py` owns v0.4 actor wiring. `build_shore.py` owns v0.5 shoreline materials and `ALivingShore`. `build_wash.py` and `wash.py` own the v0.6A wash mesh, material and `AShallowWash`. `build_swash.py` owns the isolated v0.9 straight-beach swash map, sheet, sand and `ABeachSwash`. Python writes packages, not runtime animation. Editing a `.uasset` does not update its generator.
 - [WaterLabWaves source](../MyProject/Plugins/WaterLabWaves/Source/WaterLabWaves): `Public/LabWaveSurface.h` defines `FLabWave`, `FLabWaveProfile`, `FLabSurfaceSample`. Keep the v0.3 actor as a reference.
-- [WaterLabLagoon source](../MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon): headers in `Public/`, implementations in `Private/`. `LagoonSurface.cpp` owns time, parameter packing and sampling, and can copy that published state onto another MID. `MooredBuoyancyComponent.cpp` owns three pose axes. `FloatingBoat.cpp` assembles components. `LivingShore.cpp` publishes the same state onto shore materials. `ShallowWash.cpp` publishes that state onto the wash MID. `LagoonRun.cpp`, `BoatRun.cpp`, `ShoreRun.cpp` and `WashRun.cpp` are opt-in non-shipping diagnostics, not gameplay inputs.
+- [WaterLabLagoon source](../MyProject/Plugins/WaterLabLagoon/Source/WaterLabLagoon): headers in `Public/`, implementations in `Private/`. `LagoonSurface.cpp` owns time, parameter packing and sampling, and can copy that published state onto another MID. `MooredBuoyancyComponent.cpp` owns three pose axes. `FloatingBoat.cpp` assembles components. `LivingShore.cpp` publishes the same state onto shore materials. `ShallowWash.cpp` publishes that state onto the wash MID. `BeachSwash.cpp` owns the isolated v0.9 moving front and wet-sand state. `LagoonRun.cpp`, `BoatRun.cpp`, `ShoreRun.cpp` and `WashRun.cpp` are opt-in non-shipping diagnostics, not gameplay inputs.
 - **Requirements:** project plugins enabled by default, UE 5.9.0, Win64 Development Editor, VS 2022 C++ tools, Windows and .NET Framework SDKs. Tested with DX12/SM6, Substrate, Lumen and ray tracing (`Config/DefaultEngine.ini`). Generation needs UE PythonScriptPlugin, GeometryScripting, EditorScriptingUtilities and rendering. No external art, Water Body or buoyancy plugin. Desktop Python/NumPy for boat verification; FFmpeg/libx264 for films; Pillow for older image analyses. These are not runtime dependencies.
 
 ### Shared wave contract
@@ -293,11 +305,16 @@ the original lagoon intersection and is also waiting for review. A
 separate terrain-contact prototype tests slope-classified shoreline
 and rock contact on a new map with a gentle beach, steep coast,
 rocks, inlet and lake. That prototype does not change Gerstner
-propagation and is waiting for review. Remaining stage-4 work below is
-still proposed: terrain-height atlases, obstacle distance,
-render-target history if longer drying is required, actual wave
-response to land, and a later foam/wetness pass after the wash is
-accepted.
+propagation and is waiting for review. A separate beach-sheet
+prototype tests a terrain-conforming film on the gentle beach and a
+scripted spill over a raised sill. That sheet is not a fluid
+simulation, and the original Gerstner surface still does not climb
+dry land. A later isolated straight-beach prototype tests a
+wave-driven moving front and independent wet sand. That front is
+also a representation. Remaining stage-4 work below is still proposed:
+terrain-height atlases, obstacle distance, render-target history if
+longer drying is required, actual wave response to land, and a later
+foam/wetness pass after the wash is accepted.
 
 ### 1. Generalize hull support and establish safe water
 

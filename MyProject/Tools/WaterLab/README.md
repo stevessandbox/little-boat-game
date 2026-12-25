@@ -20,7 +20,13 @@ prototype is **Content → WaterLab_v06ALine → L_WaterLab_v06ALine**.
 It does not replace v0.6A, `front_v4`, v5 or Shore. The isolated
 terrain-contact prototype is
 **Content → WaterLab_v07Terrain → L_WaterLab_v07Terrain**. It does
-not replace Line, Shore, `front_v4`, v5 or v0.6A.
+not replace Line, Shore, `front_v4`, v5 or v0.6A. The isolated
+beach-sheet and overtopping prototype is
+**Content → WaterLab_v08Beach → L_WaterLab_v08Beach**. It does
+not replace v0.7Terrain or any earlier map. The isolated
+straight-beach swash prototype is
+**Content → WaterLab_v09Swash → L_WaterLab_v09Swash**. It does
+not replace v0.8Beach or any earlier map.
 
 ## Shallow wash v0.6A
 
@@ -238,6 +244,83 @@ writes `Saved/WaterLab_v07Terrain_hide/`. Rebuild only
 refuses a populated `WaterLab_v07Terrain` folder.
 
 See [terrain-contact notes](../../../docs/ENGINEERING_NOTES.md#terrain-aware-contact-prototype-ue-590-2026-12-25).
+
+## Beach-sheet and overtopping prototype
+
+- Open **WaterLab_v08Beach / L_WaterLab_v08Beach**. Select
+  **Sheet | Beach and sill**. `Water` must point at **Water |
+  Blue lagoon**. `Wash Material` is `WaterLab_v08Beach/MI_BeachSheet`.
+  **Contact | Terrain shoreline** still owns steep and rock contact.
+  The gentle-beach grey wash is off on this map. The lagoon solve is
+  a copy of the original profile. Behind the raised crest the copied
+  water graph sinks the Gerstner mesh so the height field cannot leak
+  into the isolated basin.
+- Useful experiment scalars: `SheetAmount`, `FilmCm`, `LiftCm`,
+  `DrapeCm`, `GentleSlope`, `SteepSlope` and `CrestZCm`.
+  `SheetAmount` defaults to 1. Set it to 0 to hide the sheet.
+  `FilmCm` defaults to 8. Connectivity keeps a beach pixel only when
+  the seaward path stays wet. The sill spill is a scripted sheet
+  driven by approach head against `CrestZCm`. It is not physical
+  Gerstner overtopping.
+- Play and watch **Gameplay**, **Overhead**, **BeachClose**,
+  **BeachOverhead**, **OpenInletClose**, **SillClose**,
+  **SillOverhead**, **BasinClose** and **SteepOverhead**. Stop for
+  review before promoting this map.
+
+```powershell
+& "$tools\run_beach.ps1" -Editor $ue -Mode Capture
+& "$tools\run_beach.ps1" -Editor $ue -Mode HideCapture
+& "$tools\run_beach.ps1" -Editor $ue -Mode Play
+& "$tools\run_beach.ps1" -Editor $ue -Mode HidePlay
+& "$tools\run_beach.ps1" -Editor $ue -Mode Bench
+& "$tools\run_beach.ps1" -Editor $ue -Mode HideBench
+```
+
+`Capture` writes `Saved/WaterLab_v08Beach_review/`. `HideCapture`
+writes `Saved/WaterLab_v08Beach_hide/`. Rebuild only
+`M_BeachSheet` / `MI_BeachSheet` with `-BeachRebuildMaterial`, or
+`run_beach.ps1 -Mode RebuildMaterial`. The generator refuses a
+populated `WaterLab_v08Beach` folder. `HidePlay` and `HideBench`
+set `SheetAmount` and `ContactAmount` to 0 for the measurement,
+then restore them to 1.
+
+See [beach-sheet notes](../../../docs/ENGINEERING_NOTES.md#beach-wash-inlet-flow-and-overtopping-investigation-ue-590-2026-12-25).
+
+## Coherent beach swash prototype
+
+- Open **WaterLab_v09Swash / L_WaterLab_v09Swash**. Select
+  **Swash | Straight beach**. `Water` must point at **Water |
+  Blue lagoon**. `Sheet Material` is `WaterLab_v09Swash/MI_SwashSheet`
+  and `Sand Material` is `WaterLab_v09Swash/MI_SwashSand`.
+  The lagoon is a copy of the original Gerstner profile. The beach
+  is straight, shore `x=-5.2`, slope `0.090`.
+- `ABeachSwash` tracks one alongshore leading front from the
+  incoming waves and writes a state texture for the sheet and the
+  sand. This is a representation, not a fluid solver and not a
+  second wave clock. `SheetAmount` and `WetAmount` default to 1.
+  Set either to 0 to hide that effect. `RunupMetres`,
+  `AdvanceMetresPerSec`, `DrainMetresPerSec` and `DryTauSeconds`
+  control the front and the drying.
+- Play and watch **Gameplay**, **Overhead**, **BeachClose** and
+  **BeachOverhead**. Stop for review before promoting this map.
+
+```powershell
+& "$tools\run_swash.ps1" -Editor $ue -Mode Capture
+& "$tools\run_swash.ps1" -Editor $ue -Mode Play
+& "$tools\run_swash.ps1" -Editor $ue -Mode HidePlay
+& "$tools\run_swash.ps1" -Editor $ue -Mode Bench
+& "$tools\run_swash.ps1" -Editor $ue -Mode HideBench
+```
+
+`Capture` writes `Saved/WaterLab_v09Swash_review/`, including
+sheet-hidden and wetness-hidden stills. Rebuild only the swash
+materials with `run_swash.ps1 -Mode RebuildMaterial`, or the sheet
+mesh with `-Mode RebuildMesh`. The generator refuses a populated
+`WaterLab_v09Swash` folder. `HidePlay` and `HideBench` set
+`SheetAmount` and `WetAmount` to 0 for the measurement, then
+restore them to 1.
+
+See [swash notes](../../../docs/ENGINEERING_NOTES.md#coherent-beach-swash-and-wet-sand-investigation-ue-590-2026-12-25).
 
 ## Living shoreline v0.5
 
