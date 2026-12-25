@@ -12,7 +12,10 @@ first prototype material and is not a baseline. The isolated wave-front
 wash experiment is **Content → WaterLab_v06AFront → L_WaterLab_v06AFront**.
 It does not replace v0.6A. The later visibility and retreat revision is
 **Content → WaterLab_v06AFrontV5 → L_WaterLab_v06AFrontV5**. Keep
-`WaterLab_v06AFront` available as the `front_v4` comparison.
+`WaterLab_v06AFront` available as the `front_v4` comparison. The
+isolated moving-shoreline wash experiment is
+**Content → WaterLab_v06AShore → L_WaterLab_v06AShore**. It does
+not replace v0.6A, `front_v4` or v5.
 
 ## Shallow wash v0.6A
 
@@ -128,6 +131,39 @@ The generator refuses a populated `WaterLab_v06AFrontV5` folder.
 
 See [engineering notes](../../../docs/ENGINEERING_NOTES.md#wave-front-wash-experiment-ue-590-2026-12-25)
 and [v5 notes](../../../docs/ENGINEERING_NOTES.md#wave-front-wash-v5-visibility-and-retreat-ue-590-2026-12-25).
+
+## Moving shoreline wash experiment
+
+- Open **WaterLab_v06AShore / L_WaterLab_v06AShore**. Select
+  **Wash | Moving shoreline**. `Water` must point at **Water |
+  Blue lagoon**. `Wash Material` is `WaterLab_v06AShore/MI_ShoreWash`.
+  `Enable Connect` is off, so this actor does not allocate or update
+  the 10 cm connectivity mask.
+- Useful experiment scalars: `ShoreWidthCm`, `ShoreOpacity`,
+  `ShoreInnerFalloffCm`, `ShoreOuterFalloffCm`, `ShoreIrregularity`,
+  `ShoreAdvanceCm`, `ShoreRetreat` and `ShoreColour`. `ShoreWidthCm`
+  defaults to 24 and sets the inland depth reach around the moving
+  waterline. `ShoreAdvanceCm` defaults to 8 and lets the film lead
+  a rising waterline. `ShoreRetreat` defaults to 0.58 and narrows
+  that reach while the published wave is falling.
+- Play and watch **Shore**, **Overhead**, or the Retreat cameras.
+  The wash should follow the analytical waterline inland and then
+  seaward. Stop for review before promoting this map.
+
+```powershell
+& "$tools\run_shorewash.ps1" -Editor $ue -Mode Check
+& "$tools\run_shorewash.ps1" -Editor $ue -Mode Bench
+& "$tools\run_shorewash.ps1" -Editor $ue -Mode Retreat
+```
+
+`Check` writes `Saved/WaterLab_v06AShore/Check.csv`. `Retreat`
+writes `Saved/WaterLab_v06AShore_retreat/`. The runner always
+passes `-WashRunDir` so a map name containing `WaterLab_v06A`
+cannot write into the v0.6A folders. Rebuild only
+`M_ShoreWash` / `MI_ShoreWash` with `-ShoreWashRebuildMaterial`.
+The generator refuses a populated `WaterLab_v06AShore` folder.
+
+See [shoreline notes](../../../docs/ENGINEERING_NOTES.md#moving-shoreline-wash-experiment-ue-590-2026-12-25).
 
 ## Living shoreline v0.5
 

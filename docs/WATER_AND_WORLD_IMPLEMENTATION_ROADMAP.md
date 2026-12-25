@@ -12,6 +12,10 @@ A later visibility and retreat revision lives on
 `/Game/WaterLab_v06AFrontV5/L_WaterLab_v06AFrontV5`. Keep the
 `front_v4` map available for comparison. Do not promote either
 experiment into v0.6A.
+A separate moving-shoreline wash experiment lives on
+`/Game/WaterLab_v06AShore/L_WaterLab_v06AShore`. It drives a soft
+wash from the analytical waterline and is waiting for review. Do
+not promote it into v0.6A or overwrite `front_v4` or v5.
 A residual miss in the wash inverse solve still keeps the last Height, Speed and
 Grad. The residual tolerance stays `1e-8`. CustomDepth still hides
 the wash under the pier, rocks and boat; `OcclusionFadeCm=14` softens
@@ -272,7 +276,10 @@ the lagoon at the waterline and continues as a thin film over the sand.
 Connected inland rejection is implemented on the v0.6A 10 cm CPU mask.
 A separate wave-front wash experiment tests localised fronts without
 that mask and is waiting for review. The v5 folder is a later
-tuning pass of that experiment, not a promotion. Remaining stage-4 work below is
+tuning pass of that experiment, not a promotion. A separate
+moving-shoreline wash experiment tests a waterline-following sheet
+without the connectivity mask and is also waiting for review.
+Remaining stage-4 work below is
 still proposed: terrain-height atlases, obstacle distance,
 render-target history if longer drying is required, and a later
 foam/wetness pass after the wash is accepted.

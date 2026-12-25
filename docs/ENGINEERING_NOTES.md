@@ -43,6 +43,10 @@ for proposed work and acceptance criteria.
 - **Experimental wave-front wash v5:** `MyProject/Content/WaterLab_v06AFrontV5/L_WaterLab_v06AFrontV5.umap`.
   This is a separate visibility and retreat tuning pass. It does not
   replace `front_v4`, v0.6A or v0.5.
+- **Experimental moving shoreline wash:** `MyProject/Content/WaterLab_v06AShore/L_WaterLab_v06AShore.umap`,
+  with its own `M_ShoreWash`, `MI_ShoreWash` and `SM_Wash`. This isolated
+  map keeps the v0.6A lagoon, shelf and wash mesh, turns the connectivity
+  mask off, and is not a replacement for v0.6A, `front_v4` or v5.
 - **Source of truth:** [coast.py](../MyProject/Tools/WaterLab/coast.py) for
   geometry and placement, [build_lab.py](../MyProject/Tools/WaterLab/build_lab.py)
   for v0.3, shared factories and lighting, and
@@ -60,6 +64,8 @@ for proposed work and acceptance criteria.
   the isolated wave-front wash experiment.
   [build_frontwash_v5.py](../MyProject/Tools/WaterLab/build_frontwash_v5.py)
   owns the separate v5 visibility and retreat revision.
+  [build_shorewash.py](../MyProject/Tools/WaterLab/build_shorewash.py)
+  owns the isolated moving-shoreline wash experiment.
   These generators live under
   `MyProject/Tools/WaterLab/`. The saved packages are generated deliverables;
   in-editor edits do not flow back to Python. Prototype overrides on the
@@ -1452,3 +1458,85 @@ includes render-thread hitches and is not wash connectivity cost.
 
 Stop for visual review. Do not promote this revision into v0.6A or
 overwrite `front_v4`.
+
+### Moving shoreline wash experiment (UE 5.9.0, 2026-12-25)
+
+This isolated map tests a soft wash driven by the moving
+water-terrain intersection, not by travelling Gerstner lobes.
+Protected hashes stayed v0.5 `M_Shore`
+`DC2328CC481F173E10EF60658061B8D00A8BC760ED7C010288D4DD3C4DA4165F`,
+`L_WaterLab_v05`
+`D84D0AA934C71B47F807B3C4E7DA1A340CC901FB40B933E379D412BA483D2559`,
+v0.6A map
+`C690DF4B1EEDD0718E2273D05C14FAB36CB4B9FD788C6E6F623195E5347B014B`,
+`M_Wash`
+`9AC622A25B72D04D53777270EF57C31C9757F4522376537B76E5622FCC0CBE57`,
+`front_v4` `M_FrontWash`
+`4CAAAA3B5EE60DD3E5532BD1FF1661CFAF27B3EE68932A997F13CD15248FA531`,
+`MI_FrontWash`
+`4603F97781E7E1B5D775D455DCDF592F9404A946CD734AB822428E73983C050C`,
+`L_WaterLab_v06AFront`
+`9C1239DA748FC413FE1355100DE3A449C48D7B3A54A9C49DC862B26C1FC23F19`,
+v5 `M_FrontWash`
+`2BFBF55D3B8C76135DA44AE861D7539B5FB6A5DFAFD0C81B8C959F481DC18C7D`,
+`MI_FrontWash`
+`011D94535E702F89A6A09E4FCD44F13430335FBD37C633402EA18FCC65DCF038`
+and `L_WaterLab_v06AFrontV5`
+`83E057B60CCA9C1A3BC382EA58A16088922FB9560D2607C7D296994B37AB2C17`.
+
+The wash reuses the existing inverse Gerstner solve. `DepthNow =
+WaterZ - TerrainZ` is the signed shoreline field, and `DepthNow = 0`
+is the moving waterline. Coverage is a depth envelope around that
+contour: `ShoreWidthCm` sets the inland reach, `ShoreAdvanceCm`
+extends it while published `Speed` is rising, and `ShoreRetreat`
+narrows it while `Speed` is falling. `ShoreInnerFalloffCm` and
+`ShoreOuterFalloffCm` soften the inland edge and the lagoon join.
+`ShoreIrregularity` warps the inland reach with world-space noise.
+Because the envelope is a function of `DepthNow`, it follows the
+waterline on any shoreline heading. The actor sets
+`enable_connect=False`.
+
+A first coverage pass drew a hard cyan contour and inland rings.
+The saved material keeps a translucent sheet through the shallows
+and applies a GPU seaward march only on rest-wet shallows, so a
+noisy terrain estimate does not punch holes in wave run-up. Defaults
+on `MI_ShoreWash`: `ShoreWidthCm=24`, `ShoreOpacity=0.82`,
+`ShoreInnerFalloffCm=14`, `ShoreOuterFalloffCm=18`,
+`ShoreIrregularity=0.42`, `ShoreAdvanceCm=8`, `ShoreRetreat=0.58`,
+`ShoreColour` white, `ShoreFilmCm=16`, `WashLighten=0.34`,
+`WashSat=0.36`, `MaxOpacity=0.86`, `MinOpacity=0.38`,
+`PathScale=15` and `ShoreColourAmount=0.38`. The wash mesh remains
+27,444 vertices and 53,364 triangles, lifted 1.5 cm.
+
+Check waterline travel matched v5 and the v0.6A control: Flat
+0.000 m, Lagoon 3.562 m, Reduced 1.349 m, Increased 4.744 m,
+Rotated 3.810 m, Fast 4.003 m.
+
+Retreat stills for CloseSouth, CloseNorth, CloseSteepNorth and
+OverheadSouth are in `Saved/WaterLab_v06AShore_review/shore/`. Hide
+stills are in `Saved/WaterLab_v06AShore_review/shore_hide/`. Matching
+v5 stills remain in `Saved/WaterLab_v06AFront_review/front_v5/`.
+CloseSouth t=0.50 to t=1.50 shows the wash band moving seaward with
+the waterline rather than fading in place. CloseNorth t=0.00 to
+t=1.50 is the local advance; t=2.00 to t=2.50 then moves seaward.
+Across t=0.00 to t=1.50, wash-region mean abs RGB delta against hide
+had a median 3.90 versus 0.54 on v5. The sheet is more readable than
+v5 and stays lagoon-coloured, with sand visible through the film.
+Remaining limits: OverheadSouth still shows a faint inland ring on
+the sand tongue around t=0.75 to t=1.25; the GPU pocket gate is not
+a connectivity test; overhead edges are softer than the connected
+wash but still follow the wash-mesh band.
+
+Same-session Bench, 1920×1080 Gameplay, recorded
+`ConnectUpdateMs` 0.000. Warmed Play CSV, 720 frames, skip first 60,
+interactive editor still open: shoreline Frame median / p95 4.791 /
+6.957 ms, GameThread median / max 1.747 / 6.077 ms, GPU median /
+p95 5.031 / 5.465 ms; same-session v5 Frame 4.898 / 6.987 ms,
+GameThread 1.781 / 4.358 ms, GPU 5.010 / 5.504 ms. Warm GameThread
+stayed below 8 ms on both maps. No extra connectivity texture or
+CPU mask update ran. The plugin DLL was not relinked while the
+editor held it; `run_shorewash.ps1` always passes `-WashRunDir` so
+captures do not fall through to the v0.6A folders.
+
+Stop for visual review. Do not promote this experiment into v0.6A
+or overwrite `front_v4` or v5.
