@@ -4,7 +4,9 @@ Keep this document current with significant implementation changes. Update the
 relevant sections, including verification and remaining limits. The
 [research findings](ENVIRONMENT_RESEARCH_FINDINGS.md) describe goals, not a
 list of shipped features. See the [water and world roadmap](WATER_AND_WORLD_IMPLEMENTATION_ROADMAP.md)
-for proposed work and acceptance criteria.
+for proposed work and acceptance criteria. Native Water evaluation NW01
+is recorded separately in [NW01 native ocean](NW01_NATIVE_OCEAN.md) and
+does not change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
 
@@ -2031,3 +2033,12 @@ experiment, overwrite v0.8Beach or start the archipelago. A later
 step can test a shore-normal front on the curved beach, improve
 the film appearance, or replace the representation with a local
 shallow-water solve if review finds the straight front too rigid.
+
+## NW01 native ocean foundation
+
+NW01 is a separate native Water prototype, not a WaterLab revision.
+The map is `/Game/NativeWaterLab/L_NW01_Ocean`. Findings, measurements
+and known issues are in [NW01 native ocean](NW01_NATIVE_OCEAN.md).
+WaterLab maps, materials and wave plugins remain the records above.
+NW01 does not promote native Water over the custom lagoon, and NW02
+has not started.

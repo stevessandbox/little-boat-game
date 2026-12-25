@@ -54,6 +54,7 @@ connected wash. Do not start persistent wetness yet.
 - [Operational README](../MyProject/Tools/WaterLab/README.md): prerequisites, commands, captures and recovery.
 - [Engineering notes](ENGINEERING_NOTES.md): current defaults, derivations, measured results and historical decisions.
 - [Water study](WATER_RENDERING_STUDY.md) and [environment research](ENVIRONMENT_RESEARCH_FINDINGS.md): visual goals and candidate techniques, not a feature inventory.
+- [NW01 native ocean](NW01_NATIVE_OCEAN.md): isolated UE 5.9 native Water foundation on `/Game/NativeWaterLab/L_NW01_Ocean`. This evaluation does not replace the WaterLab handover above and does not start NW02.
 
 **Status language:** *implemented* means present in source/assets; *verified*
 means a specified test passed, not that every configuration works.
