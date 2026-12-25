@@ -38,7 +38,11 @@ for proposed work and acceptance criteria.
 - **Experimental wave-front wash:** `MyProject/Content/WaterLab_v06AFront/L_WaterLab_v06AFront.umap`,
   with its own `M_FrontWash`, `MI_FrontWash` and `SM_Wash`. This isolated
   map keeps the v0.6A lagoon, shelf and wash mesh, turns the connectivity
-  mask off, and is not a replacement for v0.6A.
+  mask off, and is not a replacement for v0.6A. The current saved
+  revision on that folder is `front_v4`.
+- **Experimental wave-front wash v5:** `MyProject/Content/WaterLab_v06AFrontV5/L_WaterLab_v06AFrontV5.umap`.
+  This is a separate visibility and retreat tuning pass. It does not
+  replace `front_v4`, v0.6A or v0.5.
 - **Source of truth:** [coast.py](../MyProject/Tools/WaterLab/coast.py) for
   geometry and placement, [build_lab.py](../MyProject/Tools/WaterLab/build_lab.py)
   for v0.3, shared factories and lighting, and
@@ -54,6 +58,8 @@ for proposed work and acceptance criteria.
   wash material, shoreline band and `AShallowWash` actor.
   [build_frontwash.py](../MyProject/Tools/WaterLab/build_frontwash.py) owns
   the isolated wave-front wash experiment.
+  [build_frontwash_v5.py](../MyProject/Tools/WaterLab/build_frontwash_v5.py)
+  owns the separate v5 visibility and retreat revision.
   These generators live under
   `MyProject/Tools/WaterLab/`. The saved packages are generated deliverables;
   in-editor edits do not flow back to Python. Prototype overrides on the
@@ -1380,3 +1386,69 @@ The experiment removes the full-shore connectivity mask for this
 look. It does not yet match connected-wash readability. Stop for
 review before promoting it into the main water implementation. Do
 not add persistent wetness in this stage.
+
+### Wave-front wash v5 visibility and retreat (UE 5.9.0, 2026-12-25)
+
+This revision keeps `front_v4` available for comparison. Protected
+hashes stayed `M_FrontWash`
+`4CAAAA3B5EE60DD3E5532BD1FF1661CFAF27B3EE68932A997F13CD15248FA531`,
+`MI_FrontWash`
+`4603F97781E7E1B5D775D455DCDF592F9404A946CD734AB822428E73983C050C`,
+`L_WaterLab_v06AFront`
+`9C1239DA748FC413FE1355100DE3A449C48D7B3A54A9C49DC862B26C1FC23F19`,
+v0.6A map
+`C690DF4B1EEDD0718E2273D05C14FAB36CB4B9FD788C6E6F623195E5347B014B`,
+`M_Wash`
+`9AC622A25B72D04D53777270EF57C31C9757F4522376537B76E5622FCC0CBE57`
+and v0.5 `M_Shore`
+`DC2328CC481F173E10EF60658061B8D00A8BC760ED7C010288D4DD3C4DA4165F`.
+`front_v4` defaults remain `FrontWidth=0.90`, `FrontFalloff=0.82`,
+`FrontOpacity=1.0`, `FrontVariation=0.42`, `InlandAllowCm=110`,
+`ShoreFilmCm=14`, `WashLighten=0.10`, `WashSat=0.22`,
+`MaxOpacity=1.0` and `PathScale=20`. Recorded copies live in
+`Saved/WaterLab_v06AFront_v4_packages/`.
+
+v5 adds `FrontCentre=1.25` and `FrontTrail=0.70`. `FrontFalloff`
+stays 0.82, so the lateral ramp is unchanged. `FrontCentre` lifts
+only the lobe core, and more strongly while the published Gerstner
+speed is advancing or near the crest. Colour scalars stay at the
+`front_v4` lagoon values. The actor still sets `enable_connect=False`.
+
+Advance and retreat are distinguished from published `Speed`, not by
+reversing the travelling lobe. `Advancing = saturate(Speed / 18)`,
+`Retreating = saturate(-Speed / 18)` and
+`Phase = saturate(0.5 + Speed / 36)`. Retreat thins the inland film
+with `FrontTrail`, weights the existing lobe toward the current
+`DepthNow = 0` contour, and gates the centre floor onto that
+waterline. The Gerstner envelope is not reversed, and retreat does
+not fill gaps between fronts.
+
+Check waterline travel on the v5 map matched `front_v4` and the
+v0.6A control: Flat 0.000 m, Lagoon 3.562 m, Reduced 1.349 m,
+Increased 4.744 m, Rotated 3.810 m, Fast 4.003 m.
+
+Retreat stills for CloseSouth, CloseNorth, CloseSteepNorth and
+OverheadSouth are in `Saved/WaterLab_v06AFront_review/front_v5/`.
+Matching `front_v4` stills remain in
+`Saved/WaterLab_v06AFront_review/front_v4/`. Hide stills are in
+`Saved/WaterLab_v06AFront_review/front_v5_hide/`. Across the
+requested t=0.00 to t=1.50 samples, wash-region mean abs RGB delta
+against hide rose by a median 15.5% versus `front_v4`. CloseNorth
+and CloseSteepNorth are more readable at close range. CloseSouth
+remains faint around t=0.75 to t=1.00. OverheadSouth t=0.50 still
+wraps the sand tongue. Remaining limits: some close phases stay
+subtle; retreat is easier to read on the north cameras than on
+CloseSouth; the analytic corridor is still specific to this coast.
+
+Same-session 1920×1080 Gameplay Bench, 300 warmup + 900 measured
+frames: `front_v4` wall median / GPU median 5.387 / 5.085 ms,
+`ConnectUpdateMs` 0.000; v5 5.931 / 5.123 ms, `ConnectUpdateMs`
+0.000. Warmed Play CSV, 720 frames, skip first 60: `front_v4` Frame
+median / p95 5.551 / 14.008 ms, GameThread median / max 2.131 /
+4.846 ms, GPU median / p95 5.849 / 10.876 ms; v5 Frame 5.409 /
+11.584 ms, GameThread 2.166 / 4.642 ms, GPU 5.916 / 10.639 ms.
+Warm GameThread stayed below 8 ms on both maps. Play FrameTime p95
+includes render-thread hitches and is not wash connectivity cost.
+
+Stop for visual review. Do not promote this revision into v0.6A or
+overwrite `front_v4`.

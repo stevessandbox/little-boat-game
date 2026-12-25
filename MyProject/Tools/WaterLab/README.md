@@ -10,7 +10,9 @@ or startup map change is needed to play a saved map. Review the official
 `WaterLab_v06A` packages. Temporary `WaterLab_v06ADbg` still holds the
 first prototype material and is not a baseline. The isolated wave-front
 wash experiment is **Content → WaterLab_v06AFront → L_WaterLab_v06AFront**.
-It does not replace v0.6A.
+It does not replace v0.6A. The later visibility and retreat revision is
+**Content → WaterLab_v06AFrontV5 → L_WaterLab_v06AFrontV5**. Keep
+`WaterLab_v06AFront` available as the `front_v4` comparison.
 
 ## Shallow wash v0.6A
 
@@ -106,7 +108,26 @@ named review folder. Rebuild only `M_FrontWash` / `MI_FrontWash` with
 `-FrontWashRebuildMaterial`. The generator refuses a populated
 `WaterLab_v06AFront` folder.
 
-See [engineering notes](../../../docs/ENGINEERING_NOTES.md#wave-front-wash-experiment-ue-590-2026-12-25).
+The v5 revision keeps that `front_v4` map unchanged. Open
+**WaterLab_v06AFrontV5 / L_WaterLab_v06AFrontV5**. Extra scalars are
+`FrontCentre` and `FrontTrail`. `FrontCentre` defaults to 1.25 and
+lifts only the lobe core. `FrontFalloff` still owns the lateral
+ramp. `FrontTrail` defaults to 0.70 and thins the inland film while
+the published wave is retreating.
+
+```powershell
+& "$tools\run_frontwash_v5.ps1" -Editor $ue -Mode Check
+& "$tools\run_frontwash_v5.ps1" -Editor $ue -Mode Bench
+& "$tools\run_frontwash_v5.ps1" -Editor $ue -Mode Retreat
+```
+
+`Check` writes `Saved/WaterLab_v06AFrontV5/Check.csv`. `Retreat`
+writes `Saved/WaterLab_v06AFrontV5_retreat/`. Rebuild only the v5
+`M_FrontWash` / `MI_FrontWash` with `-FrontWashRebuildMaterial`.
+The generator refuses a populated `WaterLab_v06AFrontV5` folder.
+
+See [engineering notes](../../../docs/ENGINEERING_NOTES.md#wave-front-wash-experiment-ue-590-2026-12-25)
+and [v5 notes](../../../docs/ENGINEERING_NOTES.md#wave-front-wash-v5-visibility-and-retreat-ue-590-2026-12-25).
 
 ## Living shoreline v0.5
 

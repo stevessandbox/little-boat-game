@@ -49,9 +49,11 @@ void FWashRun::Start(AShallowWash& Wash, const FString& InMode)
     Mode = InMode;
     Frame = 0;
     const FString MapPath = Wash.GetWorld() ? Wash.GetWorld()->GetOutermost()->GetName() : FString();
-    const bool bFrontWash = MapPath.Contains(TEXT("WaterLab_v06AFront"));
+    const bool bFrontWashV5 = MapPath.Contains(TEXT("WaterLab_v06AFrontV5"));
+    const bool bFrontWash = bFrontWashV5 || MapPath.Contains(TEXT("WaterLab_v06AFront"));
     Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir())
-        / (bFrontWash ? TEXT("WaterLab_v06AFront") : TEXT("WaterLab_v06A"));
+        / (bFrontWashV5 ? TEXT("WaterLab_v06AFrontV5")
+            : (bFrontWash ? TEXT("WaterLab_v06AFront") : TEXT("WaterLab_v06A")));
     FString WashRunDir;
     if (FParse::Value(FCommandLine::Get(), TEXT("WashRunDir="), WashRunDir) && !WashRunDir.IsEmpty())
     {
@@ -73,7 +75,8 @@ void FWashRun::Start(AShallowWash& Wash, const FString& InMode)
         if (Mode == TEXT("Retreat") && WashRunDir.IsEmpty())
         {
             Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir())
-                / (bFrontWash ? TEXT("WaterLab_v06AFront_retreat") : TEXT("WaterLab_v06A_connect"));
+                / (bFrontWashV5 ? TEXT("WaterLab_v06AFrontV5_retreat")
+                    : (bFrontWash ? TEXT("WaterLab_v06AFront_retreat") : TEXT("WaterLab_v06A_connect")));
             IFileManager::Get().MakeDirectory(*Folder, true);
         }
         if (Mode == TEXT("Check") || Mode == TEXT("Cases"))
