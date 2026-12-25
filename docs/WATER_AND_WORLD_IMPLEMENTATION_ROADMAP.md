@@ -55,7 +55,9 @@ connected wash. Do not start persistent wetness yet.
 - [Engineering notes](ENGINEERING_NOTES.md): current defaults, derivations, measured results and historical decisions.
 - [Water study](WATER_RENDERING_STUDY.md) and [environment research](ENVIRONMENT_RESEARCH_FINDINGS.md): visual goals and candidate techniques, not a feature inventory.
 - [NW01 native ocean](NW01_NATIVE_OCEAN.md): isolated UE 5.9 native Water foundation on `/Game/NativeWaterLab/L_NW01_Ocean`. This evaluation does not replace the WaterLab handover above.
-- [NW02 shoreline](NW02_SHORELINE.md): isolated native Water shoreline test on `/Game/NativeWaterLab/L_NW02_Shoreline`. This experiment does not replace WaterLab or NW01 and does not start NW03.
+- [NW02 shoreline](NW02_SHORELINE.md): isolated native Water shoreline test on `/Game/NativeWaterLab/L_NW02_Shoreline`. This experiment does not replace WaterLab or NW01.
+- [NW03 nearshore architecture](NW03_NEARSHORE_ARCHITECTURE_RESEARCH.md): architecture investigation of native Water and nearshore options. NW03 did not implement a solver.
+- [NW04 nearshore wash](NW04_NEARSHORE_WASH.md): isolated native-ocean beach wash on `/Game/NativeWaterLab/L_NW04_NearshoreWash`. One straight beach shows Gerstner-timed advance, retreat and drying wet sand. This experiment does not replace WaterLab, NW01 or NW02 and does not start NW05.
 
 **Status language:** *implemented* means present in source/assets; *verified*
 means a specified test passed, not that every configuration works.

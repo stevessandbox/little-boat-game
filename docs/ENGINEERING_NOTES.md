@@ -7,7 +7,9 @@ list of shipped features. See the [water and world roadmap](WATER_AND_WORLD_IMPL
 for proposed work and acceptance criteria. Native Water evaluation NW01
 is recorded separately in [NW01 native ocean](NW01_NATIVE_OCEAN.md).
 The shoreline experiment is [NW02 shoreline](NW02_SHORELINE.md).
-Neither changes the WaterLab history below.
+The architecture investigation is [NW03 nearshore architecture](NW03_NEARSHORE_ARCHITECTURE_RESEARCH.md).
+The isolated nearshore wash experiment is [NW04 nearshore wash](NW04_NEARSHORE_WASH.md).
+None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
 
@@ -2053,3 +2055,23 @@ ridge and rocky shore. Native Water clips the ocean against that
 terrain. It does not simulate swash, wet sand or water crossing the
 ridge. NW01 and WaterLab maps remain the records above.
 NW02 does not start NW03.
+
+## NW03 native water and nearshore architecture
+
+NW03 is a research investigation, not a map milestone. It inspected
+UE 5.9 Water, Water Advanced, Niagara Fluids and related systems, and
+recommended keeping the native ocean while adding a small custom
+nearshore wash and wetness layer. Findings are in
+[NW03 nearshore architecture](NW03_NEARSHORE_ARCHITECTURE_RESEARCH.md).
+NW03 did not enable plugins, create maps or implement a solver.
+
+## NW04 native ocean nearshore wash
+
+NW04 is a separate nearshore experiment on
+`/Game/NativeWaterLab/L_NW04_NearshoreWash`. Findings, captures and
+limitations are in [NW04 nearshore wash](NW04_NEARSHORE_WASH.md).
+The native `WaterBodyOcean` remains the offshore water. Native Gerstner
+waves time a one-dimensional beach wash that advances, thins, retreats
+and leaves drying wet sand on one straight beach. The wash is painted
+on the sand so it stays joined to the ocean. NW01, NW02 and WaterLab
+maps remain the records above. NW04 does not start NW05.
