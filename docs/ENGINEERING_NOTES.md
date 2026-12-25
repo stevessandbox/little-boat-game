@@ -12,6 +12,7 @@ The isolated nearshore wash experiment is [NW04 nearshore wash](NW04_NEARSHORE_W
 The isolated wash-optics experiment is [NW04.1 water optics](NW041_WATER_OPTICS.md).
 The wash hang review is [NW04.1 review diagnostics](NW041_REVIEW_DIAGNOSTICS.md).
 The bounded wash time-recovery fix is [NW04.1 stability fix](NW041_STABILITY_FIX.md).
+The isolated horizon investigation is [NW05 horizon investigation](NW05_HORIZON_INVESTIGATION.md).
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
@@ -2098,3 +2099,19 @@ NW04.2. The shared wash actor now uses the bounded time recovery
 recorded in [NW04.1 stability fix](NW041_STABILITY_FIX.md). After
 unfocus, a frozen editor water clock can jump by tens of seconds;
 the wash recovered in 2.4–2.8 ms instead of rebuilding history.
+
+## NW05 native ocean horizon investigation
+
+NW05 is a separate horizon investigation on
+`/Game/NativeWaterLab/L_NW05_Horizon`. Findings, captures and
+limitations are in [NW05 horizon investigation](NW05_HORIZON_INVESTIGATION.md).
+The jagged dark horizon band on NW01–NW04.1 is the join between the
+tessellated ocean and the native far mesh at the Water Zone edge.
+The original experiment saved a 4 km zone and Water Info resolution
+8192. NW05.1 replaced the saved review map with a 2 km zone and
+Water Info 4096 so the map can be opened without that memory cost.
+The NW01 tile size, tessellation, LOD scale, far mesh and materials
+remain unchanged. Low horizon cameras are continuous. The elevated
+25 m view still shows a pale horizon band. NW01 and later maps keep
+their original 512 m zone. NW05 does not start NW04.2 or NW05.2 and
+does not promote the review settings.
