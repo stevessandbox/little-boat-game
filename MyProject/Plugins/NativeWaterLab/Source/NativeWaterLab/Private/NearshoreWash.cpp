@@ -29,6 +29,8 @@ namespace
 	constexpr int32 FrontSmooth = 10;
 	constexpr float MinFilmCm = 28.f;
 	constexpr float ResimStep = 1.f / 30.f;
+	constexpr float MaxIntegrateDt = 0.05f;
+	constexpr float TimeEpsilon = 1.e-4f;
 
 	float SmoothStep(float Low, float High, float Value)
 	{
@@ -393,7 +395,7 @@ void ANearshoreWash::ResetWash()
 
 void ANearshoreWash::Integrate(float DeltaSeconds, float SampleTime)
 {
-	const float Dt = FMath::Clamp(DeltaSeconds, 0.f, 0.05f);
+	const float Dt = FMath::Clamp(DeltaSeconds, 0.f, MaxIntegrateDt);
 	TArray<float> Target;
 	TArray<float> NewLine;
 	Target.SetNumUninitialized(Width);
@@ -543,8 +545,56 @@ void ANearshoreWash::PublishMaterials()
 	}
 }
 
+void ANearshoreWash::DecayWetnessForSkippedTime(float SkippedSeconds)
+{
+	if (SkippedSeconds <= TimeEpsilon || Wetness.Num() == 0)
+	{
+		return;
+	}
+	const float Dry = FMath::Exp(-SkippedSeconds / FMath::Max(DryTauSeconds, 0.2f));
+	for (int32 J = 0; J < Height; ++J)
+	{
+		const float YCm = MinYCm + (float(J) + 0.5f) * CellCm;
+		for (int32 I = 0; I < Width; ++I)
+		{
+			const int32 Index = J * Width + I;
+			const float Line = LineYCm[I];
+			const float Front = FrontYCm[I];
+			if (YCm <= Front && YCm >= Line - 40.f)
+			{
+				Wetness[Index] = 1.f;
+			}
+			else
+			{
+				Wetness[Index] *= Dry;
+			}
+		}
+	}
+}
+
+void ANearshoreWash::RecoverToTime(float SampleTime)
+{
+	const float PreviousTime = LastSampleTime;
+	const float Elapsed = SampleTime - PreviousTime;
+	if (Elapsed < -1.e-3f)
+	{
+		// Clock reset or OverrideWavesTime moving backwards. Keep the last
+		// front and wetness, then re-anchor the waterline to the new phase.
+		Integrate(0.f, SampleTime);
+		return;
+	}
+
+	const float Forward = FMath::Max(Elapsed, 0.f);
+	Integrate(Forward, SampleTime);
+	if (Forward > MaxIntegrateDt)
+	{
+		DecayWetnessForSkippedTime(Forward - MaxIntegrateDt);
+	}
+}
+
 void ANearshoreWash::ResimulateToTime(float TargetTimeSeconds)
 {
+	// Explicit capture/tool path only. StepWash must never call this.
 	ResetWash();
 	const float Target = FMath::Max(TargetTimeSeconds, 0.f);
 	float Time = 0.f;
@@ -594,19 +644,14 @@ void ANearshoreWash::StepWash(float DeltaSeconds)
 		return;
 	}
 
-	const bool bJump = !bHasState || SampleTime + 1.e-3f < LastSampleTime || FMath::Abs(SampleTime - LastSampleTime) > 0.20f;
 	if (!bHasState)
 	{
 		ResetWash();
 	}
-	if (bJump)
+
+	if (FMath::Abs(SampleTime - LastSampleTime) > TimeEpsilon)
 	{
-		ResimulateToTime(SampleTime);
-	}
-	else if (FMath::Abs(SampleTime - LastSampleTime) > 1.e-4f)
-	{
-		const float Dt = FMath::Max(SampleTime - LastSampleTime, 0.f);
-		Integrate(Dt, SampleTime);
+		RecoverToTime(SampleTime);
 		UploadState();
 		PublishMaterials();
 	}

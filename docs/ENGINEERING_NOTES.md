@@ -10,6 +10,8 @@ The shoreline experiment is [NW02 shoreline](NW02_SHORELINE.md).
 The architecture investigation is [NW03 nearshore architecture](NW03_NEARSHORE_ARCHITECTURE_RESEARCH.md).
 The isolated nearshore wash experiment is [NW04 nearshore wash](NW04_NEARSHORE_WASH.md).
 The isolated wash-optics experiment is [NW04.1 water optics](NW041_WATER_OPTICS.md).
+The wash hang review is [NW04.1 review diagnostics](NW041_REVIEW_DIAGNOSTICS.md).
+The bounded wash time-recovery fix is [NW04.1 stability fix](NW041_STABILITY_FIX.md).
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
@@ -2076,6 +2078,11 @@ waves time a one-dimensional beach wash that advances, thins, retreats
 and leaves drying wet sand on one straight beach. The wash is painted
 on the sand so it stays joined to the ocean. NW01, NW02 and WaterLab
 maps remain the records above. NW04 does not start NW05.
+Live `ANearshoreWash` updates no longer reconstruct wash history from
+`t = 0` when editor water time jumps. Recovery keeps the last front,
+takes one clamped integrate at the current wave phase, and decays
+uncovered wetness for skipped time. Capture tools can still call
+`ResimulateToTime`.
 
 ## NW04.1 nearshore water optics
 
@@ -2087,4 +2094,7 @@ binary cover mask, keeps sand grain visible under a depth-tinted film,
 and adds moving beach normals from the published wave direction. The
 ocean join is closer than NW04, but ShoreClose still shows a seam.
 NW04.1 does not change the wash movement model and does not start
-NW04.2.
+NW04.2. The shared wash actor now uses the bounded time recovery
+recorded in [NW04.1 stability fix](NW041_STABILITY_FIX.md). After
+unfocus, a frozen editor water clock can jump by tens of seconds;
+the wash recovered in 2.4–2.8 ms instead of rebuilding history.

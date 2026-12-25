@@ -92,6 +92,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Wash")
 	void StepWash(float DeltaSeconds);
 
+	/** Capture/tool reconstruction from t=0. Not used by the live StepWash path. */
 	UFUNCTION(BlueprintCallable, Category="Wash")
 	void ResimulateToTime(float TargetTimeSeconds);
 
@@ -114,6 +115,8 @@ private:
 	void CacheWaveSummary();
 	void PublishMaterials();
 	void Integrate(float DeltaSeconds, float SampleTime);
+	void RecoverToTime(float SampleTime);
+	void DecayWetnessForSkippedTime(float SkippedSeconds);
 	void UploadState();
 	float TerrainHeightCm(float XCm, float YCm) const;
 	float OceanSurfaceZCm(float XCm, float YCm, float TimeSeconds) const;
