@@ -39,6 +39,7 @@ public:
 
 private:
     friend struct FShoreRun;
+    friend struct FTerrainRun;
     void BindMaterials();
     void Publish();
     void DrawWaterline() const;
@@ -47,4 +48,5 @@ private:
     TArray<TObjectPtr<UMaterialInstanceDynamic>> ShoreMIDs;
 
     TSharedPtr<struct FShoreRun> Run;
+    TSharedPtr<struct FTerrainRun> TerrainRun;
 };

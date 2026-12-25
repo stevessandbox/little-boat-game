@@ -7,7 +7,9 @@
 #include "EngineUtils.h"
 #include "LagoonSurface.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/Parse.h"
 #include "ShoreRun.h"
+#include "TerrainRun.h"
 
 ALivingShore::ALivingShore()
 {
@@ -42,6 +44,14 @@ void ALivingShore::BeginPlay()
         Run = MakeShared<FShoreRun>();
         Run->Start(*this, Mode);
     }
+    FString TerrainMode;
+    const FString MapPath = GetWorld() ? GetWorld()->GetOutermost()->GetName() : FString();
+    if (MapPath.Contains(TEXT("WaterLab_v07Terrain"))
+        && FParse::Value(FCommandLine::Get(), TEXT("TerrainRun="), TerrainMode))
+    {
+        TerrainRun = MakeShared<FTerrainRun>();
+        TerrainRun->Start(*this, TerrainMode);
+    }
 #endif
 }
 
@@ -57,6 +67,10 @@ void ALivingShore::Tick(float DeltaSeconds)
     if (Run)
     {
         Run->Step(*this);
+    }
+    if (TerrainRun)
+    {
+        TerrainRun->Step(*this);
     }
 #endif
 }

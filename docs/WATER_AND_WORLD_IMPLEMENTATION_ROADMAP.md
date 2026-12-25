@@ -16,6 +16,15 @@ A separate moving-shoreline wash experiment lives on
 `/Game/WaterLab_v06AShore/L_WaterLab_v06AShore`. It drives a soft
 wash from the analytical waterline and is waiting for review. Do
 not promote it into v0.6A or overwrite `front_v4` or v5.
+A separate original-waterline prototype lives on
+`/Game/WaterLab_v06ALine/L_WaterLab_v06ALine`. It keeps the original
+lagoon as the authority and is waiting for review. Do not promote it
+or overwrite Shore, `front_v4` or v5.
+A separate terrain-contact prototype lives on
+`/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain`. It keeps the
+original lagoon waves unchanged, detects shoreline contact from
+inverse-mapped depth and slope, and is waiting for review. Do not
+promote it or overwrite Line, Shore, `front_v4` or v5.
 A residual miss in the wash inverse solve still keeps the last Height, Speed and
 Grad. The residual tolerance stays `1e-8`. CustomDepth still hides
 the wash under the pier, rocks and boat; `OcclusionFadeCm=14` softens
@@ -278,11 +287,17 @@ A separate wave-front wash experiment tests localised fronts without
 that mask and is waiting for review. The v5 folder is a later
 tuning pass of that experiment, not a promotion. A separate
 moving-shoreline wash experiment tests a waterline-following sheet
-without the connectivity mask and is also waiting for review.
-Remaining stage-4 work below is
+without the connectivity mask and is also waiting for review. A
+separate original-waterline prototype tests a contact film driven by
+the original lagoon intersection and is also waiting for review. A
+separate terrain-contact prototype tests slope-classified shoreline
+and rock contact on a new map with a gentle beach, steep coast,
+rocks, inlet and lake. That prototype does not change Gerstner
+propagation and is waiting for review. Remaining stage-4 work below is
 still proposed: terrain-height atlases, obstacle distance,
-render-target history if longer drying is required, and a later
-foam/wetness pass after the wash is accepted.
+render-target history if longer drying is required, actual wave
+response to land, and a later foam/wetness pass after the wash is
+accepted.
 
 ### 1. Generalize hull support and establish safe water
 

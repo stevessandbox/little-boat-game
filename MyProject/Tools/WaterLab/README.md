@@ -15,7 +15,12 @@ It does not replace v0.6A. The later visibility and retreat revision is
 `WaterLab_v06AFront` available as the `front_v4` comparison. The
 isolated moving-shoreline wash experiment is
 **Content → WaterLab_v06AShore → L_WaterLab_v06AShore**. It does
-not replace v0.6A, `front_v4` or v5.
+not replace v0.6A, `front_v4` or v5. The isolated original-waterline
+prototype is **Content → WaterLab_v06ALine → L_WaterLab_v06ALine**.
+It does not replace v0.6A, `front_v4`, v5 or Shore. The isolated
+terrain-contact prototype is
+**Content → WaterLab_v07Terrain → L_WaterLab_v07Terrain**. It does
+not replace Line, Shore, `front_v4`, v5 or v0.6A.
 
 ## Shallow wash v0.6A
 
@@ -164,6 +169,75 @@ cannot write into the v0.6A folders. Rebuild only
 The generator refuses a populated `WaterLab_v06AShore` folder.
 
 See [shoreline notes](../../../docs/ENGINEERING_NOTES.md#moving-shoreline-wash-experiment-ue-590-2026-12-25).
+
+## Original-waterline shoreline prototype
+
+- Open **WaterLab_v06ALine / L_WaterLab_v06ALine**. Select
+  **Wash | Original waterline**. `Water` must point at **Water |
+  Blue lagoon**. `Wash Material` is `WaterLab_v06ALine/MI_LineWash`.
+  `Enable Connect` is off, so this actor does not allocate or update
+  the 10 cm connectivity mask. The lagoon water material is unchanged.
+- Useful experiment scalars: `LineWidthCm`, `LineOpacity`,
+  `LineInnerFalloffCm`, `LineOuterFalloffCm`, `LineIrregularity`,
+  `LineWaveVar` and `LineColour`. `LineWidthCm` defaults to 18 and
+  sets the inland depth reach around the inverse-mapped waterline.
+  `LineWaveVar` defaults to 0.28 and slightly varies that reach with
+  the published wave speed.
+- Play and watch **Shore**, **Overhead**, or the Retreat cameras.
+  Hide the wash to compare against the original lagoon. Stop for
+  review before promoting this map.
+
+```powershell
+& "$tools\run_linewash.ps1" -Editor $ue -Mode Check
+& "$tools\run_linewash.ps1" -Editor $ue -Mode Bench
+& "$tools\run_linewash.ps1" -Editor $ue -Mode Retreat
+& "$tools\run_linewash.ps1" -Editor $ue -Mode HideRetreat
+```
+
+`Check` writes `Saved/WaterLab_v06ALine/Check.csv`. `Retreat`
+writes `Saved/WaterLab_v06ALine_retreat/`. `HideRetreat` writes
+`Saved/WaterLab_v06ALine_hide/`. The runner always passes
+`-WashRunDir` so a map name containing `WaterLab_v06A` cannot write
+into the v0.6A folders. Rebuild only `M_LineWash` / `MI_LineWash`
+with `-LineWashRebuildMaterial`. The generator refuses a populated
+`WaterLab_v06ALine` folder.
+
+See [waterline notes](../../../docs/ENGINEERING_NOTES.md#original-waterline-and-terrain-interaction-ue-590-2026-12-25).
+
+## Terrain-contact prototype
+
+- Open **WaterLab_v07Terrain / L_WaterLab_v07Terrain**. Select
+  **Contact | Terrain shoreline**. `Water` must point at **Water |
+  Blue lagoon**. `Shore Material` is `WaterLab_v07Terrain/MI_ContactSand`
+  and `Rock Material` is `MI_ContactRock`. The actor copies the
+  published lagoon state onto those materials. The lagoon water
+  material is unchanged.
+- Useful experiment scalars: `ContactAmount`, `WashReachCm`,
+  `Irregularity`, `GentleSlope` and `SteepSlope`. `ContactAmount`
+  defaults to 1. Set it to 0 to hide the contact treatment and
+  compare against the original lagoon. `WashReachCm` defaults to 28
+  and sets the gentle-beach wash reach. `GentleSlope` defaults to
+  0.22 and `SteepSlope` defaults to 0.70.
+- Play and watch **Gameplay**, **Overhead**, **BeachClose**,
+  **SteepClose**, **RockClose**, **InletClose** and **LakeClose**.
+  The Gerstner water still propagates through land and is clipped by
+  terrain. The contact materials only classify and shade the
+  intersection. Stop for review before promoting this map.
+
+```powershell
+& "$tools\run_terrain.ps1" -Editor $ue -Mode Capture
+& "$tools\run_terrain.ps1" -Editor $ue -Mode HideCapture
+& "$tools\run_terrain.ps1" -Editor $ue -Mode Play
+& "$tools\run_terrain.ps1" -Editor $ue -Mode HidePlay
+```
+
+`Capture` writes `Saved/WaterLab_v07Terrain_review/`. `HideCapture`
+writes `Saved/WaterLab_v07Terrain_hide/`. Rebuild only
+`M_ContactSand` / `MI_ContactSand` and `M_ContactRock` /
+`MI_ContactRock` with `-TerrainRebuildMaterial`. The generator
+refuses a populated `WaterLab_v07Terrain` folder.
+
+See [terrain-contact notes](../../../docs/ENGINEERING_NOTES.md#terrain-aware-contact-prototype-ue-590-2026-12-25).
 
 ## Living shoreline v0.5
 

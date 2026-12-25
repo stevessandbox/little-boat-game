@@ -47,6 +47,15 @@ for proposed work and acceptance criteria.
   with its own `M_ShoreWash`, `MI_ShoreWash` and `SM_Wash`. This isolated
   map keeps the v0.6A lagoon, shelf and wash mesh, turns the connectivity
   mask off, and is not a replacement for v0.6A, `front_v4` or v5.
+- **Experimental original-waterline prototype:** `MyProject/Content/WaterLab_v06ALine/L_WaterLab_v06ALine.umap`,
+  with its own `M_LineWash`, `MI_LineWash` and `SM_Wash`. This isolated
+  map keeps the original lagoon water unchanged, turns the connectivity
+  mask off, and is not a replacement for v0.6A, `front_v4`, v5 or Shore.
+- **Experimental terrain-contact prototype:** `MyProject/Content/WaterLab_v07Terrain/L_WaterLab_v07Terrain.umap`,
+  with its own `M_ContactSand`, `MI_ContactSand`, `M_ContactRock`,
+  `MI_ContactRock` and `SM_Shelf`. This isolated map keeps the original
+  lagoon Gerstner water unchanged and is not a replacement for v0.5,
+  v0.6A, Shore or Line.
 - **Source of truth:** [coast.py](../MyProject/Tools/WaterLab/coast.py) for
   geometry and placement, [build_lab.py](../MyProject/Tools/WaterLab/build_lab.py)
   for v0.3, shared factories and lighting, and
@@ -66,6 +75,10 @@ for proposed work and acceptance criteria.
   owns the separate v5 visibility and retreat revision.
   [build_shorewash.py](../MyProject/Tools/WaterLab/build_shorewash.py)
   owns the isolated moving-shoreline wash experiment.
+  [build_linewash.py](../MyProject/Tools/WaterLab/build_linewash.py)
+  owns the isolated original-waterline shoreline prototype.
+  [build_terrain.py](../MyProject/Tools/WaterLab/build_terrain.py)
+  owns the isolated terrain-contact prototype.
   These generators live under
   `MyProject/Tools/WaterLab/`. The saved packages are generated deliverables;
   in-editor edits do not flow back to Python. Prototype overrides on the
@@ -1540,3 +1553,220 @@ captures do not fall through to the v0.6A folders.
 
 Stop for visual review. Do not promote this experiment into v0.6A
 or overwrite `front_v4` or v5.
+
+### Original waterline and terrain interaction (UE 5.9.0, 2026-12-25)
+
+The original lagoon water does not recognise land. `ALagoonSurface`
+and `M_Water` evaluate the four Gerstner waves from rest-space grid
+XY, then displace the 100 m water mesh. Terrain height, shoreline
+shape, rocks and the pier never enter that solve.
+`SampleWaterSurface` rejects points outside the patch, not land
+inside it. The water mesh is drawn across the whole patch, including
+under the beach. Opaque terrain then clips fragments whose displaced
+water Z is below the land. That clip is occlusion, not a shoreline
+query.
+
+Single Layer Water uses the remaining optical path to the terrain
+for colour. Shallow water therefore looks paler and shows sand, but
+that shading does not change wave height, heading or speed. There is
+no shoaling, refraction, reflection, diffraction or obstacle-aware
+damping. Steep beaches shorten the horizontal swash for the same
+wave height. Sand tongues and local dips can create more than one
+water-terrain crossing. Rocks and the pier occlude the water mesh;
+the waves continue through them.
+
+The rendered water boundary is the depth-tested intersection of the
+displaced 25 cm water mesh with terrain, softened by Single Layer
+Water transparency. Rest-space Gerstner height at world XY is not
+that surface: horizontal displacement means the height at a world
+point comes from the inverse solve. Across sampled shore transects,
+rest-space and inverse-mapped waterlines differed by up to about
+0.27 m, and heights by up to 9.36 cm. The inverse-mapped
+`DepthNow = WaterZ - TerrainZ` field can drive a wash, but
+`DepthNow = 0` is the analytical continuous intersection, not a
+pixel-perfect copy of the tessellated rendered edge. Waves plus
+terrain can also make `DepthNow = 0` a set of contours rather than
+one shoreline.
+
+This isolated prototype keeps the original lagoon as the authority.
+`M_LineWash` reuses the existing inverse Gerstner solve and draws a
+soft contact film around `DepthNow = 0`. Seaward of the join the
+lagoon remains visible. The actor sets `enable_connect=False`.
+Protected hashes stayed v0.5 `M_Shore`
+`DC2328CC481F173E10EF60658061B8D00A8BC760ED7C010288D4DD3C4DA4165F`,
+`L_WaterLab_v05`
+`D84D0AA934C71B47F807B3C4E7DA1A340CC901FB40B933E379D412BA483D2559`,
+v0.6A map
+`C690DF4B1EEDD0718E2273D05C14FAB36CB4B9FD788C6E6F623195E5347B014B`,
+`M_Wash`
+`9AC622A25B72D04D53777270EF57C31C9757F4522376537B76E5622FCC0CBE57`,
+`front_v4` `M_FrontWash`
+`4CAAAA3B5EE60DD3E5532BD1FF1661CFAF27B3EE68932A997F13CD15248FA531`,
+`MI_FrontWash`
+`4603F97781E7E1B5D775D455DCDF592F9404A946CD734AB822428E73983C050C`,
+`L_WaterLab_v06AFront`
+`9C1239DA748FC413FE1355100DE3A449C48D7B3A54A9C49DC862B26C1FC23F19`,
+v5 `M_FrontWash`
+`2BFBF55D3B8C76135DA44AE861D7539B5FB6A5DFAFD0C81B8C959F481DC18C7D`,
+`MI_FrontWash`
+`011D94535E702F89A6A09E4FCD44F13430335FBD37C633402EA18FCC65DCF038`,
+`L_WaterLab_v06AFrontV5`
+`83E057B60CCA9C1A3BC382EA58A16088922FB9560D2607C7D296994B37AB2C17`,
+Shore `M_ShoreWash`
+`497CC5B115BAEA7527FDEDF4F4C0B0AE7E711BF0689414BA175887E2078D3A30`,
+`MI_ShoreWash`
+`7BD0514DFFB3572D01177EF5056A4B8158EADDB50F880CE59269D15FC70EA2CD`
+and `L_WaterLab_v06AShore`
+`6BF392799BFCF0EA511351646BA2B4B578F614AEC6B6E499D3A8C14F83CE611F`.
+
+Defaults on `MI_LineWash`: `LineWidthCm=18`, `LineOpacity=0.46`,
+`LineInnerFalloffCm=14`, `LineOuterFalloffCm=12`,
+`LineIrregularity=0.44`, `LineWaveVar=0.28`, `LineColour` white,
+`ShoreFilmCm=14`, `WashLighten=0.28`, `WashSat=0.18`,
+`MaxOpacity=0.55`, `MinOpacity=0.10`, `PathScale=16` and
+`ShoreColourAmount=0.42`. The wash mesh remains 27,444 vertices and
+53,364 triangles, lifted 1.5 cm.
+
+Check waterline travel matched the original lagoon: Flat 0.000 m,
+Lagoon 3.562 m, Reduced 1.349 m, Increased 4.744 m, Rotated 3.810 m,
+Fast 4.003 m.
+
+Hide stills of the original lagoon are in
+`Saved/WaterLab_v06ALine_review/hide/`. Wash stills are in
+`Saved/WaterLab_v06ALine_review/wash/`. CloseSouth t=0.50 to t=1.50
+shows the contact band moving seaward with the waterline. Across
+t=0.00 to t=1.50, wash-region mean abs RGB delta against hide had a
+median 0.80. Difference images showed a continuous shoreline band on
+the close cameras, not triangular mesh fragments. OverheadSouth still
+draws extra `DepthNow = 0` loops on the sand tongue; those loops are
+shader coverage of secondary water-terrain contours, not wash-mesh
+topology. A GPU seaward march punched holes on CloseSteepNorth and
+was removed. The saved film still reads greyer than the lagoon body
+and can look like a contact ribbon rather than a seamless continuation
+of the original water.
+
+Same-session Bench recorded `ConnectUpdateMs` 0.000. Warmed Play CSV,
+720 frames, skip first 60, interactive editor still open: wash Frame
+median / p95 5.466 / 7.129 ms, GameThread median / max 2.038 / 3.901 ms,
+GPU median / p95 5.027 / 5.731 ms; hide Frame 4.974 / 6.326 ms,
+GameThread 1.740 / 3.794 ms, GPU 4.792 / 5.174 ms. Warm GameThread
+stayed below 8 ms on both runs. No extra connectivity texture or CPU
+mask update ran. The plugin DLL was not relinked while the editor
+held it; `run_linewash.ps1` always passes `-WashRunDir`.
+
+The current water can support a visual shoreline treatment around
+this cove. It is not terrain-aware water. An archipelago with coves,
+rocks and narrow passages would still clip a propagating Gerstner
+patch unless later work adds actual land response. Stop for visual
+review. Do not promote this prototype into v0.6A or overwrite the
+protected maps.
+
+### Terrain-aware contact prototype (UE 5.9.0, 2026-12-25)
+
+The original lagoon still does not recognise land. `ALagoonSurface`
+and `M_Water` evaluate the four Gerstner waves from rest-space grid
+XY and displace the 100 m water mesh. Terrain height, slope, rocks,
+the inlet and the lake never enter that solve. The water mesh is
+drawn across the whole patch, including under land. Opaque terrain
+then clips fragments whose displaced water Z sits below the land.
+That clip is occlusion. Single Layer Water colours the remaining
+optical path; it does not change wave height, heading or speed.
+
+Contact can still be detected without changing the waves. At a
+terrain or rock pixel the material inverse-maps the published
+Gerstner field, matching `SampleWaterSurface`, and computes
+`DepthNow = WaterZ - TerrainZ`. Terrain height is the mesh Z.
+Slope comes from the vertex normal. `SampleWaterSurface` still
+rejects only points outside the patch, not land. Rest-space height
+at world XY is not the rendered surface.
+
+This isolated prototype keeps the original lagoon as the authority.
+`terrain_lab.py` builds a readable test bed: a gentle southern
+beach of slope about 0.09, a northern cliff face of slope about
+4.6, a narrow inlet, an enclosed lake joined by that inlet, and
+separate rock meshes. `M_ContactSand` classifies gentle versus
+steep from slope. Gentle contact draws a wet wash that follows
+`DepthNow`. Steep contact draws a narrower impact band gated by
+rising water and a coarse toward-face term. `M_ContactRock` draws
+obstacle wetting and foam. `ALivingShore` copies the published
+lagoon state onto those materials. No connectivity mask, second
+wave clock, tide or spatial amplitude field is used.
+
+What is genuinely terrain-aware here is contact detection and
+classification: location, depth, slope, vertical water speed and a
+coarse toward-terrain term. What remains visual is the wash, wet
+sand, impact foam and rock foam. The rendered Gerstner surface is
+unchanged. Wave attenuation, refraction, obstacle deflection,
+inlet constriction and lake shelter are not implemented. Spatial
+amplitude would need matching CPU/GPU derivatives, inversion and
+boat queries, so the original waves were retained.
+
+Hide stills of the original lagoon on this map are in
+`Saved/WaterLab_v07Terrain_hide/`. Contact stills are in
+`Saved/WaterLab_v07Terrain_review/`. BeachClose t=0.50 versus hide
+shows a wet wash on the sand that is absent when `ContactAmount=0`.
+BeachClose t=2.00 shows that band farther up the beach with the
+water. Difference images follow the shoreline rather than a
+detached sheet. SteepClose scene captures leave the cliff water
+almost black, and hide/contact deltas there stayed near 0.15, so
+the steep impact response is not yet readable. Inlet and lake
+stills show the same Gerstner water continuing through the passage
+and basin. Commandlet scene captures were used because the
+interactive editor held the plugin DLL; `TerrainRun` is in source
+but was not linked.
+
+Protected hashes stayed v0.5 `M_Shore`
+`DC2328CC481F173E10EF60658061B8D00A8BC760ED7C010288D4DD3C4DA4165F`,
+`L_WaterLab_v05`
+`D84D0AA934C71B47F807B3C4E7DA1A340CC901FB40B933E379D412BA483D2559`,
+v0.6A map
+`C690DF4B1EEDD0718E2273D05C14FAB36CB4B9FD788C6E6F623195E5347B014B`,
+`M_Wash`
+`9AC622A25B72D04D53777270EF57C31C9757F4522376537B76E5622FCC0CBE57`,
+`front_v4` `M_FrontWash`
+`4CAAAA3B5EE60DD3E5532BD1FF1661CFAF27B3EE68932A997F13CD15248FA531`,
+`MI_FrontWash`
+`4603F97781E7E1B5D775D455DCDF592F9404A946CD734AB822428E73983C050C`,
+`L_WaterLab_v06AFront`
+`9C1239DA748FC413FE1355100DE3A449C48D7B3A54A9C49DC862B26C1FC23F19`,
+v5 `M_FrontWash`
+`2BFBF55D3B8C76135DA44AE861D7539B5FB6A5DFAFD0C81B8C959F481DC18C7D`,
+`MI_FrontWash`
+`011D94535E702F89A6A09E4FCD44F13430335FBD37C633402EA18FCC65DCF038`,
+`L_WaterLab_v06AFrontV5`
+`83E057B60CCA9C1A3BC382EA58A16088922FB9560D2607C7D296994B37AB2C17`,
+Shore `M_ShoreWash`
+`497CC5B115BAEA7527FDEDF4F4C0B0AE7E711BF0689414BA175887E2078D3A30`,
+`MI_ShoreWash`
+`7BD0514DFFB3572D01177EF5056A4B8158EADDB50F880CE59269D15FC70EA2CD`,
+`L_WaterLab_v06AShore`
+`6BF392799BFCF0EA511351646BA2B4B578F614AEC6B6E499D3A8C14F83CE611F`,
+Line `M_LineWash`
+`9B3EAEE330E0469C369C69C0D9C2883659C7421AB2E568BC34CDE66B47DD4385`,
+`MI_LineWash`
+`F13F1E27AA12990901088C18C2239B589D5469B39813E483F67EC0548BCD0DF3`
+and `L_WaterLab_v06ALine`
+`9A6C20B17CC02EDD8774613B529F4D354A490379C56F8ED098CD71DD4B9EA498`.
+
+Defaults: `ContactAmount=1`, `WashReachCm=28`, `Irregularity=0.46`,
+`GentleSlope=0.22`, `SteepSlope=0.70`. `ObstacleMode` is 0 on sand
+and 1 on rocks.
+
+Warmed Play CSV, 1920×1080, 720 frames, skip first 60, interactive
+editor still open: contact Frame median / p95 4.975 / 6.138 ms,
+GameThread median / max 1.574 / 3.429 ms, GPU median / p95 4.569 /
+5.436 ms; hide Frame 4.874 / 5.711 ms, GameThread 1.535 / 3.207 ms,
+GPU 4.486 / 4.868 ms. Warm GameThread stayed below 8 ms on both
+runs. Synchronous `-game -Benchmark` CSV, 300 frames, skip first 60:
+contact Frame median / p95 4.938 / 5.867 ms, GameThread 1.614 /
+2.026 ms, GPU 4.554 / 4.974 ms; hide Frame 4.904 / 6.151 ms,
+GameThread 1.595 / 2.367 ms, GPU 4.511 / 4.905 ms. These Bench
+numbers are not Play pacing. No connectivity texture or CPU mask
+update ran. Contact detection is GPU material work on the existing
+LivingShore publication.
+
+The next useful step is a readable steep-impact and rock-foam pass
+on this same map, still without changing Gerstner propagation.
+Spatial wave modification remains a later, separate experiment.
+Stop for visual review. Do not promote this prototype or start the
+archipelago.
