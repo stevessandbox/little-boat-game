@@ -31,17 +31,26 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Wash")
     TObjectPtr<UMaterialInterface> WashMaterial;
 
+    /** Full-shore connectivity mask. v0.6A keeps this on. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Wash")
+    bool bEnableConnect = true;
+
     UPROPERTY(VisibleInstanceOnly, Transient, Category="Wash")
     int32 BoundMeshes = 0;
+
+    UPROPERTY(VisibleInstanceOnly, Transient, Category="Wash")
+    float ConnectUpdateMs = 0.f;
 
 private:
     friend struct FWashRun;
     void BindMaterial();
     void Publish();
     void EnableOccluders();
+    bool ConnectEnabled() const;
 
     UPROPERTY(Transient, DuplicateTransient)
     TObjectPtr<UMaterialInstanceDynamic> WashMID;
 
+    TSharedPtr<struct FWashConnect> Connect;
     TSharedPtr<struct FWashRun> Run;
 };

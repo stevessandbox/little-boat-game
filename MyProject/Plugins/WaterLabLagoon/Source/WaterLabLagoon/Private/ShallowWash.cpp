@@ -8,6 +8,8 @@
 #include "HAL/IConsoleManager.h"
 #include "LagoonSurface.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/Parse.h"
+#include "WashConnect.h"
 #include "WashRun.h"
 
 AShallowWash::AShallowWash()
@@ -60,6 +62,21 @@ void AShallowWash::BeginPlay()
 #endif
 }
 
+bool AShallowWash::ConnectEnabled() const
+{
+    if (!bEnableConnect)
+    {
+        return false;
+    }
+#if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(), TEXT("WashUnconnected")))
+    {
+        return false;
+    }
+#endif
+    return true;
+}
+
 void AShallowWash::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -88,6 +105,20 @@ void AShallowWash::BindMaterial()
     if (WashMID)
     {
         BoundMeshes = 1;
+        if (ConnectEnabled())
+        {
+            if (!Connect)
+            {
+                Connect = MakeShared<FWashConnect>();
+            }
+            Connect->EnsureResources();
+            Connect->Bind(*WashMID, true);
+        }
+        else
+        {
+            WashMID->SetScalarParameterValue(TEXT("ConnectAmount"), 0.f);
+            ConnectUpdateMs = 0.f;
+        }
     }
 }
 
@@ -173,5 +204,19 @@ void AShallowWash::Publish()
     if (WashMID)
     {
         Water->ApplyPublishedParameters(*WashMID);
+        if (ConnectEnabled())
+        {
+            if (!Connect)
+            {
+                Connect = MakeShared<FWashConnect>();
+            }
+            Connect->Update(*Water, *WashMID, GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.016f, true);
+            ConnectUpdateMs = Connect->LastUpdateMs;
+        }
+        else
+        {
+            WashMID->SetScalarParameterValue(TEXT("ConnectAmount"), 0.f);
+            ConnectUpdateMs = 0.f;
+        }
     }
 }

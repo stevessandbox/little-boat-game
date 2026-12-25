@@ -75,6 +75,10 @@ public:
     /** Copy the packed GPU wave state. Shore materials must use this, not a second clock. */
     void ApplyPublishedParameters(class UMaterialInstanceDynamic& Dest) const;
 
+    /** Read-only copy of the published Gerstner state. Does not change water or boat queries. */
+    void CopyPublishedWaves(FLinearColor OutPacked[4], float OutOmega[4], float& OutHarmonic,
+                            float& OutRatio, FVector& OutOrigin, float& OutYaw) const;
+
 private:
     friend struct FLagoonRun;
     void Publish();

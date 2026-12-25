@@ -97,6 +97,12 @@ WASH = SOLVE + """
 // occluders: the wash sits on the beach, and those tests discarded the join.
 float LinearPixelDepth = ConvertFromDeviceZ(ConvertToDeviceZ(PixelDepth));
 float Occluded = (CustomDepth > 1.0 && LinearPixelDepth > CustomDepth + DepthBiasCm) ? 1.0 : 0.0;
+if (DebugForce > 1.5)
+{
+    float2 DebugUV = (World.xy - ConnectRect.xy) * ConnectRect.zw;
+    float DebugConnect = ConnectMask.SampleLevel(ConnectMaskSampler, DebugUV, 0).r;
+    return float4(DebugConnect, DepthNow, 0, 1);
+}
 if (DebugForce > 0.5)
 {
     return float4(1.0 - Occluded, 0, 1, 1);
@@ -147,7 +153,13 @@ float Level = DepthNow + ShoreFilmCm + Runup + EdgeNoiseCm * Noise;
 float Cover = smoothstep(-EdgeSoftCm, EdgeSoftCm, Level);
 // Keep the wash through the waterline, then hand the surface back to the
 // lagoon over a short overlap. The join uses the current published phase.
-float Body = smoothstep(JoinStartCm, JoinEndCm, DepthNow);
+// SeawardBlendCm delays the lagoon handoff so the wash meets the shallow
+// water instead of leaving a dry-looking sand seam. The fade window is
+// wider than JoinEnd-JoinStart so the seaward edge does not print a hard
+// contour. JoinStart/JoinEnd stay put.
+float BlendCm = max(SeawardBlendCm, 0.0);
+float BodySoftCm = max(JoinEndCm - JoinStartCm, 4.4) + 8.0;
+float Body = smoothstep(JoinStartCm + BlendCm, JoinStartCm + BlendCm + BodySoftCm, DepthNow);
 float Sheet = Cover * (1.0 - Body);
 float Inland = saturate((-DepthNow) / max(ShoreFilmCm + Runup + EdgeSoftCm, 0.5));
 // Separate inland-only feather. Cover still reaches zero at the same Level,
@@ -159,8 +171,36 @@ if (InlandFeatherCm > 0.01 && DepthNow < 0.0)
     float FeatherCm = min(InlandFeatherCm, max(ShoreFilmCm + Runup, 0.5));
     InlandFeather = smoothstep(InlandLimitCm, InlandLimitCm + max(FeatherCm, 0.5), DepthNow);
 }
+// Visible wash needs candidate coverage and a lagoon-connected path.
+float2 ConnectUV = (World.xy - ConnectRect.xy) * ConnectRect.zw;
+float Connect = 1.0;
+if (ConnectAmount > 0.001)
+{
+    float2 Texel = float2(ConnectRect.z, ConnectRect.w) * 10.0;
+    float C0 = ConnectMask.SampleLevel(ConnectMaskSampler, ConnectUV, 0).r;
+    float C1 = ConnectMask.SampleLevel(ConnectMaskSampler, ConnectUV + float2(Texel.x, 0), 0).r;
+    float C2 = ConnectMask.SampleLevel(ConnectMaskSampler, ConnectUV - float2(Texel.x, 0), 0).r;
+    float C3 = ConnectMask.SampleLevel(ConnectMaskSampler, ConnectUV + float2(0, Texel.y), 0).r;
+    float C4 = ConnectMask.SampleLevel(ConnectMaskSampler, ConnectUV - float2(0, Texel.y), 0).r;
+    Connect = 0.36 * C0 + 0.16 * (C1 + C2 + C3 + C4);
+    // Keep a drained hole dry even when neighbouring taps are still wet.
+    Connect = (C0 < 0.12) ? 0.0 : smoothstep(0.04, 0.70, Connect);
+}
 // Stay opaque enough at the join to continue the lagoon, then thin inland.
 float Opacity = Sheet * lerp(MaxOpacity, MinOpacity, Inland * Inland) * OcclusionKeep * InlandFeather;
+// Keep a thin film on sandy shallows so the wash meets the lagoon, then
+// fade where the scene already reads as water. SeawardBlendCm is the
+// depth window for that handoff. Delay the fade until the shallows are
+// wet enough that a dry-sand seam would otherwise open.
+float3 BehindJoin = max(SceneColour.rgb, 0);
+float SandRB = BehindJoin.r - BehindJoin.b;
+float SceneKeep = smoothstep(0.020, 0.062, SandRB);
+if (DepthNow > 4.0)
+{
+    float JoinT = saturate((DepthNow - 4.0) / max(BlendCm, 0.5));
+    Opacity *= lerp(1.0, 0.48, JoinT) * lerp(0.0, 1.0, SceneKeep);
+}
+Opacity *= lerp(1.0, Connect, saturate(ConnectAmount));
 return float4(saturate(Opacity), DepthNow, Cover, InlandFeather);
 """
 
@@ -176,20 +216,37 @@ float3 Behind = max(SceneColour.rgb, 0);
 float ReachCm = ShoreFilmCm + RunupCm;
 float Film = saturate((DepthNow + ReachCm) / max(ReachCm, 0.5));
 // Film is 1 at and seaward of the waterline, so FilmPower only changes the
-// inland optical path. Dry sand stays at Film 0.
-float PathCm = pow(Film, max(FilmPower, 0.2)) * ShoreFilmCm * PathScale * saturate(InlandFeather);
+// inland optical path. Dry sand stays at Film 0. A covered pocket with
+// lower Film keeps a little extra path so a wrap does not collapse into
+// a turquoise outline around pale sand.
+float PocketFill = saturate(Cover) * saturate(1.0 - Film);
+// Covered interiors keep enough optical path that a wrap reads as shallow
+// water instead of a turquoise outline around pale sand. Dry Cover stays 0.
+float ColourFilm = saturate(Film + 0.52 * PocketFill);
+float PathCm = pow(ColourFilm, max(FilmPower, 0.2)) * ShoreFilmCm * PathScale * saturate(InlandFeather);
 // Near-waterline colour only. Coverage, opacity and the join fade stay put.
-// ShoreColourAmount=0 restores the previous path. The boost peaks at the
-// waterline, thins with Film inland, and falls through the existing join
-// so the lagoon handoff does not pick up a second stripe.
-float ShoreWeight = pow(saturate(Film), max(ShoreColourPower, 0.2));
+// ShoreColourAmount=0 restores the previous path. The boost follows the
+// filled optical film so a covered pocket does not keep a darker rim.
+float ShoreWeight = pow(saturate(ColourFilm), max(ShoreColourPower, 0.2));
 if (DepthNow > 0.0)
 {
     ShoreWeight *= 1.0 - saturate(DepthNow / max(JoinEndCm, 0.5));
 }
 PathCm *= 1.0 + max(ShoreColourAmount, 0.0) * ShoreWeight * saturate(InlandFeather);
+// Independent colour lift. PathScale and ShoreColour stay at their baseline
+// values. WashLighten/WashSat soften the wash sheet, including the
+// waterline rim, so interiors and rims lighten together.
+float SheetBand = saturate(Cover);
+float SeawardT = saturate(max(DepthNow, 0.0) / max(SeawardBlendCm, 0.5));
+PathCm *= lerp(1.0, 0.70, saturate(WashLighten) * SheetBand * (1.0 - 0.35 * SeawardT));
 float3 T = exp(-WaterExtinction.rgb * PathCm);
 float3 Watery = Behind * T + BaseWaterColour.rgb * (1.0 - T);
+float Luma = dot(Watery, float3(0.30, 0.59, 0.11));
+Watery = lerp(Watery, float3(Luma, Luma, Luma), saturate(WashSat) * 0.40 * SheetBand);
+Watery = lerp(Watery, Behind, saturate(WashLighten) * 0.16 * SheetBand);
+// Mild seaward blend toward the scene so the join meets the lagoon without
+// thinning the optical path into a hard high-film oval.
+Watery = lerp(Watery, Behind, SeawardT * 0.28);
 float Deep = saturate(max(DepthNow, 0.0) / 6.0);
 float3 Multiply = lerp(WashMultiply.rgb, DeepMultiply.rgb, Deep);
 return Watery * Multiply;
@@ -244,6 +301,10 @@ def wave_inputs(mat):
         "EdgeNoiseCm": scalar(mat, "EdgeNoiseCm", 1.6, -2500, 1120),
         "JoinStartCm": scalar(mat, "JoinStartCm", 0.0, -2500, 1240),
         "JoinEndCm": scalar(mat, "JoinEndCm", 4.4, -2500, 1360),
+        "SeawardBlendCm": scalar(mat, "SeawardBlendCm", 36.0, -2500, 1420),
+        "ConnectAmount": scalar(mat, "ConnectAmount", 1.0, -2500, 1540),
+        "WashLighten": scalar(mat, "WashLighten", 0.42, -2500, 2320),
+        "WashSat": scalar(mat, "WashSat", 0.55, -2500, 2380),
         "MinOpacity": scalar(mat, "MinOpacity", 0.08, -2500, 1480),
         "MaxOpacity": scalar(mat, "MaxOpacity", 0.90, -2500, 1600),
         "ShoreBandCm": scalar(mat, "ShoreBandCm", 100.0, -2500, 1840),
@@ -252,20 +313,35 @@ def wave_inputs(mat):
         "FilmPower": scalar(mat, "FilmPower", 0.75, -2500, 2140),
         "ShoreColourAmount": scalar(mat, "ShoreColourAmount", 0.90, -2500, 2200),
         "ShoreColourPower": scalar(mat, "ShoreColourPower", 1.35, -2500, 2260),
+        "ConnectRect": rgba_param(mat, "ConnectRect", -2900, 400),
     }
+    connect_tex = node(mat, ue.MaterialExpressionTextureObjectParameter, -2500, 1660,
+                       parameter_name="ConnectMask")
+    white = ue.EditorAssetLibrary.load_asset("/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture")
+    if white:
+        connect_tex.set_editor_property("texture", white)
+    try:
+        connect_tex.set_editor_property("sampler_type", ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    except Exception:
+        pass
+    inputs["ConnectMask"] = connect_tex
     for i, name in enumerate(("Swell", "Secondary", "CrossWave", "Chop")):
         inputs[f"W{i}"] = rgba_param(mat, name, -3300, -80 + i * 160)
     return inputs
 
 
-def wash_material():
+def wash_material(existing=None):
     # Single Layer Water replaces scene depth, then translucency tests against
     # that water depth. The wash sits on the sand, so a normal translucent
     # sheet is discarded under the lagoon. Disable the hardware depth test and
     # hide the wash where CustomDepth from rocks, grass, pines, the pier or
     # the boat is closer than the sheet. Sand and the lagoon are not occluders.
     # A short CustomDepth neighbourhood fade softens that contact.
-    mat = lab.new_asset("M_Wash", ue.Material, ue.MaterialFactoryNew())
+    if existing is None:
+        mat = lab.new_asset("M_Wash", ue.Material, ue.MaterialFactoryNew())
+    else:
+        mat = existing
+        materials.delete_all_material_expressions(mat)
     mat.set_editor_property("blend_mode", ue.BlendMode.BLEND_TRANSLUCENT)
     mat.set_editor_property("two_sided", True)
     mat.set_editor_property("disable_depth_test", True)
@@ -291,7 +367,9 @@ def wash_material():
                   "JoinStartCm", "JoinEndCm", "MinOpacity",
                   "MaxOpacity", "ShoreBandCm", "DebugForce",
                   "RunupCm", "PathScale", "FilmPower",
-                  "ShoreColourAmount", "ShoreColourPower")
+                  "ShoreColourAmount", "ShoreColourPower",
+                  "SeawardBlendCm", "ConnectAmount", "WashLighten", "WashSat",
+                  "ConnectMask", "ConnectRect")
     vertex_inputs = {key: inputs[key] for key in inputs if key not in pixel_only}
     vertex_inputs["WorldPos"] = rest
     wpo = custom(mat, "Wash lagoon-to-beach drape", WPO, 3, -1500, -220, **vertex_inputs)
@@ -303,13 +381,15 @@ def wash_material():
                    "EdgeSoftCm", "InlandFeatherCm", "EdgeNoiseCm",
                    "JoinStartCm", "JoinEndCm", "MinOpacity", "MaxOpacity", "ShoreBandCm",
                    "DebugForce", "RunupCm", "PathScale", "FilmPower",
-                   "ShoreColourAmount", "ShoreColourPower")
+                   "ShoreColourAmount", "ShoreColourPower",
+                   "SeawardBlendCm", "ConnectAmount", "WashLighten", "WashSat",
+                   "ConnectMask", "ConnectRect")
     normal = custom(mat, "Wash join normal", NORMAL, 3, -1500, -400,
                     VertexNormal=node(mat, ue.MaterialExpressionVertexNormalWS, -2100, -200),
                     **{key: pixel_inputs[key] for key in pixel_inputs if key not in normal_skip})
     check(materials.connect_material_property(normal, "", ue.MaterialProperty.MP_NORMAL), "wash normal")
-    wash_skip = ("SceneColour", "PathScale", "FilmPower", "DrapeCm",
-                 "ShoreColourAmount", "ShoreColourPower")
+    wash_skip = ("PathScale", "FilmPower", "DrapeCm",
+                 "ShoreColourAmount", "ShoreColourPower", "WashLighten", "WashSat")
     state = custom(mat, "Shallow wash coverage", WASH, 4, -1500, 80,
                    **{key: pixel_inputs[key] for key in pixel_inputs if key not in wash_skip})
     opacity = node(mat, ue.MaterialExpressionComponentMask, -1100, 40, r=True, g=False, b=False, a=False)
@@ -322,6 +402,7 @@ def wash_material():
     connect(state, feather, "")
     colour = custom(mat, "Lagoon wash composite", COLOUR, 3, -700, -40,
                     DepthNow=depth,
+                    Cover=cover,
                     InlandFeather=feather,
                     SceneColour=scene_rgb,
                     ShoreFilmCm=inputs["ShoreFilmCm"],
@@ -330,7 +411,10 @@ def wash_material():
                     FilmPower=inputs["FilmPower"],
                     ShoreColourAmount=inputs["ShoreColourAmount"],
                     ShoreColourPower=inputs["ShoreColourPower"],
+                    WashLighten=inputs["WashLighten"],
+                    WashSat=inputs["WashSat"],
                     JoinEndCm=inputs["JoinEndCm"],
+                    SeawardBlendCm=inputs["SeawardBlendCm"],
                     WaterExtinction=vector(mat, "WaterExtinction", (0.006, 0.0026, 0.00175, 1), -1100, 360),
                     BaseWaterColour=vector(mat, "BaseWaterColour", (0.031, 0.30, 0.75, 1), -1100, 500),
                     WashMultiply=vector(mat, "WashMultiply", (1.0, 1.0, 1.0, 1), -1100, 640),
@@ -441,5 +525,22 @@ def build():
     ue.log(f"Shallow wash built: {LEVEL}")
 
 
+def rebuild_material():
+    """Replace M_Wash / MI_Wash in a populated official folder. Does not touch the map or v0.5."""
+    lab.ROOT = ROOT
+    mat = check(ue.EditorAssetLibrary.load_asset(ROOT + "/M_Wash"), "load M_Wash")
+    wash_material(mat)
+    check(ue.EditorAssetLibrary.save_asset(ROOT + "/M_Wash", False), "save M_Wash")
+    mi = check(ue.EditorAssetLibrary.load_asset(ROOT + "/MI_Wash"), "load MI_Wash")
+    materials.set_material_instance_parent(mi, mat)
+    materials.update_material_instance(mi)
+    ue.MaterialEditingLibrary.set_material_instance_scalar_parameter_value(mi, "SeawardBlendCm", 36.0)
+    check(ue.EditorAssetLibrary.save_asset(ROOT + "/MI_Wash", False), "save MI_Wash")
+    ue.log("Wash material rebuilt in place: /Game/WaterLab_v06A/M_Wash")
+
+
 if __name__ == "__main__":
-    build()
+    if "-WashRebuildMaterial" in sys.argv or ue.SystemLibrary.get_command_line().find("WashRebuildMaterial") >= 0:
+        rebuild_material()
+    else:
+        build()

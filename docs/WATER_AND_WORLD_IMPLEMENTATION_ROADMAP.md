@@ -1,24 +1,26 @@
 # Little Boat Game — water and world implementation roadmap
 
-**Handover: WaterLab v0.6A inverse-solve keep-last, 2026-12-24.**
+**Handover: WaterLab v0.6A connected wash, 2026-12-24.**
 Review the shallow wash on `/Game/WaterLab_v06A/L_WaterLab_v06A`. The
 wash is the lagoon's shallow film over the beach, using the current
-published Gerstner phase. The extracted mesh follows the exposed
-beach from the south shelf edge to the north shelf edge. A residual
-miss in the wash inverse solve now keeps the last Height, Speed and
-Grad instead of writing zero. The residual tolerance stays `1e-8`.
-CustomDepth still hides the wash under the pier, rocks and boat;
-`OcclusionFadeCm=14` softens that contact. Appearance scalars are
-unchanged: `InlandFeatherCm=16`, `FilmPower=0.75`,
-`ShoreColourAmount=0.90`, `ShoreFilmCm=16`, `PathScale=13.5` and
-`RunupCm=4`. The wash still reads as a thin turquoise film. Temporary
+published Gerstner phase. Visible wash now needs both candidate
+coverage and a lagoon-connected path on the 10 cm CPU mask.
+A separate wave-front wash experiment lives on
+`/Game/WaterLab_v06AFront/L_WaterLab_v06AFront`. It is under review
+and is not promoted. Keep v0.6A as the connected-wash reference.
+A residual miss in the wash inverse solve still keeps the last Height, Speed and
+Grad. The residual tolerance stays `1e-8`. CustomDepth still hides
+the wash under the pier, rocks and boat; `OcclusionFadeCm=14` softens
+that contact. Appearance scalars stay `InlandFeatherCm=16`,
+`FilmPower=0.75`, `ShoreColourAmount=0.90`, `ShoreFilmCm=16`,
+`PathScale=13.5` and `RunupCm=4`. Join and colour controls are
+`SeawardBlendCm=36`, `WashLighten=0.42` and `WashSat=0.55`. Temporary
 `WaterLab_v06ADbg` still holds the first prototype material and is not
 a baseline. Keep v0.5 as the living-shore control. Build the UE 5.9
 Editor target, open the map explicitly and press **Play** or
 **Simulate**. Automated captures use `-game`. The startup map remains
-`/Engine/Maps/Templates/OpenWorld`. Stop for review before obstacle
-continuity, wider shallow-water appearance or v0.6B. Do not start
-persistent wetness yet.
+`/Engine/Maps/Templates/OpenWorld`. Stop for visual review of the
+connected wash. Do not start persistent wetness yet.
 
 - [Operational README](../MyProject/Tools/WaterLab/README.md): prerequisites, commands, captures and recovery.
 - [Engineering notes](ENGINEERING_NOTES.md): current defaults, derivations, measured results and historical decisions.
@@ -131,24 +133,26 @@ still passed on the shared module.
 
 **v0.6A experimental, join correction, occlusion fade, inland
 feather, open-sand readability, near-waterline colour, full
-shoreline coverage and inverse-solve keep-last:** reviewed on
-`/Game/WaterLab_v06A/L_WaterLab_v06A`. Mesh identity and Check passed
-after the coverage rebuild. Default-lagoon waterline travel again
-measured 3.562 m over Check. The wash mesh follows the exposed beach
-from Y = −50 m to Y = +50 m. After coverage, outer beaches speckled
-because a residual miss wrote Height, Speed and Grad to zero. The
-wash shader now keeps the last Newton iterate on that miss. Residual
-tolerance remains `1e-8`. Matching central, south and north overhead
-and close-up stills at t=0, 1.5 and 3.0 show the speckled pixels gone
-and the film continuous. Appearance scalars stayed put, so the wash
-still reads as a thin turquoise film. CustomDepth still hides the
-wash under occluders; `OcclusionFadeCm=14` softens that contact
-without changing film width, join or run-up. Same-session 1080p GPU
-median after the keep-last rebuild was 4.861 ms with the wash visible
-and 4.711 ms with it hidden, editor closed. Whole-scene time is not
-isolated wash cost. Persistent wetness and final foam are still
-unimplemented. Obstacle continuity and wider shallow-water appearance
-remain later work.
+shoreline coverage, inverse-solve keep-last and connected wash:**
+implemented on `/Game/WaterLab_v06A/L_WaterLab_v06A` and waiting for
+visual review. Mesh identity and Check passed after the coverage
+rebuild. Default-lagoon waterline travel again measured 3.562 m over
+Check. The wash mesh follows the exposed beach from Y = −50 m to
+Y = +50 m. After coverage, outer beaches speckled because a residual
+miss wrote Height, Speed and Grad to zero. The wash shader now keeps
+the last Newton iterate on that miss. Residual tolerance remains
+`1e-8`. Visible wash now requires candidate coverage and lagoon
+connectivity. Retreat stills from t=0.00 to t=5.50 are in
+`Saved/WaterLab_v06A_connect/`. Close shoreline ribbons stay
+continuous at the reviewed phases; overhead stills still show
+C-hooks and gaps at some retreat times. CustomDepth still hides the
+wash under occluders; `OcclusionFadeCm=14` softens that contact.
+Same-session 1080p GPU median after the connectivity rebuild was
+29.167 ms with the wash visible and 28.242 ms with it hidden, editor
+closed. Connect drain on the synchronous Bench path was about
+151 ms. Whole-scene time is not isolated wash cost. Persistent
+wetness and final foam are still unimplemented. Obstacle continuity
+and wider shallow-water appearance remain later work.
 
 **v0.4 control, preserved:** `run_float.ps1` passed Depth, Check, Live
 and Film on the baked-shore map. Live Z ranged from −27.56 to +22.98 cm.
@@ -261,10 +265,12 @@ v0.5 implemented a first living shoreline: shared-wave intersection,
 history-sampled wetness, restrained foam and rock wetting. v0.6A adds
 the missing shallow-water representation: a beach band that drapes onto
 the lagoon at the waterline and continues as a thin film over the sand.
-Remaining stage-4 work below is still proposed: terrain-height atlases,
-obstacle distance, render-target history if longer drying is required,
-connected inland rejection, and a later foam/wetness pass after the
-wash is accepted.
+Connected inland rejection is implemented on the v0.6A 10 cm CPU mask.
+A separate wave-front wash experiment tests localised fronts without
+that mask and is waiting for review. Remaining stage-4 work below is
+still proposed: terrain-height atlases, obstacle distance,
+render-target history if longer drying is required, and a later
+foam/wetness pass after the wash is accepted.
 
 ### 1. Generalize hull support and establish safe water
 
@@ -287,7 +293,7 @@ wash is accepted.
 ### 4. Local water interaction
 
 - **Depends on:** stages 2–3. v0.5 already ships a cove-scale intersection, history wetness and restrained edge. v0.6A adds an experimental shallow wash on a new map. Further work should extend a new derivative, not overwrite `WaterLab_v05` or `WaterLab_v06A`.
-- **Steps:** review the wash sheet first. If review asks for longer drying, measure the 3 s history limit first, then consider a bounded history owner. Add obstacle distance and connected-swash rejection before compositing crest aeration. Risk: persistent trails, inland flooding and foam replacing reflections.
+- **Steps:** review the wash sheet first, including the isolated wave-front experiment against the v0.6A connected wash. If review asks for longer drying, measure the 3 s history limit first, then consider a bounded history owner. Add obstacle distance before compositing crest aeration. Risk: persistent trails, inland flooding and foam replacing reflections.
 - **Accept:** moving front follows measured wave crossings, the wash remains a clear sheet over sand, retreat leaves fading wetness only after that later stage, dry barriers stay dry, flat water produces no crest foam, histories pause cleanly. Document transforms, thresholds, decay, texture memory and GPU cost. Overturning breakers remain deferred.
 
 ### 5. Sailing, then wakes

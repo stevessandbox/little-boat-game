@@ -16,6 +16,7 @@ private:
     void Record(AShallowWash& Wash, const TCHAR* Case);
     void Film(AShallowWash& Wash);
     void CaptureCases(AShallowWash& Wash);
+    void CaptureRetreat(AShallowWash& Wash);
     void Finish(bool bSuccess);
 
     FString Mode, Folder, Csv;

@@ -35,6 +35,10 @@ for proposed work and acceptance criteria.
   join correction lives on that official folder. Temporary
   `WaterLab_v06ADbg` still holds the first prototype material (`LagAge`,
   painted `WashColour`) and is not a baseline.
+- **Experimental wave-front wash:** `MyProject/Content/WaterLab_v06AFront/L_WaterLab_v06AFront.umap`,
+  with its own `M_FrontWash`, `MI_FrontWash` and `SM_Wash`. This isolated
+  map keeps the v0.6A lagoon, shelf and wash mesh, turns the connectivity
+  mask off, and is not a replacement for v0.6A.
 - **Source of truth:** [coast.py](../MyProject/Tools/WaterLab/coast.py) for
   geometry and placement, [build_lab.py](../MyProject/Tools/WaterLab/build_lab.py)
   for v0.3, shared factories and lighting, and
@@ -48,6 +52,8 @@ for proposed work and acceptance criteria.
   shoreline materials, living shelf, `ALivingShore` actor and Shore camera.
   [build_wash.py](../MyProject/Tools/WaterLab/build_wash.py) owns the v0.6A
   wash material, shoreline band and `AShallowWash` actor.
+  [build_frontwash.py](../MyProject/Tools/WaterLab/build_frontwash.py) owns
+  the isolated wave-front wash experiment.
   These generators live under
   `MyProject/Tools/WaterLab/`. The saved packages are generated deliverables;
   in-editor edits do not flow back to Python. Prototype overrides on the
@@ -1225,3 +1231,152 @@ breaks the visible film at obstacles. 1 m X samples remain outside
 X = −8…18. Stop for review before obstacle continuity or wider
 shallow-water appearance. Do not add persistent wetness in this
 stage.
+
+### v0.6A connected wash and directional drain-back (UE 5.9.0, 2026-12-24)
+
+Candidate wash coverage is still the instantaneous film test on the
+published Gerstner surface. Visible wash now also needs a world-space
+path back to the lagoon. `FWashConnect` solves a 10 cm CPU grid from
+X = 0…2200 cm and Y = −5200…5200 cm, flood-fills lagoon cells from the
+seaward edge, then keeps candidate-wet cells that remain 8-connected
+to that lagoon. Detached loops and isolated patches are dropped. The
+shader samples that mask, so inland film stays only while a connected
+path exists. Seaward is the local lagoon side of each shore cell, not
+a fixed −X axis.
+
+The drain is a practical mask approximation, not a fluid solver. After
+the candidate flood it peels pale and sided pockets, hides lagoon
+hooks beside hidden water, shortens wash runs longer than 16 cells
+back to 10 cells, then reconstructs shoreline candidate cells that
+remain reachable from the surviving wash within eight geodesic cells
+of the lagoon. Sand behind the retreating sheet stays dry. Baseline
+`ShoreFilmCm`, `FilmPower`, `ShoreColourAmount`, `ShoreColourPower`,
+`PathScale`, `RunupCm`, inland feather, lagoon join and CustomDepth
+occlusion are unchanged. `SeawardBlendCm=36`, `WashLighten=0.42` and
+`WashSat=0.55` keep the join closed and the sheet lighter than the
+earlier painted outline.
+
+The mask updates at 30 Hz, with a separable blur of radius 2 and
+temporal blend `τ=0.12 s`. Editor Play and Simulate run the drain on
+the thread pool so a slow update does not stall the game thread.
+`-WashRun` modes stay synchronous so Check, Bench and Retreat stills
+see the mask for that frame. Retreat dump timings after the drain
+speed-up were solve 2.9–3.4 ms, flood 6–74 ms and drain 115–121 ms.
+Connect update cost was 127–201 ms. That is still above a 30 Hz
+budget, so Play updates the mask as fast as the worker finishes.
+
+Retreat stills for CloseSouth, OverheadSouth, CloseSteepNorth and
+CloseNorth from t=0.00 to t=5.50 are in
+`Saved/WaterLab_v06A_connect/`. Close views at t=0.25, 0.50, 1.25,
+3.25, 3.50 and 5.50 keep a continuous shoreline ribbon. CloseNorth
+and CloseSteepNorth t=3.75 stay continuous. Overhead t=1.25 and
+t=4.00 follow the shore. Remaining review items: Overhead C-hooks
+and ribbon gaps at t=0.00, 0.75, 3.25, 3.50 and 3.75; CloseSouth
+t=0.00 fragmented C; CloseSouth t=3.75 gap around the sand tongue.
+t=0.50 and t=3.50 sand ovals are terrain. Check waterline travel
+matched the keep-last control: Flat 0.000 m, Lagoon 3.562 m,
+Reduced 1.349 m, Increased 4.744 m, Rotated 3.810 m, Fast 4.003 m.
+Boat Check passed. Default 60 Hz Z spanned −27.529…22.944 cm.
+Same-session 1920×1080 Gameplay benches, 300 warmup + 900 measured
+frames, editor closed. GPU mean / median / p95 ms: visible wash
+30.599/29.167/76.330; hidden wash 29.115/28.242/76.017. Hide/show
+GPU median difference was 0.925 ms. Wall median was 142 ms because
+Bench keeps the drain on the game thread. These GPU times are
+scene times from this session, not the earlier 4.861 ms keep-last
+sample. v0.5 `M_Shore` hash stayed
+`DC2328CC481F173E10EF60658061B8D00A8BC760ED7C010288D4DD3C4DA4165F`.
+The v0.6A map hash stayed
+`C690DF4B1EEDD0718E2273D05C14FAB36CB4B9FD788C6E6F623195E5347B014B`.
+
+Diagnostic Python that still uses harmonic 0.18 does not match the
+v0.6A Gerstner lagoon, whose published harmonic is 0. Stop for
+visual review. Do not add persistent wetness in this stage.
+
+### Wave-front wash experiment (UE 5.9.0, 2026-12-25)
+
+This isolated prototype tests localised wash around advancing and
+retreating Gerstner fronts. It does not replace v0.6A connected wash.
+`/Game/WaterLab_v06A/L_WaterLab_v06A`, `M_Wash` and the connectivity
+algorithm are unchanged. v0.5 is unchanged. Persistent wetness, foam
+and a fluid solver are out of scope.
+
+`AShallowWash` keeps `bEnableConnect=true` by default, so the official
+v0.6A actor still builds and updates `FWashConnect`. The experiment
+actor `Wash | Wave-front shoreline` sets `enable_connect=False`. That
+path skips mask allocation and texture upload, forces `ConnectAmount=0`
+and leaves `ConnectUpdateMs=0`. `M_FrontWash` does not sample
+`ConnectMask`.
+
+Coverage still uses the inverse Gerstner solve and the current
+waterline film. Visible wash is then multiplied by a rest-space front
+envelope. Each published wave contributes `U.x*Kx + U.y*Ky + PhaseNow`.
+`FrontVariation` warps that phase. Swell and secondary lobes set the
+travelling front; cross-wave, chop and noise break a shore-parallel
+ribbon into local patches. `FrontWidth` and `FrontFalloff` control
+lobe sharpness and the opacity ramp. `FrontOpacity` and `FrontColour`
+scale the sheet. An analytic shore corridor
+`100*(11+2.6*sin(0.0029 y)+1.2*sin(0.0062 y))` fades wash more than
+`InlandAllowCm=110` inland of that curve, because `DepthNow` alone
+still lights shallow inland pockets on this winding shelf. Retreat
+keeps the lobe on the receding phase. Colour reuses the lagoon
+composite, with lower `WashLighten=0.10` and `WashSat=0.22` so the
+join stays close to the existing water.
+
+Defaults on `MI_FrontWash`: `FrontWidth=0.90`, `FrontFalloff=0.82`,
+`FrontOpacity=1.0`, `FrontVariation=0.42`, `FrontColour` white,
+`InlandAllowCm=110`, `ShoreFilmCm=14`, `PathScale=20`,
+`MaxOpacity=1.0`. The wash mesh remains 27,444 vertices and 53,364
+triangles, lifted 1.5 cm.
+
+Check waterline travel on the experiment map matched the v0.6A
+control: Flat 0.000 m, Lagoon 3.562 m, Reduced 1.349 m, Increased
+4.744 m, Rotated 3.810 m, Fast 4.003 m.
+
+Retreat stills for CloseSouth, OverheadSouth, CloseSteepNorth and
+CloseNorth from t=0.00 to t=5.50 are in
+`Saved/WaterLab_v06AFront_review/front_v4/`. Matching connected-wash
+stills from the same cameras are in
+`Saved/WaterLab_v06AFront_review/connected/`. Close and overhead
+views show localised, lagoon-coloured fronts rather than a continuous
+cyan shoreline ribbon. The sheet stays near the waterline. Remaining
+visual limits: close cameras often read the wash as faint; some
+phases leave a close view almost dry; OverheadSouth t=0.50 still
+wraps a sand tongue; the analytic corridor is specific to this coast.
+
+Same-session 1920×1080 Gameplay benches, 300 warmup + 900 measured
+frames, editor closed. Connected wash, with `-WashRun` keeping the
+drain synchronous: wall mean / median / p95 180.296 / 161.787 /
+263.202 ms; GPU 25.295 / 25.100 / 34.314 ms; `ConnectUpdateMs`
+253.248. Wave-front wash: wall 9.023 / 5.519 / 10.799 ms; GPU
+7.452 / 5.101 / 12.153 ms; `ConnectUpdateMs` 0. Retreat capture
+wall time from the first CloseSouth still to the last OverheadSouth
+still was 659 s connected and 38 s for the experiment.
+
+Warmed Play CSV, 1920×1080 Gameplay, 720 frames, skip first 60.
+Connected wash Frame median / p95 6.278 / 96.307 ms, then a repeat
+6.288 / 53.532 ms; GameThread max 154.743 ms and 143.357 ms; warm
+GameThread >8 ms on 23 and 25 frames, hitch gap median about 29
+frames. Wave-front wash Frame median / p95 6.039 / 11.073 ms and
+6.028 / 11.123 ms; GameThread max 4.292 ms and 4.032 ms; warm
+GameThread >8 ms on 0 frames. Play `GPU/Translucency` median was
+0.150–0.156 ms connected and 0.124–0.125 ms on the experiment.
+Connected Play `GPUTime` medians of 13–15 ms sat above FrameTime on
+most frames and are not used as scene GPU cost. Experiment Play
+`GPUTime` median was 5.701 ms and 5.758 ms.
+
+Documentation and code still disagree on these connected-wash facts.
+Play and Simulate move only the drain onto the thread pool; solve,
+flood and `PublishDisplay` remain on the game thread. README drain
+115–121 ms, notes Connect 127–201 ms and Bench `ConnectUpdateMs`
+are different metrics and paths. The wash shader join uses
+`SeawardBlendCm`, body softness and a scene-water keep, not only
+`JoinStartCm` / `JoinEndCm`. `FWashConnect::TerrainCm` is the
+analytic coast height, while the wash mesh is a lifted shelf copy.
+C++ `HorizontalRatio` defaults to 1.65; the saved lagoon uses
+`Q=1.30`. Earlier roadmap text listed connected inland rejection as
+remaining work; that mask is already on v0.6A.
+
+The experiment removes the full-shore connectivity mask for this
+look. It does not yet match connected-wash readability. Stop for
+review before promoting it into the main water implementation. Do
+not add persistent wetness in this stage.

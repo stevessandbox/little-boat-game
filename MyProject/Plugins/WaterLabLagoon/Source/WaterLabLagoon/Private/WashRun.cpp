@@ -2,12 +2,14 @@
 
 #if !UE_BUILD_SHIPPING
 #include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "DynamicRHI.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "LagoonSurface.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "ShallowWash.h"
 #include "UnrealClient.h"
 
@@ -46,10 +48,18 @@ void FWashRun::Start(AShallowWash& Wash, const FString& InMode)
 {
     Mode = InMode;
     Frame = 0;
-    Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()) / TEXT("WaterLab_v06A");
+    const FString MapPath = Wash.GetWorld() ? Wash.GetWorld()->GetOutermost()->GetName() : FString();
+    const bool bFrontWash = MapPath.Contains(TEXT("WaterLab_v06AFront"));
+    Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir())
+        / (bFrontWash ? TEXT("WaterLab_v06AFront") : TEXT("WaterLab_v06A"));
+    FString WashRunDir;
+    if (FParse::Value(FCommandLine::Get(), TEXT("WashRunDir="), WashRunDir) && !WashRunDir.IsEmpty())
+    {
+        Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()) / WashRunDir;
+    }
     IFileManager::Get().MakeDirectory(*Folder, true);
     ALagoonSurface* Water = Wash.Water;
-    if (!IsValid(Water) || (Mode != TEXT("Check") && Mode != TEXT("Film") && Mode != TEXT("Bench") && Mode != TEXT("Cases")))
+    if (!IsValid(Water) || (Mode != TEXT("Check") && Mode != TEXT("Film") && Mode != TEXT("Bench") && Mode != TEXT("Cases") && Mode != TEXT("Retreat")))
     {
         Finish(false);
         return;
@@ -60,6 +70,12 @@ void FWashRun::Start(AShallowWash& Wash, const FString& InMode)
     {
         Water->bFreeze = true;
         Water->SimulationSeconds = 0;
+        if (Mode == TEXT("Retreat") && WashRunDir.IsEmpty())
+        {
+            Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir())
+                / (bFrontWash ? TEXT("WaterLab_v06AFront_retreat") : TEXT("WaterLab_v06A_connect"));
+            IFileManager::Get().MakeDirectory(*Folder, true);
+        }
         if (Mode == TEXT("Check") || Mode == TEXT("Cases"))
         {
             Prepare(Wash);
@@ -199,11 +215,88 @@ void FWashRun::CaptureCases(AShallowWash& Wash)
     ++Frame;
 }
 
+void FWashRun::CaptureRetreat(AShallowWash& Wash)
+{
+    struct FRetreatView
+    {
+        const TCHAR* Name;
+        FVector Location;
+        float Fov;
+    };
+    static const FRetreatView Views[] = {
+        {TEXT("CloseSouth"), FVector(964.f, -3200.f, 1200.f), 50.f},
+        {TEXT("CloseNorth"), FVector(1236.f, 3200.f, 1200.f), 50.f},
+        {TEXT("CloseSteepNorth"), FVector(876.f, 4000.f, 1200.f), 50.f},
+        {TEXT("OverheadSouth"), FVector(964.f, -3200.f, 4300.f), 68.f}
+    };
+    const int32 TimeCount = 23;
+    const int32 Warmup = 120;
+    const int32 Settle = 16;
+    const int32 Hold = 2;
+    const int32 PerTime = (Warmup + Hold) + (UE_ARRAY_COUNT(Views) - 1) * (Settle + Hold);
+    const int32 Tail = 8;
+    if (Frame >= TimeCount * PerTime + Tail)
+    {
+        Finish(!bFailed);
+        return;
+    }
+    if (Frame >= TimeCount * PerTime)
+    {
+        ++Frame;
+        return;
+    }
+    const int32 TimeIndex = Frame / PerTime;
+    const int32 Local = Frame - TimeIndex * PerTime;
+    int32 ViewIndex = 0;
+    int32 ViewLocal = Local;
+    int32 ViewWarmup = Warmup;
+    if (Local >= Warmup + Hold)
+    {
+        const int32 AfterFirst = Local - (Warmup + Hold);
+        ViewIndex = 1 + AfterFirst / (Settle + Hold);
+        ViewLocal = AfterFirst % (Settle + Hold);
+        ViewWarmup = Settle;
+    }
+    const FRetreatView& View = Views[ViewIndex];
+    const float Time = TimeIndex * 0.25f;
+    const bool bHide = FParse::Param(FCommandLine::Get(), TEXT("WashHide"));
+    Wash.Water->SimulationSeconds = Time;
+    if (ViewLocal == 0)
+    {
+        FActorSpawnParameters Spawn;
+        Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        ACameraActor* Camera = Wash.GetWorld()->SpawnActor<ACameraActor>(
+            View.Location, FRotator(-90.f, 90.f, 0.f), Spawn);
+        if (!Camera)
+        {
+            Finish(false);
+            return;
+        }
+        Camera->GetCameraComponent()->SetFieldOfView(View.Fov);
+        Wash.GetWorld()->GetFirstPlayerController()->SetViewTarget(Camera);
+        UE_LOG(LogTemp, Display, TEXT("WashRun Retreat %s t=%.2f %s"),
+            View.Name, Time, bHide ? TEXT("hide") : TEXT("wash"));
+    }
+    if (ViewLocal == ViewWarmup)
+    {
+        const FString File = FString::Printf(TEXT("%s_t%.2f_%s.png"),
+            View.Name, Time, bHide ? TEXT("hide") : TEXT("wash"));
+        FScreenshotRequest::RequestScreenshot(Folder / File, false, false);
+        UE_LOG(LogTemp, Display, TEXT("WashRun Retreat shot %s"), *File);
+    }
+    ++Frame;
+}
+
 void FWashRun::Step(AShallowWash& Wash)
 {
     if (!IsValid(Wash.Water) || Wash.BoundMeshes <= 0)
     {
         Finish(false);
+        return;
+    }
+    if (Mode == TEXT("Retreat"))
+    {
+        CaptureRetreat(Wash);
         return;
     }
     if (Mode == TEXT("Film"))
@@ -240,6 +333,7 @@ void FWashRun::Step(AShallowWash& Wash)
         {
             WashReport(TEXT("wall"), Wall);
             WashReport(TEXT("gpu"), GPU);
+            UE_LOG(LogTemp, Display, TEXT("Wash ConnectUpdateMs %.3f"), Wash.ConnectUpdateMs);
             Finish(!bFailed);
         }
         return;

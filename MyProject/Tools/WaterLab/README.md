@@ -8,7 +8,9 @@ pilot **Low**, **Crest** or **Shore**. The editor viewport can animate
 water and the wash without running the boat component. No regeneration
 or startup map change is needed to play a saved map. Review the official
 `WaterLab_v06A` packages. Temporary `WaterLab_v06ADbg` still holds the
-first prototype material and is not a baseline.
+first prototype material and is not a baseline. The isolated wave-front
+wash experiment is **Content → WaterLab_v06AFront → L_WaterLab_v06AFront**.
+It does not replace v0.6A.
 
 ## Shallow wash v0.6A
 
@@ -23,11 +25,18 @@ first prototype material and is not a baseline.
   If the inverse Gerstner residual is still above `1e-8` after six
   iterations, the wash keeps the last Height, Speed and Grad. It does
   not write zero, and the residual tolerance is unchanged.
+  Visible wash also needs a lagoon-connected path on the 10 cm CPU
+  mask. Detached loops and isolated patches do not render. The mask
+  updates at 30 Hz with blur radius 2 and temporal `τ=0.12 s`. Play
+  and Simulate run that drain off the game thread. `-WashRun` keeps
+  it synchronous. Retreat drain cost is currently about 115–121 ms,
+  so the live mask can lag one worker update.
 - Temporary look tests belong on the v0.6A instances only. Useful
   scalars: `DrapeCm`, `ShoreFilmCm`, `RunupCm`, `PathScale`,
   `FilmPower`, `ShoreColourAmount`, `ShoreColourPower`, `EdgeSoftCm`,
   `InlandFeatherCm`, `EdgeNoiseCm`, `MinOpacity`, `MaxOpacity`,
-  `JoinStartCm` / `JoinEndCm`, `LiftCm`, `DepthBiasCm` and
+  `JoinStartCm` / `JoinEndCm`, `SeawardBlendCm`, `WashLighten`,
+  `WashSat`, `ConnectAmount`, `LiftCm`, `DepthBiasCm` and
   `OcclusionFadeCm`. `DrapeCm` controls the vertex blend onto the
   lagoon; `ShoreFilmCm` and `PathScale` control the inland coverage
   film. `FilmPower` defaults to 0.75 and changes only the inland
@@ -42,6 +51,12 @@ first prototype material and is not a baseline.
   to restore the previous inland edge. `OcclusionFadeCm` defaults to
   14 and softens wash opacity only beside CustomDepth contacts such
   as the pier, rocks and boat. Set it to 0 to restore the hard clip.
+  `SeawardBlendCm` defaults to 36 and delays the lagoon handoff so
+  the wash meets shallow water without a dry-sand seam.
+  `WashLighten` defaults to 0.42 and `WashSat` defaults to 0.55;
+  they lighten and soften the wash sheet. `ConnectAmount` defaults
+  to 1 and scales the connectivity mask. Set it to 0 to show
+  candidate coverage without the lagoon-path test.
   `WashMultiply` and `DeepMultiply` default to white. Reset overrides
   before comparing against the shipped map.
 - The wash mesh is a lifted copy of the living shelf along the exposed
@@ -58,6 +73,40 @@ first prototype material and is not a baseline.
 See [verification commands](#v06a-verification-and-capture),
 [engineering notes](../../../docs/ENGINEERING_NOTES.md#v06a-shallow-wash) and
 the [implementation roadmap](../../../docs/WATER_AND_WORLD_IMPLEMENTATION_ROADMAP.md).
+
+## Wave-front wash experiment
+
+- Open **WaterLab_v06AFront / L_WaterLab_v06AFront**. Select
+  **Wash | Wave-front shoreline**. `Water` must point at **Water |
+  Blue lagoon**. `Wash Material` is `WaterLab_v06AFront/MI_FrontWash`.
+  `Enable Connect` is off, so this actor does not allocate or update
+  the 10 cm connectivity mask. Official v0.6A keeps `Enable Connect`
+  on.
+- Useful experiment scalars: `FrontWidth`, `FrontFalloff`,
+  `FrontOpacity`, `FrontVariation`, `FrontColour` and
+  `InlandAllowCm`. `FrontWidth` sharpens the travelling lobes.
+  `FrontFalloff` sets the opacity ramp. `FrontVariation` warps the
+  rest-space phase. `InlandAllowCm` defaults to 110 and fades wash
+  inland of the analytic shore curve.
+- Play and watch **Shore**, **Overhead**, or the Retreat cameras.
+  The wash should follow the published Gerstner phase as local
+  fronts rather than one connected sheet. Stop for review before
+  promoting this map.
+
+```powershell
+& "$tools\run_frontwash.ps1" -Editor $ue -Mode Check
+& "$tools\run_frontwash.ps1" -Editor $ue -Mode Film
+& "$tools\run_frontwash.ps1" -Editor $ue -Mode Bench
+& "$tools\run_frontwash.ps1" -Editor $ue -Mode Retreat
+```
+
+`Check` writes `Saved/WaterLab_v06AFront/Check.csv`. `Retreat` writes
+`Saved/WaterLab_v06AFront_retreat/`. Pass `-WashRunDir` to keep a
+named review folder. Rebuild only `M_FrontWash` / `MI_FrontWash` with
+`-FrontWashRebuildMaterial`. The generator refuses a populated
+`WaterLab_v06AFront` folder.
+
+See [engineering notes](../../../docs/ENGINEERING_NOTES.md#wave-front-wash-experiment-ue-590-2026-12-25).
 
 ## Living shoreline v0.5
 

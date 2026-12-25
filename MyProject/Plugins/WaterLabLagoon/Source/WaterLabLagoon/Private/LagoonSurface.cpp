@@ -154,6 +154,20 @@ void ALagoonSurface::ApplyPublishedParameters(UMaterialInstanceDynamic& Dest) co
     Dest.SetScalarParameterValue(TEXT("SurfaceSeconds"), float(SimulationSeconds));
 }
 
+void ALagoonSurface::CopyPublishedWaves(FLinearColor OutPacked[4], float OutOmega[4], float& OutHarmonic,
+                                       float& OutRatio, FVector& OutOrigin, float& OutYaw) const
+{
+    for (int32 I = 0; I < 4; ++I)
+    {
+        OutPacked[I] = Packed[I];
+        OutOmega[I] = Omega[I];
+    }
+    OutHarmonic = Harmonic;
+    OutRatio = EffectiveRatio;
+    OutOrigin = GetActorLocation();
+    OutYaw = float(GetActorRotation().Yaw);
+}
+
 bool ALagoonSurface::SampleWaterSurface(FVector WorldLocation, FLabSurfaceSample& Sample) const
 {
     Sample = FLabSurfaceSample();
