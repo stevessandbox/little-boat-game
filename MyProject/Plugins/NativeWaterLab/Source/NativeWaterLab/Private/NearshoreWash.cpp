@@ -104,6 +104,11 @@ void ANearshoreWash::SetSheetAmount(float Amount)
 	PublishMaterials();
 }
 
+void ANearshoreWash::SetFreezeWash(bool bFreeze)
+{
+	bFreezeWash = bFreeze;
+}
+
 void ANearshoreWash::DumpProfile()
 {
 	FString Text = TEXT("i,x_cm,line_cm,front_cm\n");
@@ -383,6 +388,7 @@ void ANearshoreWash::ResetWash()
 	}
 	LastSampleTime = 0.f;
 	bHasState = true;
+	bHasStepped = false;
 }
 
 void ANearshoreWash::Integrate(float DeltaSeconds, float SampleTime)
@@ -467,6 +473,7 @@ void ANearshoreWash::Integrate(float DeltaSeconds, float SampleTime)
 		}
 	}
 	bHasState = true;
+	bHasStepped = true;
 	LastSampleTime = SampleTime;
 }
 
@@ -513,6 +520,7 @@ void ANearshoreWash::PublishMaterials()
 		MID->SetScalarParameterValue(TEXT("WaterTime"), WaterTimeSeconds);
 		MID->SetScalarParameterValue(TEXT("MeanFrontY"), MeanFrontYCm);
 		MID->SetScalarParameterValue(TEXT("MeanLineY"), MeanLineYCm);
+		MID->SetVectorParameterValue(TEXT("WaveDir"), FLinearColor(DominantDirection.X, DominantDirection.Y, 0.f, 0.f));
 		if (StateTexture)
 		{
 			MID->SetTextureParameterValue(TEXT("WashState"), StateTexture);
@@ -561,7 +569,7 @@ void ANearshoreWash::ResimulateToTime(float TargetTimeSeconds)
 void ANearshoreWash::StepWash(float DeltaSeconds)
 {
 	const double Start = FPlatformTime::Seconds();
-	if (!SheetMID || !SandMID)
+	if (!SandMID)
 	{
 		BindMaterials();
 	}
@@ -578,6 +586,13 @@ void ANearshoreWash::StepWash(float DeltaSeconds)
 		}
 	}
 	WaterTimeSeconds = SampleTime;
+
+	if (bFreezeWash && bHasStepped)
+	{
+		PublishMaterials();
+		WashUpdateMs = float((FPlatformTime::Seconds() - Start) * 1000.0);
+		return;
+	}
 
 	const bool bJump = !bHasState || SampleTime + 1.e-3f < LastSampleTime || FMath::Abs(SampleTime - LastSampleTime) > 0.20f;
 	if (!bHasState)

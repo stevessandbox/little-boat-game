@@ -58,6 +58,7 @@ connected wash. Do not start persistent wetness yet.
 - [NW02 shoreline](NW02_SHORELINE.md): isolated native Water shoreline test on `/Game/NativeWaterLab/L_NW02_Shoreline`. This experiment does not replace WaterLab or NW01.
 - [NW03 nearshore architecture](NW03_NEARSHORE_ARCHITECTURE_RESEARCH.md): architecture investigation of native Water and nearshore options. NW03 did not implement a solver.
 - [NW04 nearshore wash](NW04_NEARSHORE_WASH.md): isolated native-ocean beach wash on `/Game/NativeWaterLab/L_NW04_NearshoreWash`. One straight beach shows Gerstner-timed advance, retreat and drying wet sand. This experiment does not replace WaterLab, NW01 or NW02 and does not start NW05.
+- [NW04.1 water optics](NW041_WATER_OPTICS.md): isolated wash-optics experiment on `/Game/NativeWaterLab/L_NW041_WaterOptics`. The beach material keeps sand visible under a shallow film. The ocean join is still a remaining limitation. NW04 remains the wash baseline. This experiment does not start NW04.2.
 
 **Status language:** *implemented* means present in source/assets; *verified*
 means a specified test passed, not that every configuration works.

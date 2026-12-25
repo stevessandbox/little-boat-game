@@ -61,6 +61,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Wash")
 	float DryTauSeconds = 5.5f;
 
+	/** Hold the current front so optics can be reviewed without changing the movement model. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Wash")
+	bool bFreezeWash = false;
+
 	UPROPERTY(VisibleInstanceOnly, Transient, Category="Wash")
 	int32 BoundMeshes = 0;
 
@@ -99,6 +103,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Wash")
 	void DumpProfile();
+
+	UFUNCTION(BlueprintCallable, Category="Wash")
+	void SetFreezeWash(bool bFreeze);
 
 private:
 	void BindMaterials();
@@ -139,5 +146,6 @@ private:
 	TArray<FFloat16Color> Pixels;
 	float LastSampleTime = -1.f;
 	bool bHasState = false;
+	bool bHasStepped = false;
 	bool bTextureRooted = false;
 };
