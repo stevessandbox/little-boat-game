@@ -1,36 +1,37 @@
 # NativeWaterLab
 
-Isolated Unreal Engine 5.9 native Water prototype for NW01.
+Isolated Unreal Engine 5.9 native Water prototypes for NW01 and NW02.
 
-Open **Content → NativeWaterLab → L_NW01_Ocean** in UE 5.9. The project
-must have the engine **Water** plugin enabled. Water Advanced, Niagara
-Fluids and a separate Buoyancy plugin are not used by this prototype.
+Open **Content → NativeWaterLab → L_NW01_Ocean** for the offshore ocean
+foundation, or **L_NW02_Shoreline** for the shoreline test island. The
+project must have the engine **Water** plugin enabled. Water Advanced,
+Niagara Fluids and a separate Buoyancy plugin are not used by these
+prototypes.
 
-The saved map does not need this generator to play. Python tools write
+The saved maps do not need these generators to play. Python tools write
 packages; in-editor edits do not flow back to the scripts.
 
-The current saved map is the review scene: `MI_NW01_Ocean`,
-`MI_NW01_Ocean_LOD` and `GW_NW01_Boat`. Unmodified native baseline
-stills were captured before those adjustments and live in
-`Saved/NativeWaterLab_NW01/baseline`.
+NW01 review stills live in `Saved/NativeWaterLab_NW01/review`.
+NW02 shoreline stills live in `Saved/NativeWaterLab_NW02/captures`.
 
 ```powershell
 $tools = 'D:\GitHubRepos\little-boat-game\MyProject\Tools\NativeWaterLab'
 & "$tools\run_nw01.ps1" -Mode Build
-& "$tools\run_nw01.ps1" -Mode CaptureBaseline
-& "$tools\run_nw01.ps1" -Mode Adjust
 & "$tools\run_nw01.ps1" -Mode Capture
-& "$tools\run_nw01.ps1" -Mode Diag
-& "$tools\run_nw01.ps1" -Mode Bench
+& "$tools\run_nw02.ps1" -Mode Build
+& "$tools\run_nw02.ps1" -Mode Capture
+& "$tools\run_nw02.ps1" -Mode Diag
+& "$tools\run_nw02.ps1" -Mode Bench
 ```
 
-`Build` refuses a populated `Content/NativeWaterLab`. `Rebuild` deletes
-only that folder, then builds. The ocean island hole is 4 m on the
-origin, `ShapeDilation` is 256 cm, and the Water Info mesh is rebuilt
-with `FillWaterZoneWithOcean`. Review Crest sits at 188.9 cm so it
-clears the boat-scale waves.
+NW01 `Build` refuses a populated `Content/NativeWaterLab`. NW02 `Build`
+deletes only `L_NW02_Shoreline` and `SM_NW02_Island` if they already
+exist. The NW02 ocean spline is the island coastline, `ShapeDilation`
+is 256 cm, and the Water Info mesh is rebuilt with
+`FillWaterZoneWithOcean`.
 
 Captures use `r.Water.OverrideWavesTime` so stills land on fixed wave
 times. Do not rebuild over WaterLab maps. Findings are in
-`docs/NW01_NATIVE_OCEAN.md`. Do not promote this prototype into the
-custom lagoon architecture without a later review.
+`docs/NW01_NATIVE_OCEAN.md` and `docs/NW02_SHORELINE.md`. Do not promote
+these prototypes into the custom lagoon architecture without a later
+review.

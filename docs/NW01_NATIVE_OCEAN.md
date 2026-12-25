@@ -3,7 +3,8 @@
 NW01 is an isolated Unreal Engine 5.9 native Water prototype. It asks
 whether the engine Water framework can provide a convincing offshore
 ocean foundation for a small sailing vessel. It does not replace
-WaterLab, and it does not start NW02.
+WaterLab. A later shoreline milestone used the NW02 name; see
+[NW02 shoreline](NW02_SHORELINE.md).
 
 The existing lagoon remains the visual reference. Native Water is the
 architecture under test.
@@ -360,4 +361,7 @@ $tools = 'D:\GitHubRepos\little-boat-game\MyProject\Tools\NativeWaterLab'
 WaterLab folders. `Build` refuses a populated NativeWaterLab
 destination.
 
-Stop after NW01. NW02 has not started.
+NW01 stopped for review at the native ocean foundation. A later
+shoreline milestone used the NW02 name for
+`/Game/NativeWaterLab/L_NW02_Shoreline`. CPU/GPU surface-query accuracy
+remains later work. See [NW02 shoreline](NW02_SHORELINE.md).

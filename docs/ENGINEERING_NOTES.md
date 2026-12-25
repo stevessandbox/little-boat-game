@@ -5,8 +5,9 @@ relevant sections, including verification and remaining limits. The
 [research findings](ENVIRONMENT_RESEARCH_FINDINGS.md) describe goals, not a
 list of shipped features. See the [water and world roadmap](WATER_AND_WORLD_IMPLEMENTATION_ROADMAP.md)
 for proposed work and acceptance criteria. Native Water evaluation NW01
-is recorded separately in [NW01 native ocean](NW01_NATIVE_OCEAN.md) and
-does not change the WaterLab history below.
+is recorded separately in [NW01 native ocean](NW01_NATIVE_OCEAN.md).
+The shoreline experiment is [NW02 shoreline](NW02_SHORELINE.md).
+Neither changes the WaterLab history below.
 
 ## WaterLab: ownership and recovery
 
@@ -2040,5 +2041,15 @@ NW01 is a separate native Water prototype, not a WaterLab revision.
 The map is `/Game/NativeWaterLab/L_NW01_Ocean`. Findings, measurements
 and known issues are in [NW01 native ocean](NW01_NATIVE_OCEAN.md).
 WaterLab maps, materials and wave plugins remain the records above.
-NW01 does not promote native Water over the custom lagoon, and NW02
-has not started.
+NW01 does not promote native Water over the custom lagoon.
+
+## NW02 native shoreline test environment
+
+NW02 is a separate shoreline experiment on
+`/Game/NativeWaterLab/L_NW02_Shoreline`. Findings, captures and
+limitations are in [NW02 shoreline](NW02_SHORELINE.md).
+The island is a compact test fixture with a sandy beach, inlet, raised
+ridge and rocky shore. Native Water clips the ocean against that
+terrain. It does not simulate swash, wet sand or water crossing the
+ridge. NW01 and WaterLab maps remain the records above.
+NW02 does not start NW03.
