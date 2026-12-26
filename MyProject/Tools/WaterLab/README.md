@@ -3,9 +3,16 @@
 The preferred water reference is
 **Content → WaterLab_v07Terrain → L_WaterLab_v07Terrain**.
 
-Open that map explicitly in UE 5.9. Press **Play** or **Simulate**.
-The saved map does not need regeneration. `WaterLabLagoon` and
-`WaterLabWaves` must load; both plugins are enabled by default.
+An isolated shoreline refinement is
+**Content → WaterLab_v08LivingCoast → L_WaterLab_v08LivingCoast**.
+That map is a review prototype. It does not replace v07Terrain.
+See [living coast notes](../../../docs/WATERLAB_V08_LIVING_COAST.md).
+
+Open the preferred v07Terrain map explicitly in UE 5.9. Press **Play**
+or **Simulate**. The saved map does not need regeneration.
+`WaterLabLagoon` and `WaterLabWaves` must load; both plugins are
+enabled by default. Open the v08 map the same way when reviewing
+the living-coast prototype.
 
 Earlier WaterLab maps, NativeWaterLab and SW01 were retired on
 2026-12-26. Their findings are in
@@ -48,6 +55,22 @@ Required generator modules: `build_terrain.py`, `terrain_lab.py`,
 `coast.py`, `build_lab.py`, `build_lagoon.py` and `build_blue.py`.
 
 See [terrain-contact notes](../../../docs/ENGINEERING_NOTES.md#terrain-aware-contact-prototype-ue-590-2026-12-25).
+
+## Living coast prototype
+
+```powershell
+$tools = 'D:\GitHubRepos\little-boat-game\MyProject\Tools\WaterLab'
+$ue = 'D:\UnrealEngine\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+& "$tools\run_living_coast.ps1" -Editor $ue -Mode Capture
+& "$tools\run_living_coast.ps1" -Editor $ue -Mode Motion
+& "$tools\run_living_coast.ps1" -Editor $ue -Mode Play
+```
+
+`Capture` writes `Saved/WaterLab_v08LivingCoast/after/`.
+`CaptureBaseline` writes `Saved/WaterLab_v08LivingCoast/baseline/`.
+Rebuild only the v08 contact materials with `-Mode RebuildMaterial`.
+The generator refuses a populated `WaterLab_v08LivingCoast` folder
+and never writes `WaterLab_v07Terrain`.
 
 ## Build
 

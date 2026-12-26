@@ -46,7 +46,7 @@ void ALivingShore::BeginPlay()
     }
     FString TerrainMode;
     const FString MapPath = GetWorld() ? GetWorld()->GetOutermost()->GetName() : FString();
-    if (MapPath.Contains(TEXT("WaterLab_v07Terrain"))
+    if ((MapPath.Contains(TEXT("WaterLab_v07Terrain")) || MapPath.Contains(TEXT("WaterLab_v08LivingCoast")))
         && FParse::Value(FCommandLine::Get(), TEXT("TerrainRun="), TerrainMode))
     {
         TerrainRun = MakeShared<FTerrainRun>();

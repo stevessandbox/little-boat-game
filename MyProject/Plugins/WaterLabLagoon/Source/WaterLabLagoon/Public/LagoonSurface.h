@@ -65,6 +65,10 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Waves", meta=(ClampMin="0", ClampMax="3"))
     float HorizontalRatio = 1.65f;
 
+    /** 0 keeps the published v07 profile. Values above 0 add slow shared amplitude, wavelength, direction and phase drift. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Waves", meta=(ClampMin="0", ClampMax="1"))
+    float WaveVariation = 0.f;
+
     UPROPERTY(VisibleInstanceOnly, Transient, Category="Waves")
     float EffectiveRatio = 0;
 

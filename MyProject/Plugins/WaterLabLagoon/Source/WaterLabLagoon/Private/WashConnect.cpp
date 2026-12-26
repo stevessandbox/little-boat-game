@@ -9,7 +9,7 @@
 #include "Misc/Parse.h"
 #include "TextureResource.h"
 
-namespace
+namespace WashConnectLocal
 {
     constexpr float CellCm = 10.f;
     constexpr float MinXCm = 0.f;
@@ -116,6 +116,7 @@ namespace
         TArray<uint8> Bytes;
     };
 }
+using namespace WashConnectLocal;
 
 FWashConnect::~FWashConnect()
 {

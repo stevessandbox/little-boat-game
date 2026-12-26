@@ -9,6 +9,10 @@ Retired WaterLab, NativeWaterLab and SW01 findings are consolidated in
 [water experiment history](WATER_EXPERIMENT_HISTORY.md).
 The preferred live water reference is
 `/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain`.
+An isolated shoreline refinement lives on
+`/Game/WaterLab_v08LivingCoast/L_WaterLab_v08LivingCoast`.
+That prototype is recorded in
+[WaterLab v08 living coast](WATERLAB_V08_LIVING_COAST.md).
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
@@ -2138,3 +2142,22 @@ water reference. Retired maps, captures and experiment plugins were
 removed. The cleanup inventory is
 [WaterLab cleanup manifest](WATERLAB_CLEANUP_MANIFEST.md).
 v07Terrain packages were not regenerated or restyled.
+
+## WaterLab v08 living coast (UE 5.9.0, 2026-12-26)
+
+This isolated map refines v07Terrain shoreline shading. It does not
+replace `/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain`. Details,
+parameters, captures and remaining limits are in
+[WaterLab v08 living coast](WATERLAB_V08_LIVING_COAST.md).
+
+v08 keeps the v07 Gerstner lagoon, inlet clipping and contact
+classification. Sand wash no longer mixes toward the blue water
+colour. `WashReachCm` is 16. Beach wash is kept on the active
+waterline. Rock and steep contact draw a pale pulse that follows
+incoming and receding water. `WaveVariation` is 0.55 on the v08
+lagoon and 0 on v07, and the varied packed waves are what both
+rendering and `SampleWaterSurface` use.
+
+Same-session Play CSV, 720 frames, skip first 60, editor open:
+v07 GPU median / p95 4.612 / 5.275 ms; v08 4.629 / 5.251 ms.
+v07Terrain hashes stayed unchanged. Stop for visual review.

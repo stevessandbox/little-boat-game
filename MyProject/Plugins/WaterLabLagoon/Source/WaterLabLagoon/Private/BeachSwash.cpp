@@ -10,7 +10,7 @@
 #include "Misc/Parse.h"
 #include "TextureResource.h"
 
-namespace
+namespace BeachSwashLocal
 {
     constexpr float CellCm = 10.f;
     constexpr float MinXCm = -1600.f;
@@ -59,6 +59,7 @@ namespace
         TArray<FFloat16Color> Bytes;
     };
 }
+using namespace BeachSwashLocal;
 
 ABeachSwash::ABeachSwash()
 {

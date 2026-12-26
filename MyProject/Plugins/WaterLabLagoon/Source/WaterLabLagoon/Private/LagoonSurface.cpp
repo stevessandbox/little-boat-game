@@ -112,10 +112,21 @@ void ALagoonSurface::Publish()
     const FLabWave* Waves[] = {&P.Swell, &P.Secondary, &P.CrossWave, &P.Chop};
     static const FName Slots[] = {TEXT("Swell"), TEXT("Secondary"), TEXT("CrossWave"), TEXT("Chop")};
     Harmonic = Shape == ELagoonShape::Sharpened ? FMath::Clamp(CrestHarmonic, 0.f, .24f) : 0.f;
+    const float Variation = FMath::Clamp(WaveVariation, 0.f, 1.f);
+    const float Time = float(SimulationSeconds);
     float Total = 0, Steepness = 0;
     for (int32 I = 0; I < 4; ++I)
     {
-        const FLabWave& W = *Waves[I];
+        FLabWave W = *Waves[I];
+        if (Variation > 0.f)
+        {
+            const float Group = 1.f + Variation * (0.065f * FMath::Sin(Time * 0.29f) + 0.035f * FMath::Sin(Time * 0.13f + 1.1f));
+            const float Local = 1.f + Variation * 0.045f * FMath::Sin(Time * (0.21f + 0.04f * I) + 0.7f * I);
+            W.AmplitudeCm *= Group * Local;
+            W.WavelengthM *= 1.f + Variation * 0.025f * FMath::Sin(Time * 0.11f + 1.3f * I);
+            W.DirectionDegrees += Variation * 1.8f * FMath::Sin(Time * 0.08f + 0.9f * I);
+            W.PhaseDegrees += Variation * 6.f * FMath::Sin(Time * 0.17f + 1.4f * I);
+        }
         const float A = FMath::Max(W.AmplitudeCm, 0.f);
         const float K = 2.f * UE_PI / (100.f * FMath::Max(1.f, W.WavelengthM));
         const float D = FMath::DegreesToRadians(W.DirectionDegrees);
