@@ -70,8 +70,20 @@ modular boat factory. Native Water reviews used a separate
 lab probe, `BP_NativeTestBoat`, which is also not a production
 boat.
 
-The reusable boat factory is a future milestone. It has not
-been implemented.
+### Tern rowboat prototype
+
+[BoatFactory](../MyProject/Tools/BoatFactory/README.md) is a separate
+editor-time experiment. It bakes a configurable wooden rowboat to
+`/Game/BoatFactory/Tern/BP_Rowboat`. The hull, interior and fittings
+share one Static Mesh. Two independent oar components use a second mesh.
+Neither the generator nor a Construction Script runs during play.
+
+The isolated `L_FloatTest` uses a native lake and eight pontoons.
+The first 250 cm drop capsized the boat. Lowering the centre of mass
+and increasing damping kept it upright in the repeat test. This is
+an unloaded flotation check, not a production handling model or a
+decision to adopt native Water. The single convex collision hull
+does not model a walkable interior.
 
 ### Current development direction
 
@@ -79,7 +91,7 @@ The intended sequence is:
 
 1. Water and buoyancy foundations.
 2. Archipelago and environment foundations.
-3. Reusable boat factory.
+3. Reusable production boat factory (one rowboat prototyped).
 4. Expanded vessel types, propulsion, damage and wake systems.
 5. Crew and character systems at a later stage.
 

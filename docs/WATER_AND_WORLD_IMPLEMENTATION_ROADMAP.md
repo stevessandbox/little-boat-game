@@ -101,7 +101,7 @@ Native reviews used `BP_NativeTestBoat` as a buoyancy probe.
 
 ## B. Water foundations — current work
 
-Water and buoyancy foundations come before the boat factory
+Water and buoyancy foundations come before the production boat factory
 and before extensive character work.
 
 Keep v07Terrain as the visual reference until a reviewed
@@ -149,12 +149,15 @@ Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
 
-## D. Boat factory — future milestone
+## D. Boat factory — prototype and future milestone
 
-This is a future production milestone. It is not current
-implementation.
+[Tern](../MyProject/Tools/BoatFactory/README.md) is a first editor-time
+prototype, separate from WaterLab. It bakes one hull family with
+adjustable length, beam and depth, a fixed interior, separate oars
+and simple collision. A native lake drop test demonstrated flotation.
+The oars are not animated and do not propel the boat.
 
-Intended capabilities:
+Intended capabilities of the future production factory:
 
 - Configurable hulls and decks.
 - Reusable structural components.
@@ -169,9 +172,11 @@ Prefer an editor-time production pipeline that generates
 reusable Unreal assets. Runtime systems remain responsible
 for actual boat behaviour.
 
-The specific implementation architecture remains to be
-investigated. The historical `coast.boat()` mesh and the
-native `BP_NativeTestBoat` probe are not that factory.
+Tern demonstrates Python and Geometry Script for baking assets,
+not a final production architecture. Decide how to combine authored
+parts, vary layouts, support boarding and tune loaded hulls before
+generalising. Neither `coast.boat()` nor `BP_NativeTestBoat` is
+the factory.
 
 Expanded vessel types, propulsion, damage and wakes follow
 the factory. Crew and character systems come later.
@@ -196,7 +201,7 @@ the factory. Crew and character systems come later.
    remains the visual reference. Native Water v08.6–v08.8
    remain isolated investigations.
 2. **Archipelago and environment foundations.** Proposed.
-3. **Reusable boat factory.** Proposed future milestone.
+3. **Reusable boat factory.** Tern prototyped; production milestone still ahead.
 4. **Expanded vessel types, propulsion, damage and wake
    systems.** Proposed, after the factory.
 5. **Crew and character systems.** Later.
