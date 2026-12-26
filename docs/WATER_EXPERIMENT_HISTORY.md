@@ -112,6 +112,15 @@ island and boat art. SW01 was a comparison prototype, not the
 chosen reference. v07Terrain remains the preferred visual
 foundation.
 
+## Later isolated reviews
+
+v08 living coast refined v07 shoreline shading on an isolated map.
+v08.1 then removed that custom beach wash so the water could meet
+the sand through the existing surface and terrain. Neither map
+replaced v07Terrain. Details are in
+[WaterLab v08 living coast](WATERLAB_V08_LIVING_COAST.md) and
+[WaterLab v08.1 simple beach](WATERLAB_V081_SIMPLE_BEACH.md).
+
 ## Performance and memory lessons
 
 - Do not scale a world-sized Water Info target with map extent.

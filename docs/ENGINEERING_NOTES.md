@@ -13,6 +13,10 @@ An isolated shoreline refinement lives on
 `/Game/WaterLab_v08LivingCoast/L_WaterLab_v08LivingCoast`.
 That prototype is recorded in
 [WaterLab v08 living coast](WATERLAB_V08_LIVING_COAST.md).
+An isolated follow-up that removes the custom beach wash lives on
+`/Game/WaterLab_v081SimpleBeach/L_WaterLab_v081SimpleBeach`.
+That comparison is recorded in
+[WaterLab v08.1 simple beach](WATERLAB_V081_SIMPLE_BEACH.md).
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
@@ -2161,3 +2165,22 @@ rendering and `SampleWaterSurface` use.
 Same-session Play CSV, 720 frames, skip first 60, editor open:
 v07 GPU median / p95 4.612 / 5.275 ms; v08 4.629 / 5.251 ms.
 v07Terrain hashes stayed unchanged. Stop for visual review.
+
+## WaterLab v08.1 simple beach (UE 5.9.0, 2026-12-26)
+
+This isolated map removes the v08 sand wash so the water meets the
+beach through the existing surface and terrain. It does not replace
+`/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain` or
+`/Game/WaterLab_v08LivingCoast/L_WaterLab_v08LivingCoast`. Details,
+captures and remaining limits are in
+[WaterLab v08.1 simple beach](WATERLAB_V081_SIMPLE_BEACH.md).
+
+v08.1 keeps the v08 Gerstner lagoon, `WaveVariation = 0.55`, inlet
+clipping, water colour and rock contact. The shelf uses vertex-colour
+`M_Coast`. There is no sand inverse-Gerstner wash, wetness, leading
+edge or wash patch. No static sand transition was added.
+
+Same-session Play CSV, 720 frames, skip first 60:
+v08 GPU median / p95 4.634 / 5.308 ms; v08.1 4.418 / 5.163 ms.
+v07Terrain and v08LivingCoast hashes stayed unchanged. Stop for
+visual comparison against v08.

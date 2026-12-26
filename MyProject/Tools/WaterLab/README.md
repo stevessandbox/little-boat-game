@@ -8,11 +8,17 @@ An isolated shoreline refinement is
 That map is a review prototype. It does not replace v07Terrain.
 See [living coast notes](../../../docs/WATERLAB_V08_LIVING_COAST.md).
 
+An isolated follow-up that removes the custom beach wash is
+**Content → WaterLab_v081SimpleBeach → L_WaterLab_v081SimpleBeach**.
+That map is a comparison prototype against v08. It does not replace
+v07Terrain or v08LivingCoast.
+See [simple beach notes](../../../docs/WATERLAB_V081_SIMPLE_BEACH.md).
+
 Open the preferred v07Terrain map explicitly in UE 5.9. Press **Play**
 or **Simulate**. The saved map does not need regeneration.
 `WaterLabLagoon` and `WaterLabWaves` must load; both plugins are
-enabled by default. Open the v08 map the same way when reviewing
-the living-coast prototype.
+enabled by default. Open the v08 or v08.1 map the same way when
+reviewing those prototypes.
 
 Earlier WaterLab maps, NativeWaterLab and SW01 were retired on
 2026-12-26. Their findings are in
@@ -71,6 +77,26 @@ $ue = 'D:\UnrealEngine\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 Rebuild only the v08 contact materials with `-Mode RebuildMaterial`.
 The generator refuses a populated `WaterLab_v08LivingCoast` folder
 and never writes `WaterLab_v07Terrain`.
+
+## Simple beach prototype
+
+```powershell
+$tools = 'D:\GitHubRepos\little-boat-game\MyProject\Tools\WaterLab'
+$ue = 'D:\UnrealEngine\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+& "$tools\run_simple_beach.ps1" -Editor $ue -Mode CaptureV08
+& "$tools\run_simple_beach.ps1" -Editor $ue -Mode Capture
+& "$tools\run_simple_beach.ps1" -Editor $ue -Mode MotionV08
+& "$tools\run_simple_beach.ps1" -Editor $ue -Mode Motion
+& "$tools\run_simple_beach.ps1" -Editor $ue -Mode PlayV08
+& "$tools\run_simple_beach.ps1" -Editor $ue -Mode Play
+```
+
+`Capture` writes `Saved/WaterLab_v081SimpleBeach/v081/`.
+`CaptureV08` writes `Saved/WaterLab_v081SimpleBeach/v08/`.
+The generator refuses a populated `WaterLab_v081SimpleBeach` folder
+and never writes `WaterLab_v07Terrain` or `WaterLab_v08LivingCoast`.
+On this map the sand uses `M_Coast`. Rock contact stays on
+`MI_ContactRock`. `Shore Material` is unset.
 
 ## Build
 
