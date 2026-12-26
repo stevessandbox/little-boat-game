@@ -122,16 +122,18 @@ of the gentle shelf. v08.3 then tested isolated depth fades on
 that same wave model. v08.4 then tested a terrain-aware water
 clip on that same wave model. v08.5 then tested whether native
 Water queries and buoyancy can follow that same custom surface
-while the custom lagoon stays visible. None of these maps replaced
-v07Terrain.
+while the custom lagoon stays visible. v08.6 then recorded the
+untouched UE 5.9 Water system on an isolated island. None of these
+maps replaced v07Terrain.
 Details are in
 [WaterLab v08 living coast](WATERLAB_V08_LIVING_COAST.md),
 [WaterLab v08.1 simple beach](WATERLAB_V081_SIMPLE_BEACH.md),
 [WaterLab v08.2 beach diagnostics](WATERLAB_V082_BEACH_DIAGNOSTICS.md),
 [WaterLab v08.3 shallow waves](WATERLAB_V083_SHALLOW_WAVES.md),
-[WaterLab v08.4 terrain boundary](WATERLAB_V084_TERRAIN_BOUNDARY.md)
+[WaterLab v08.4 terrain boundary](WATERLAB_V084_TERRAIN_BOUNDARY.md),
+[WaterLab v08.5 hybrid water](WATERLAB_V085_HYBRID_WATER.md)
 and
-[WaterLab v08.5 hybrid water](WATERLAB_V085_HYBRID_WATER.md).
+[WaterLab v08.6 vanilla water](WATERLAB_V086_VANILLA_WATER.md).
 
 ## Performance and memory lessons
 

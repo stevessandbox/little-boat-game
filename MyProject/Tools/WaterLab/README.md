@@ -32,6 +32,12 @@ That map is a review prototype. It does not replace v07Terrain,
 v08.1SimpleBeach or v08.4TerrainBoundary.
 See [hybrid water notes](../../../docs/WATERLAB_V085_HYBRID_WATER.md).
 
+An isolated vanilla UE Water baseline is
+**Content → WaterLab_v086VanillaWater → L_WaterLab_v086VanillaWater**.
+That map records the untouched UE 5.9 Water system. It does not
+replace v07Terrain or the later custom experiments.
+See [vanilla water notes](../../../docs/WATERLAB_V086_VANILLA_WATER.md).
+
 Open the preferred v07Terrain map explicitly in UE 5.9. Press **Play**
 or **Simulate**. The saved map does not need regeneration.
 `WaterLabLagoon` and `WaterLabWaves` must load; both plugins are

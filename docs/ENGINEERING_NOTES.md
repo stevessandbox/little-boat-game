@@ -29,6 +29,10 @@ An isolated hybrid-water investigation lives on
 `/Game/WaterLab_v085HybridWater/L_WaterLab_v085HybridWater`.
 That investigation is recorded in
 [WaterLab v08.5 hybrid water](WATERLAB_V085_HYBRID_WATER.md).
+An isolated vanilla UE Water baseline lives on
+`/Game/WaterLab_v086VanillaWater/L_WaterLab_v086VanillaWater`.
+That investigation is recorded in
+[WaterLab v08.6 vanilla water](WATERLAB_V086_VANILLA_WATER.md).
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
