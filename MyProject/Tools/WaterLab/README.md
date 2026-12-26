@@ -38,6 +38,13 @@ That map records the untouched UE 5.9 Water system. It does not
 replace v07Terrain or the later custom experiments.
 See [vanilla water notes](../../../docs/WATERLAB_V086_VANILLA_WATER.md).
 
+An isolated native Water shoreline and buoyancy review is
+**Content → WaterLab_v087NativeWaterReview → L_WaterLab_v087NativeWaterReview**.
+That map tests standard Water shoreline configuration and native
+`UBuoyancyComponent` on a simple hull. It does not replace
+v07Terrain or the v08.6 baseline.
+See [native water review notes](../../../docs/WATERLAB_V087_NATIVE_WATER_REVIEW.md).
+
 Open the preferred v07Terrain map explicitly in UE 5.9. Press **Play**
 or **Simulate**. The saved map does not need regeneration.
 `WaterLabLagoon` and `WaterLabWaves` must load; both plugins are

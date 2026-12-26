@@ -33,6 +33,10 @@ An isolated vanilla UE Water baseline lives on
 `/Game/WaterLab_v086VanillaWater/L_WaterLab_v086VanillaWater`.
 That investigation is recorded in
 [WaterLab v08.6 vanilla water](WATERLAB_V086_VANILLA_WATER.md).
+An isolated native Water shoreline and buoyancy review lives on
+`/Game/WaterLab_v087NativeWaterReview/L_WaterLab_v087NativeWaterReview`.
+That investigation is recorded in
+[WaterLab v08.7 native water review](WATERLAB_V087_NATIVE_WATER_REVIEW.md).
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
