@@ -37,6 +37,10 @@ An isolated native Water shoreline and buoyancy review lives on
 `/Game/WaterLab_v087NativeWaterReview/L_WaterLab_v087NativeWaterReview`.
 That investigation is recorded in
 [WaterLab v08.7 native water review](WATERLAB_V087_NATIVE_WATER_REVIEW.md).
+An isolated native Water artistic tuning experiment lives on
+`/Game/WaterLab_v088NativeWaterArt/L_WaterLab_v088NativeWaterArt`.
+That experiment is recorded in
+[WaterLab v08.8 native water art](WATERLAB_V088_NATIVE_WATER_ART.md).
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery

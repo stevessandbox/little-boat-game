@@ -45,6 +45,13 @@ That map tests standard Water shoreline configuration and native
 v07Terrain or the v08.6 baseline.
 See [native water review notes](../../../docs/WATERLAB_V087_NATIVE_WATER_REVIEW.md).
 
+An isolated native Water artistic tuning experiment is
+**Content → WaterLab_v088NativeWaterArt → L_WaterLab_v088NativeWaterArt**.
+That map retunes duplicated native material instances and
+Gerstner assets on a copy of the v08.7 island. It does not
+replace v07Terrain or the v08.7 review.
+See [native water art notes](../../../docs/WATERLAB_V088_NATIVE_WATER_ART.md).
+
 Open the preferred v07Terrain map explicitly in UE 5.9. Press **Play**
 or **Simulate**. The saved map does not need regeneration.
 `WaterLabLagoon` and `WaterLabWaves` must load; both plugins are
