@@ -25,6 +25,10 @@ An isolated terrain-boundary investigation lives on
 `/Game/WaterLab_v084TerrainBoundary/L_WaterLab_v084TerrainBoundary`.
 That investigation is recorded in
 [WaterLab v08.4 terrain boundary](WATERLAB_V084_TERRAIN_BOUNDARY.md).
+An isolated hybrid-water investigation lives on
+`/Game/WaterLab_v085HybridWater/L_WaterLab_v085HybridWater`.
+That investigation is recorded in
+[WaterLab v08.5 hybrid water](WATERLAB_V085_HYBRID_WATER.md).
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
@@ -2192,3 +2196,19 @@ Same-session Play CSV, 720 frames, skip first 60:
 v08 GPU median / p95 4.634 / 5.308 ms; v08.1 4.418 / 5.163 ms.
 v07Terrain and v08LivingCoast hashes stayed unchanged. Stop for
 visual comparison against v08.
+
+## WaterLab v08.5 hybrid water (UE 5.9.0, 2026-12-26)
+
+This isolated map keeps the custom Gerstner lagoon as the visible
+surface and tests native Water queries and buoyancy against that
+surface. It does not replace
+`/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain`. Details,
+captures and remaining limits are in
+[WaterLab v08.5 hybrid water](WATERLAB_V085_HYBRID_WATER.md).
+
+Play recorded native query height equal to `SampleWaterSurface`.
+Crates and a simple eight-pontoon boat floated on that surface
+with native `UBuoyancyComponent` on the game thread. Async
+buoyancy, hidden Custom mesh overlap, and land rejection remain
+unproven or unsupported. v07Terrain, v08.1 and v08.4 hashes
+stayed unchanged. Stop for review.

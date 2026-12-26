@@ -1,0 +1,16 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "VersionName": "0.8.5",
+    "FriendlyName": "WaterLab Hybrid",
+    "Description": "Isolated v08.5 adapter that lets native Water queries and buoyancy follow the custom lagoon surface.",
+    "EnabledByDefault": true,
+    "CanContainContent": false,
+    "Modules": [
+        { "Name": "WaterLabHybrid", "Type": "Runtime", "LoadingPhase": "Default" }
+    ],
+    "Plugins": [
+        { "Name": "Water", "Enabled": true },
+        { "Name": "WaterLabLagoon", "Enabled": true }
+    ]
+}

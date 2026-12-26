@@ -26,6 +26,12 @@ That map is a review prototype. It does not replace v07Terrain,
 v08LivingCoast, v08.1SimpleBeach or v08.3ShallowWaves.
 See [terrain boundary notes](../../../docs/WATERLAB_V084_TERRAIN_BOUNDARY.md).
 
+An isolated hybrid-water investigation is
+**Content → WaterLab_v085HybridWater → L_WaterLab_v085HybridWater**.
+That map is a review prototype. It does not replace v07Terrain,
+v08.1SimpleBeach or v08.4TerrainBoundary.
+See [hybrid water notes](../../../docs/WATERLAB_V085_HYBRID_WATER.md).
+
 Open the preferred v07Terrain map explicitly in UE 5.9. Press **Play**
 or **Simulate**. The saved map does not need regeneration.
 `WaterLabLagoon` and `WaterLabWaves` must load; both plugins are
@@ -139,6 +145,18 @@ The generator refuses a populated `WaterLab_v084TerrainBoundary`
 folder and never writes the v07, v08, v08.1 or v08.3 reference
 maps. Rebuild only the isolated water material with
 `-Mode RebuildMaterial`.
+
+## Hybrid water investigation
+
+```powershell
+$tools = 'D:\GitHubRepos\little-boat-game\MyProject\Tools\WaterLab'
+$ue = 'D:\UnrealEngine\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+& "$tools\run_hybrid_water.ps1" -Editor $ue -Mode Play
+```
+
+Play writes `MyProject/Saved/WaterLab_v085HybridWater/`. The
+generator refuses a populated `WaterLab_v085HybridWater` folder
+and never writes the v07, v08.1 or v08.4 reference maps.
 
 ## Build
 
