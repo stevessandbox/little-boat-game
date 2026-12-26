@@ -14,14 +14,6 @@
 		{
 			"Name": "Water",
 			"Enabled": true
-		},
-		{
-			"Name": "NativeWaterLab",
-			"Enabled": true
-		},
-		{
-			"Name": "StylisedWaterLab",
-			"Enabled": true
 		}
 	]
 }

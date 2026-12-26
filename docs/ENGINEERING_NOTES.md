@@ -4,19 +4,21 @@ Keep this document current with significant implementation changes. Update the
 relevant sections, including verification and remaining limits. The
 [research findings](ENVIRONMENT_RESEARCH_FINDINGS.md) describe goals, not a
 list of shipped features. See the [water and world roadmap](WATER_AND_WORLD_IMPLEMENTATION_ROADMAP.md)
-for proposed work and acceptance criteria. Native Water evaluation NW01
-is recorded separately in [NW01 native ocean](NW01_NATIVE_OCEAN.md).
-The shoreline experiment is [NW02 shoreline](NW02_SHORELINE.md).
-The architecture investigation is [NW03 nearshore architecture](NW03_NEARSHORE_ARCHITECTURE_RESEARCH.md).
-The isolated nearshore wash experiment is [NW04 nearshore wash](NW04_NEARSHORE_WASH.md).
-The isolated wash-optics experiment is [NW04.1 water optics](NW041_WATER_OPTICS.md).
-The wash hang review is [NW04.1 review diagnostics](NW041_REVIEW_DIAGNOSTICS.md).
-The bounded wash time-recovery fix is [NW04.1 stability fix](NW041_STABILITY_FIX.md).
-The isolated horizon investigation is [NW05 horizon investigation](NW05_HORIZON_INVESTIGATION.md).
-The isolated stylised-water prototype is [SW01 stylised water prototype](SW01_STYLISED_WATER_PROTOTYPE.md).
+for proposed work and acceptance criteria. The architecture investigation is [NW03 nearshore architecture](NW03_NEARSHORE_ARCHITECTURE_RESEARCH.md).
+Retired WaterLab, NativeWaterLab and SW01 findings are consolidated in
+[water experiment history](WATER_EXPERIMENT_HISTORY.md).
+The preferred live water reference is
+`/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain`.
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
+
+On 2026-12-26 the working tree was cleaned back to the preferred
+reference `/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain`. Earlier
+WaterLab maps, NativeWaterLab and SW01 were removed from the active
+project. They remain recoverable from git history at `e1695b7`.
+The historical ownership list below is kept as a record of those
+retired packages.
 
 - **Approved v0.1:** `MyProject/Content/WaterLab/L_WaterLab.umap` and its
   nine sibling assets. Commit `8127033` contains the original packages and
@@ -2046,7 +2048,7 @@ shallow-water solve if review finds the straight front too rigid.
 
 NW01 is a separate native Water prototype, not a WaterLab revision.
 The map is `/Game/NativeWaterLab/L_NW01_Ocean`. Findings, measurements
-and known issues are in [NW01 native ocean](NW01_NATIVE_OCEAN.md).
+and known issues are in [water experiment history](WATER_EXPERIMENT_HISTORY.md).
 WaterLab maps, materials and wave plugins remain the records above.
 NW01 does not promote native Water over the custom lagoon.
 
@@ -2054,7 +2056,7 @@ NW01 does not promote native Water over the custom lagoon.
 
 NW02 is a separate shoreline experiment on
 `/Game/NativeWaterLab/L_NW02_Shoreline`. Findings, captures and
-limitations are in [NW02 shoreline](NW02_SHORELINE.md).
+limitations are in [water experiment history](WATER_EXPERIMENT_HISTORY.md).
 The island is a compact test fixture with a sandy beach, inlet, raised
 ridge and rocky shore. Native Water clips the ocean against that
 terrain. It does not simulate swash, wet sand or water crossing the
@@ -2074,7 +2076,7 @@ NW03 did not enable plugins, create maps or implement a solver.
 
 NW04 is a separate nearshore experiment on
 `/Game/NativeWaterLab/L_NW04_NearshoreWash`. Findings, captures and
-limitations are in [NW04 nearshore wash](NW04_NEARSHORE_WASH.md).
+limitations are in [water experiment history](WATER_EXPERIMENT_HISTORY.md).
 The native `WaterBodyOcean` remains the offshore water. Native Gerstner
 waves time a one-dimensional beach wash that advances, thins, retreats
 and leaves drying wet sand on one straight beach. The wash is painted
@@ -2090,14 +2092,14 @@ uncovered wetness for skipped time. Capture tools can still call
 
 NW04.1 is a separate optics experiment on
 `/Game/NativeWaterLab/L_NW041_WaterOptics`. Findings, captures and
-limitations are in [NW04.1 water optics](NW041_WATER_OPTICS.md).
+limitations are in [water experiment history](WATER_EXPERIMENT_HISTORY.md).
 NW04 remains the wash baseline. The NW04.1 sand material ignores the
 binary cover mask, keeps sand grain visible under a depth-tinted film,
 and adds moving beach normals from the published wave direction. The
 ocean join is closer than NW04, but ShoreClose still shows a seam.
 NW04.1 does not change the wash movement model and does not start
 NW04.2. The shared wash actor now uses the bounded time recovery
-recorded in [NW04.1 stability fix](NW041_STABILITY_FIX.md). After
+recorded in [water experiment history](WATER_EXPERIMENT_HISTORY.md). After
 unfocus, a frozen editor water clock can jump by tens of seconds;
 the wash recovered in 2.4–2.8 ms instead of rebuilding history.
 
@@ -2105,7 +2107,7 @@ the wash recovered in 2.4–2.8 ms instead of rebuilding history.
 
 NW05 is a separate horizon investigation on
 `/Game/NativeWaterLab/L_NW05_Horizon`. Findings, captures and
-limitations are in [NW05 horizon investigation](NW05_HORIZON_INVESTIGATION.md).
+limitations are in [water experiment history](WATER_EXPERIMENT_HISTORY.md).
 The jagged dark horizon band on NW01–NW04.1 is the join between the
 tessellated ocean and the native far mesh at the Water Zone edge.
 The original experiment saved a 4 km zone and Water Info resolution
@@ -2121,9 +2123,18 @@ does not promote the review settings.
 
 SW01 is a separate stylised-water prototype on
 `/Game/StylisedWaterLab/L_SW01_StylisedWater`. Findings, captures and
-limitations are in [SW01 stylised water prototype](SW01_STYLISED_WATER_PROTOTYPE.md).
+limitations are in [water experiment history](WATER_EXPERIMENT_HISTORY.md).
 The map uses a custom Single Layer Water ocean, four analytical
 waves, a 1 km near mesh and an undisplaced far plane. It does not
 use native Water bodies or Water Info textures. NativeWaterLab and
 WaterLab maps were left unchanged. SW01 does not start a production
 water migration.
+
+## 2026-12-26 cleanup
+
+The working tree now keeps
+`/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain` as the preferred
+water reference. Retired maps, captures and experiment plugins were
+removed. The cleanup inventory is
+[WaterLab cleanup manifest](WATERLAB_CLEANUP_MANIFEST.md).
+v07Terrain packages were not regenerated or restyled.

@@ -1,5 +1,11 @@
 # Little Boat Game — water and world implementation roadmap
 
+**Cleanup 2026-12-26:** the preferred live reference is
+`/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain`. Other WaterLab,
+NativeWaterLab and SW01 maps were retired from the working tree.
+Historical findings are in [water experiment history](WATER_EXPERIMENT_HISTORY.md).
+The remainder of this roadmap is unchanged.
+
 **Handover: WaterLab v0.6A connected wash, 2026-12-24.**
 Review the shallow wash on `/Game/WaterLab_v06A/L_WaterLab_v06A`. The
 wash is the lagoon's shallow film over the beach, using the current
@@ -54,14 +60,8 @@ connected wash. Do not start persistent wetness yet.
 - [Operational README](../MyProject/Tools/WaterLab/README.md): prerequisites, commands, captures and recovery.
 - [Engineering notes](ENGINEERING_NOTES.md): current defaults, derivations, measured results and historical decisions.
 - [Water study](WATER_RENDERING_STUDY.md) and [environment research](ENVIRONMENT_RESEARCH_FINDINGS.md): visual goals and candidate techniques, not a feature inventory.
-- [NW01 native ocean](NW01_NATIVE_OCEAN.md): isolated UE 5.9 native Water foundation on `/Game/NativeWaterLab/L_NW01_Ocean`. This evaluation does not replace the WaterLab handover above.
-- [NW02 shoreline](NW02_SHORELINE.md): isolated native Water shoreline test on `/Game/NativeWaterLab/L_NW02_Shoreline`. This experiment does not replace WaterLab or NW01.
 - [NW03 nearshore architecture](NW03_NEARSHORE_ARCHITECTURE_RESEARCH.md): architecture investigation of native Water and nearshore options. NW03 did not implement a solver.
-- [NW04 nearshore wash](NW04_NEARSHORE_WASH.md): isolated native-ocean beach wash on `/Game/NativeWaterLab/L_NW04_NearshoreWash`. One straight beach shows Gerstner-timed advance, retreat and drying wet sand. This experiment does not replace WaterLab, NW01 or NW02 and does not start NW05.
-- [NW04.1 water optics](NW041_WATER_OPTICS.md): isolated wash-optics experiment on `/Game/NativeWaterLab/L_NW041_WaterOptics`. The beach material keeps sand visible under a shallow film. The ocean join is still a remaining limitation. NW04 remains the wash baseline. This experiment does not start NW04.2.
-- [NW04.1 stability fix](NW041_STABILITY_FIX.md): live wash updates no longer reconstruct history from `t = 0` after a water-time jump. Recovery cost is one clamped integrate, independent of history length. NW04.2 remains unstarted.
-- [NW05 horizon investigation](NW05_HORIZON_INVESTIGATION.md): isolated native-ocean horizon investigation on `/Game/NativeWaterLab/L_NW05_Horizon`. The dark horizon band is the native near/far mesh join at the Water Zone edge. The original experiment used a 4 km zone and Water Info 8192. The current review map uses a 2 km zone and Water Info 4096. Settings are not promoted. NW04.2 remains unstarted.
-- [SW01 stylised water prototype](SW01_STYLISED_WATER_PROTOTYPE.md): isolated stylised-ocean prototype on `/Game/StylisedWaterLab/L_SW01_StylisedWater`. Custom Single Layer Water, four analytical waves, and no Water Info texture. NativeWaterLab maps are unchanged. This prototype does not replace the WaterLab handover above.
+- [Water experiment history](WATER_EXPERIMENT_HISTORY.md): consolidated findings from retired WaterLab, NativeWaterLab and SW01 maps.
 
 **Status language:** *implemented* means present in source/assets; *verified*
 means a specified test passed, not that every configuration works.
