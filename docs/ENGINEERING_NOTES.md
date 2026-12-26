@@ -21,6 +21,10 @@ An isolated shallow-wave investigation lives on
 `/Game/WaterLab_v083ShallowWaves/L_WaterLab_v083ShallowWaves`.
 That investigation is recorded in
 [WaterLab v08.3 shallow waves](WATERLAB_V083_SHALLOW_WAVES.md).
+An isolated terrain-boundary investigation lives on
+`/Game/WaterLab_v084TerrainBoundary/L_WaterLab_v084TerrainBoundary`.
+That investigation is recorded in
+[WaterLab v08.4 terrain boundary](WATERLAB_V084_TERRAIN_BOUNDARY.md).
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
