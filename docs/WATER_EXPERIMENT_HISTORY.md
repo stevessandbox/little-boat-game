@@ -116,10 +116,16 @@ foundation.
 
 v08 living coast refined v07 shoreline shading on an isolated map.
 v08.1 then removed that custom beach wash so the water could meet
-the sand through the existing surface and terrain. Neither map
-replaced v07Terrain. Details are in
-[WaterLab v08 living coast](WATERLAB_V08_LIVING_COAST.md) and
-[WaterLab v08.1 simple beach](WATERLAB_V081_SIMPLE_BEACH.md).
+the sand through the existing surface and terrain. v08.2 recorded
+that the remaining beach motion is unattenuated Gerstner coverage
+of the gentle shelf. v08.3 then tested isolated depth fades on
+that same wave model. None of these maps replaced v07Terrain.
+Details are in
+[WaterLab v08 living coast](WATERLAB_V08_LIVING_COAST.md),
+[WaterLab v08.1 simple beach](WATERLAB_V081_SIMPLE_BEACH.md),
+[WaterLab v08.2 beach diagnostics](WATERLAB_V082_BEACH_DIAGNOSTICS.md)
+and
+[WaterLab v08.3 shallow waves](WATERLAB_V083_SHALLOW_WAVES.md).
 
 ## Performance and memory lessons
 

@@ -4,6 +4,9 @@
 #include "DrawDebugHelpers.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 
 IMPLEMENT_MODULE(FDefaultModuleImpl, WaterLabLagoon)
@@ -62,6 +65,19 @@ void ALagoonSurface::BeginPlay()
         Run = MakeShared<FLagoonRun>();
         Run->Start(*this, Mode);
     }
+    float Parsed = 0.f;
+    if (FParse::Value(FCommandLine::Get(), TEXT("ShoalV="), Parsed))
+    {
+        VerticalShoal = Parsed;
+    }
+    if (FParse::Value(FCommandLine::Get(), TEXT("ShoalH="), Parsed))
+    {
+        HorizontalShoal = Parsed;
+    }
+    if (FParse::Value(FCommandLine::Get(), TEXT("ShoalDepthCm="), Parsed))
+    {
+        ShoalDepthCm = Parsed;
+    }
 #endif
     Publish();
 }
@@ -80,6 +96,32 @@ void ALagoonSurface::Tick(float DeltaSeconds)
     }
 #endif
     Publish();
+#if !UE_BUILD_SHIPPING
+    if (!bShoalDumped && SimulationSeconds >= 1.5 && FParse::Param(FCommandLine::Get(), TEXT("ShoalDump")))
+    {
+        bShoalDumped = true;
+        const TCHAR* Labels[] = {TEXT("offshore"), TEXT("beach"), TEXT("runup"), TEXT("inlet_bank"), TEXT("lake_shore"), TEXT("cliff")};
+        const FVector2D Points[] = {
+            FVector2D(-2200.f, -2800.f), FVector2D(-400.f, -2800.f), FVector2D(-200.f, -2800.f),
+            FVector2D(-1000.f, 185.f), FVector2D(1620.f, 735.f), FVector2D(35.f, 2480.f)
+        };
+        FString Json = TEXT("[\n");
+        for (int32 I = 0; I < 6; ++I)
+        {
+            FLabSurfaceSample Sample;
+            const bool bHit = SampleWaterSurface(FVector(Points[I].X, Points[I].Y, 0.f), Sample);
+            float Vert = 1.f, Horiz = 1.f;
+            ShoalFactors(Points[I], Vert, Horiz);
+            Json += FString::Printf(
+                TEXT("  {\"point\":\"%s\",\"x_cm\":%.1f,\"y_cm\":%.1f,\"hit\":%s,\"height_cm\":%.4f,\"vertical_factor\":%.4f,\"horizontal_factor\":%.4f,\"t\":%.3f}%s\n"),
+                Labels[I], Points[I].X, Points[I].Y, bHit ? TEXT("true") : TEXT("false"),
+                Sample.HeightCm, Vert, Horiz, SimulationSeconds, I == 5 ? TEXT("") : TEXT(","));
+        }
+        Json += TEXT("]\n");
+        const FString Path = FPaths::ProjectSavedDir() / TEXT("WaterLab_v083ShallowWaves") / TEXT("play_sample.json");
+        FFileHelper::SaveStringToFile(Json, *Path);
+    }
+#endif
     if (bShowProbes && WaterMID)
     {
         DrawProbes();
@@ -163,6 +205,49 @@ void ALagoonSurface::ApplyPublishedParameters(UMaterialInstanceDynamic& Dest) co
     Dest.SetVectorParameterValue(TEXT("WaterOrigin"),
         FLinearColor(float(Origin.X), float(Origin.Y), float(Origin.Z), GetActorRotation().Yaw));
     Dest.SetScalarParameterValue(TEXT("SurfaceSeconds"), float(SimulationSeconds));
+    Dest.SetScalarParameterValue(TEXT("VerticalShoal"), FMath::Clamp(VerticalShoal, 0.f, 1.f));
+    Dest.SetScalarParameterValue(TEXT("HorizontalShoal"), FMath::Clamp(HorizontalShoal, 0.f, 1.f));
+    Dest.SetScalarParameterValue(TEXT("ShoalDepthCm"), FMath::Max(ShoalDepthCm, 1.f));
+}
+
+float ALagoonSurface::SampleRestHeightCm(FVector2D LocalXYCm) const
+{
+    if (RestHeightN < 2 || RestHeightCm.Num() != RestHeightN * RestHeightN)
+    {
+        return 0.f;
+    }
+    const float Extent = 5000.f;
+    const float Step = (2.f * Extent) / float(RestHeightN - 1);
+    const float FX = FMath::Clamp((float(LocalXYCm.X) + Extent) / Step, 0.f, float(RestHeightN - 1));
+    const float FY = FMath::Clamp((float(LocalXYCm.Y) + Extent) / Step, 0.f, float(RestHeightN - 1));
+    const int32 X0 = FMath::Clamp(FMath::FloorToInt(FX), 0, RestHeightN - 1);
+    const int32 Y0 = FMath::Clamp(FMath::FloorToInt(FY), 0, RestHeightN - 1);
+    const int32 X1 = FMath::Min(X0 + 1, RestHeightN - 1);
+    const int32 Y1 = FMath::Min(Y0 + 1, RestHeightN - 1);
+    const float TX = FX - float(X0);
+    const float TY = FY - float(Y0);
+    const float Z00 = RestHeightCm[Y0 * RestHeightN + X0];
+    const float Z10 = RestHeightCm[Y0 * RestHeightN + X1];
+    const float Z01 = RestHeightCm[Y1 * RestHeightN + X0];
+    const float Z11 = RestHeightCm[Y1 * RestHeightN + X1];
+    return FMath::Lerp(FMath::Lerp(Z00, Z10, TX), FMath::Lerp(Z01, Z11, TX), TY);
+}
+
+void ALagoonSurface::ShoalFactors(FVector2D LocalXYCm, float& OutVertical, float& OutHorizontal) const
+{
+    OutVertical = 1.f;
+    OutHorizontal = 1.f;
+    const float Vertical = FMath::Clamp(VerticalShoal, 0.f, 1.f);
+    const float Horizontal = FMath::Clamp(HorizontalShoal, 0.f, 1.f);
+    if ((Vertical <= 0.f && Horizontal <= 0.f) || RestHeightN < 2)
+    {
+        return;
+    }
+    const float Depth = FMath::Max(-SampleRestHeightCm(LocalXYCm), 0.f);
+    const float T = FMath::Clamp(Depth / FMath::Max(ShoalDepthCm, 1.f), 0.f, 1.f);
+    const float Smooth = T * T * (3.f - 2.f * T);
+    OutVertical = FMath::Lerp(1.f, Smooth, Vertical);
+    OutHorizontal = FMath::Lerp(1.f, Smooth, Horizontal);
 }
 
 void ALagoonSurface::CopyPublishedWaves(FLinearColor OutPacked[4], float OutOmega[4], float& OutHarmonic,
@@ -189,22 +274,26 @@ bool ALagoonSurface::SampleWaterSurface(FVector WorldLocation, FLabSurfaceSample
     }
 
     FVector2D U = Target;
-    for (int32 Iteration = 0; Iteration < 6; ++Iteration)
+    const int32 Iterations = (VerticalShoal > 0.f || HorizontalShoal > 0.f) ? 8 : 6;
+    for (int32 Iteration = 0; Iteration < Iterations; ++Iteration)
     {
         FMapping M;
+        float Vert = 1.f, Horiz = 1.f;
+        ShoalFactors(U, Vert, Horiz);
         for (int32 I = 0; I < 4; ++I)
         {
             const FLinearColor& W = Packed[I];
             const FVector2D K(W.R, W.G);
             double S, C;
             FMath::SinCos(&S, &C, (K | U) + W.A);
-            const double Dz = W.B * C * (1 + 4 * Harmonic * S);
-            M.Height += W.B * (S + Harmonic * (2 * S * S - 1));
+            const float Amp = W.B * Vert;
+            const double Dz = Amp * C * (1 + 4 * Harmonic * S);
+            M.Height += Amp * (S + Harmonic * (2 * S * S - 1));
             M.Gradient += K * Dz;
             M.Speed -= Omega[I] * Dz;
             if (EffectiveRatio > 0)
             {
-                const FVector2D B = K * (EffectiveRatio * W.B / K.Size());
+                const FVector2D B = K * (EffectiveRatio * Horiz * Amp / K.Size());
                 M.Offset += B * C;
                 M.Drift += B * (Omega[I] * S);
                 M.XX -= B.X * K.X * S;

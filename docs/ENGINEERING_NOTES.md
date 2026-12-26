@@ -17,6 +17,10 @@ An isolated follow-up that removes the custom beach wash lives on
 `/Game/WaterLab_v081SimpleBeach/L_WaterLab_v081SimpleBeach`.
 That comparison is recorded in
 [WaterLab v08.1 simple beach](WATERLAB_V081_SIMPLE_BEACH.md).
+An isolated shallow-wave investigation lives on
+`/Game/WaterLab_v083ShallowWaves/L_WaterLab_v083ShallowWaves`.
+That investigation is recorded in
+[WaterLab v08.3 shallow waves](WATERLAB_V083_SHALLOW_WAVES.md).
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery

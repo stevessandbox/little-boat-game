@@ -69,6 +69,25 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Waves", meta=(ClampMin="0", ClampMax="1"))
     float WaveVariation = 0.f;
 
+    /** 0 keeps full Gerstner height. Values above 0 fade vertical displacement as rest depth goes to 0. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Waves", meta=(ClampMin="0", ClampMax="1"))
+    float VerticalShoal = 0.f;
+
+    /** 0 keeps full horizontal Gerstner displacement. Values above 0 fade it as rest depth goes to 0. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Waves", meta=(ClampMin="0", ClampMax="1"))
+    float HorizontalShoal = 0.f;
+
+    /** Rest-water depth, in cm, at which shoaling reaches full offshore amplitude. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Waves", meta=(ClampMin="1"))
+    float ShoalDepthCm = 100.f;
+
+    /** Row-major rest terrain Z in cm, covering the 100 m patch. Empty keeps the original unattenuated solve. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Waves")
+    TArray<float> RestHeightCm;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Waves", meta=(ClampMin="0"))
+    int32 RestHeightN = 0;
+
     UPROPERTY(VisibleInstanceOnly, Transient, Category="Waves")
     float EffectiveRatio = 0;
 
@@ -83,6 +102,11 @@ public:
     void CopyPublishedWaves(FLinearColor OutPacked[4], float OutOmega[4], float& OutHarmonic,
                             float& OutRatio, FVector& OutOrigin, float& OutYaw) const;
 
+    /** Rest terrain Z in local cm. Returns 0 when no height grid is assigned. */
+    float SampleRestHeightCm(FVector2D LocalXYCm) const;
+
+    void ShoalFactors(FVector2D LocalXYCm, float& OutVertical, float& OutHorizontal) const;
+
 private:
     friend struct FLagoonRun;
     void Publish();
@@ -90,6 +114,8 @@ private:
 
     UPROPERTY(Transient, DuplicateTransient)
     TObjectPtr<UMaterialInstanceDynamic> WaterMID;
+
+    bool bShoalDumped = false;
 
     FLinearColor Packed[4] = {};
     float Omega[4] = {};

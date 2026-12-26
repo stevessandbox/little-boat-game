@@ -14,6 +14,12 @@ That map is a comparison prototype against v08. It does not replace
 v07Terrain or v08LivingCoast.
 See [simple beach notes](../../../docs/WATERLAB_V081_SIMPLE_BEACH.md).
 
+An isolated shallow-wave investigation is
+**Content → WaterLab_v083ShallowWaves → L_WaterLab_v083ShallowWaves**.
+That map is a review prototype. It does not replace v07Terrain,
+v08LivingCoast or v08.1SimpleBeach.
+See [shallow wave notes](../../../docs/WATERLAB_V083_SHALLOW_WAVES.md).
+
 Open the preferred v07Terrain map explicitly in UE 5.9. Press **Play**
 or **Simulate**. The saved map does not need regeneration.
 `WaterLabLagoon` and `WaterLabWaves` must load; both plugins are
@@ -97,6 +103,23 @@ The generator refuses a populated `WaterLab_v081SimpleBeach` folder
 and never writes `WaterLab_v07Terrain` or `WaterLab_v08LivingCoast`.
 On this map the sand uses `M_Coast`. Rock contact stays on
 `MI_ContactRock`. `Shore Material` is unset.
+
+## Shallow-wave investigation
+
+```powershell
+$tools = 'D:\GitHubRepos\little-boat-game\MyProject\Tools\WaterLab'
+$ue = 'D:\UnrealEngine\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+& "$tools\run_shallow_waves.ps1" -Editor $ue -Mode Capture
+& "$tools\run_shallow_waves.ps1" -Editor $ue -Mode Motion
+& "$tools\run_shallow_waves.ps1" -Editor $ue -Mode PlayA
+& "$tools\run_shallow_waves.ps1" -Editor $ue -Mode PlayD
+```
+
+`Capture` writes `MyProject/Saved/WaterLab_v083ShallowWaves/`. The
+generator refuses a populated `WaterLab_v083ShallowWaves` folder
+and never writes the v07, v08 or v08.1 reference maps. Rebuild
+only the isolated water material with `-Mode RebuildMaterial`.
+Shoal scalars default to 0. PlayD passes `-ShoalV=0.85 -ShoalH=0.70`.
 
 ## Build
 
