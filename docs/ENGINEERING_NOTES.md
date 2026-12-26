@@ -13,6 +13,7 @@ The isolated wash-optics experiment is [NW04.1 water optics](NW041_WATER_OPTICS.
 The wash hang review is [NW04.1 review diagnostics](NW041_REVIEW_DIAGNOSTICS.md).
 The bounded wash time-recovery fix is [NW04.1 stability fix](NW041_STABILITY_FIX.md).
 The isolated horizon investigation is [NW05 horizon investigation](NW05_HORIZON_INVESTIGATION.md).
+The isolated stylised-water prototype is [SW01 stylised water prototype](SW01_STYLISED_WATER_PROTOTYPE.md).
 None of these change the WaterLab history below.
 
 ## WaterLab: ownership and recovery
@@ -2115,3 +2116,14 @@ remain unchanged. Low horizon cameras are continuous. The elevated
 25 m view still shows a pale horizon band. NW01 and later maps keep
 their original 512 m zone. NW05 does not start NW04.2 or NW05.2 and
 does not promote the review settings.
+
+## SW01 stylised water prototype
+
+SW01 is a separate stylised-water prototype on
+`/Game/StylisedWaterLab/L_SW01_StylisedWater`. Findings, captures and
+limitations are in [SW01 stylised water prototype](SW01_STYLISED_WATER_PROTOTYPE.md).
+The map uses a custom Single Layer Water ocean, four analytical
+waves, a 1 km near mesh and an undisplaced far plane. It does not
+use native Water bodies or Water Info textures. NativeWaterLab and
+WaterLab maps were left unchanged. SW01 does not start a production
+water migration.

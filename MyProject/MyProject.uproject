@@ -18,6 +18,10 @@
 		{
 			"Name": "NativeWaterLab",
 			"Enabled": true
+		},
+		{
+			"Name": "StylisedWaterLab",
+			"Enabled": true
 		}
 	]
 }
