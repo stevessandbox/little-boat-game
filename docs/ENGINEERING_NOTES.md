@@ -7,41 +7,106 @@ list of shipped features. See the [water and world roadmap](WATER_AND_WORLD_IMPL
 for proposed work and acceptance criteria. The architecture investigation is [NW03 nearshore architecture](NW03_NEARSHORE_ARCHITECTURE_RESEARCH.md).
 Retired WaterLab, NativeWaterLab and SW01 findings are consolidated in
 [water experiment history](WATER_EXPERIMENT_HISTORY.md).
-The preferred live water reference is
+
+## Current project state
+
+This section is the current baseline. Later sections keep measured
+history from earlier WaterLab, NativeWaterLab and SW01 work. Those
+later sections describe experiments. They are not a production
+contract.
+
+### Water architecture
+
+The preferred visual water reference remains
 `/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain`.
-An isolated shoreline refinement lives on
-`/Game/WaterLab_v08LivingCoast/L_WaterLab_v08LivingCoast`.
-That prototype is recorded in
-[WaterLab v08 living coast](WATERLAB_V08_LIVING_COAST.md).
-An isolated follow-up that removes the custom beach wash lives on
-`/Game/WaterLab_v081SimpleBeach/L_WaterLab_v081SimpleBeach`.
-That comparison is recorded in
-[WaterLab v08.1 simple beach](WATERLAB_V081_SIMPLE_BEACH.md).
-An isolated shallow-wave investigation lives on
-`/Game/WaterLab_v083ShallowWaves/L_WaterLab_v083ShallowWaves`.
-That investigation is recorded in
-[WaterLab v08.3 shallow waves](WATERLAB_V083_SHALLOW_WAVES.md).
-An isolated terrain-boundary investigation lives on
-`/Game/WaterLab_v084TerrainBoundary/L_WaterLab_v084TerrainBoundary`.
-That investigation is recorded in
-[WaterLab v08.4 terrain boundary](WATERLAB_V084_TERRAIN_BOUNDARY.md).
-An isolated hybrid-water investigation lives on
-`/Game/WaterLab_v085HybridWater/L_WaterLab_v085HybridWater`.
-That investigation is recorded in
-[WaterLab v08.5 hybrid water](WATERLAB_V085_HYBRID_WATER.md).
-An isolated vanilla UE Water baseline lives on
-`/Game/WaterLab_v086VanillaWater/L_WaterLab_v086VanillaWater`.
-That investigation is recorded in
-[WaterLab v08.6 vanilla water](WATERLAB_V086_VANILLA_WATER.md).
-An isolated native Water shoreline and buoyancy review lives on
-`/Game/WaterLab_v087NativeWaterReview/L_WaterLab_v087NativeWaterReview`.
-That investigation is recorded in
-[WaterLab v08.7 native water review](WATERLAB_V087_NATIVE_WATER_REVIEW.md).
-An isolated native Water artistic tuning experiment lives on
-`/Game/WaterLab_v088NativeWaterArt/L_WaterLab_v088NativeWaterArt`.
-That experiment is recorded in
+That map is the custom Gerstner lagoon with terrain-contact
+shading. It is the visual comparison for later isolated maps.
+
+Unreal Engine 5.9 native Water is a leading architectural
+candidate. It is not an unconditional final production decision.
+
+- v08.6 recorded the untouched native Water system on an isolated
+  island.
+- v08.7 established that native Water supports Water Bodies,
+  Water Info, underwater rendering, queries and basic native
+  pontoon buoyancy on a simple hull.
+- v08.8 explored artistic tuning with duplicated native water
+  material instances and Gerstner wave assets.
+- v08.8 Art B is the current promising native-water visual
+  configuration.
+- v08.8 remains an isolated experiment. It has not been promoted.
+
+Horizon artifacts remain a known, consciously deferred issue.
+They include the Water Zone / far-mesh join and the pale distant
+band recorded on native Water maps.
+
+Current unresolved native-water issues include beach terrain
+shape, the pale shallow-water band, jagged Water Info shoreline
+edges, and underwater visual development.
+
+Native Water findings and limits are in
+[WaterLab v08.6 vanilla water](WATERLAB_V086_VANILLA_WATER.md),
+[WaterLab v08.7 native water review](WATERLAB_V087_NATIVE_WATER_REVIEW.md)
+and
 [WaterLab v08.8 native water art](WATERLAB_V088_NATIVE_WATER_ART.md).
-None of these change the WaterLab history below.
+
+### Boat generation history
+
+The original WaterLab boat was generated with Python and Unreal
+Geometry Script.
+
+- [coast.py](../MyProject/Tools/WaterLab/coast.py), particularly
+  `boat()`, defines the original boat geometry: hull lofts, deck,
+  thwarts, mast, sail and pennant, in metres.
+- [build_lab.py](../MyProject/Tools/WaterLab/build_lab.py)
+  `bake()` converts that mesh into a Unreal Static Mesh through
+  Geometry Script. `build_terrain.py` and later custom-lagoon
+  builders call `coast.boat()` and `lab.bake("Boat", ...)`.
+- The original output is one combined Static Mesh, `SM_Boat`.
+  Hull, deck, mast and sail are one asset.
+
+That generator is historical WaterLab content. It is not a
+modular boat factory. Native Water reviews used a separate
+lab probe, `BP_NativeTestBoat`, which is also not a production
+boat.
+
+The reusable boat factory is a future milestone. It has not
+been implemented.
+
+### Current development direction
+
+The intended sequence is:
+
+1. Water and buoyancy foundations.
+2. Archipelago and environment foundations.
+3. Reusable boat factory.
+4. Expanded vessel types, propulsion, damage and wake systems.
+5. Crew and character systems at a later stage.
+
+These later stages are future work. They are not current
+implementation.
+
+## Current maps
+
+These folders exist under `MyProject/Content/` as of this
+consolidation:
+
+| Folder | Role |
+| --- | --- |
+| `WaterLab_v07Terrain` | Preferred visual water reference |
+| `WaterLab_v08LivingCoast` | Isolated v08 shoreline refinement |
+| `WaterLab_v081SimpleBeach` | Isolated simple-beach comparison |
+| `WaterLab_v083ShallowWaves` | Isolated shallow-wave investigation |
+| `WaterLab_v084TerrainBoundary` | Isolated terrain-boundary investigation |
+| `WaterLab_v085HybridWater` | Isolated hybrid query/buoyancy experiment |
+| `WaterLab_v086VanillaWater` | Isolated native Water baseline |
+| `WaterLab_v087NativeWaterReview` | Isolated native shoreline and buoyancy review |
+| `WaterLab_v088NativeWaterArt` | Isolated native artistic tuning; Art B is current |
+| `SailorPrototype` | Isolated sailor visual prototype |
+
+v08.2 is a diagnostic report on v08.1. It has no separate map.
+
+None of the isolated maps replace v07Terrain.
 
 ## WaterLab: ownership and recovery
 
@@ -49,8 +114,10 @@ On 2026-12-26 the working tree was cleaned back to the preferred
 reference `/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain`. Earlier
 WaterLab maps, NativeWaterLab and SW01 were removed from the active
 project. They remain recoverable from git history at `e1695b7`.
+Later isolated maps listed above were added after that cleanup.
 The historical ownership list below is kept as a record of those
-retired packages.
+retired packages. Those Content folders are not in the current
+working tree.
 
 - **Approved v0.1:** `MyProject/Content/WaterLab/L_WaterLab.umap` and its
   nine sibling assets. Commit `8127033` contains the original packages and
@@ -112,37 +179,26 @@ retired packages.
   uses a straight uniformly sloping beach and a moving-front
   representation. It is not a replacement for v0.8Beach or any
   earlier map.
-- **Source of truth:** [coast.py](../MyProject/Tools/WaterLab/coast.py) for
-  geometry and placement, [build_lab.py](../MyProject/Tools/WaterLab/build_lab.py)
-  for v0.3, shared factories and lighting, and
-  [build_lagoon.py](../MyProject/Tools/WaterLab/build_lagoon.py) for the v0.3.1
-  graph, bounds, actor and cameras. [build_blue.py](../MyProject/Tools/WaterLab/build_blue.py)
-  owns the v0.3.2 profile, graph and level. [build_float.py](../MyProject/Tools/WaterLab/build_float.py)
-  calls that generator with new root and map paths in a dedicated process,
-  then replaces the new `Boat proxy` and saves again. Require the final
-  `Floating boat built:` message, not just the intermediate blue lagoon save.
-  [build_shore.py](../MyProject/Tools/WaterLab/build_shore.py) owns the v0.5
-  shoreline materials, living shelf, `ALivingShore` actor and Shore camera.
-  [build_wash.py](../MyProject/Tools/WaterLab/build_wash.py) owns the v0.6A
-  wash material, shoreline band and `AShallowWash` actor.
-  [build_frontwash.py](../MyProject/Tools/WaterLab/build_frontwash.py) owns
-  the isolated wave-front wash experiment.
-  [build_frontwash_v5.py](../MyProject/Tools/WaterLab/build_frontwash_v5.py)
-  owns the separate v5 visibility and retreat revision.
-  [build_shorewash.py](../MyProject/Tools/WaterLab/build_shorewash.py)
-  owns the isolated moving-shoreline wash experiment.
-  [build_linewash.py](../MyProject/Tools/WaterLab/build_linewash.py)
-  owns the isolated original-waterline shoreline prototype.
-  [build_terrain.py](../MyProject/Tools/WaterLab/build_terrain.py)
-  owns the isolated terrain-contact prototype.
-  [build_beach.py](../MyProject/Tools/WaterLab/build_beach.py)
-  owns the isolated beach-sheet and overtopping prototype.
-  [build_swash.py](../MyProject/Tools/WaterLab/build_swash.py)
-  owns the isolated straight-beach swash prototype.
-  These generators live under
-  `MyProject/Tools/WaterLab/`. The saved packages are generated deliverables;
-  in-editor edits do not flow back to Python. Prototype overrides on the
-  working instance, then encode approved defaults in source and regenerate.
+- **Source of truth, current tree:**
+  [coast.py](../MyProject/Tools/WaterLab/coast.py) for geometry,
+  placement and the original `boat()` mesh;
+  [build_lab.py](../MyProject/Tools/WaterLab/build_lab.py) for shared
+  factories, `bake()` and lighting;
+  [build_lagoon.py](../MyProject/Tools/WaterLab/build_lagoon.py) and
+  [build_blue.py](../MyProject/Tools/WaterLab/build_blue.py) for the
+  retained lagoon graph used by v07Terrain;
+  [build_terrain.py](../MyProject/Tools/WaterLab/build_terrain.py) and
+  `terrain_lab.py` for the preferred visual reference.
+  Later isolated builders that still exist are
+  `build_living_coast.py`, `build_simple_beach.py`,
+  `build_shallow_waves.py`, `build_terrain_boundary.py`,
+  `build_hybrid_water.py`, `build_vanilla_water.py`,
+  `build_native_water_review.py` and `build_native_water_art.py`.
+  Retired builders such as `build_float.py`, `build_shore.py`,
+  `build_wash.py`, `build_beach.py` and `build_swash.py` are not in
+  the current Tools folder. Recover them with the matching historical
+  commit. The saved packages are generated deliverables; in-editor
+  edits do not flow back to Python.
 - `build()` creates a blank map in a dedicated editor process, refuses a
   populated destination and saves dirty content packages. It cannot merge
   edits or roll back partial builds. Rebuild in an isolated project copy;
@@ -155,12 +211,16 @@ in `MyProject/Config/DefaultEngine.ini`. Generation uses the engine's
 **PythonScriptPlugin, GeometryScripting and EditorScriptingUtilities** plus
 `-AllowCommandletRendering`; `-nullrhi` cannot compile these materials.
 The saved scene does not run the generator. No external art, third-party
-Python packages, Water Body plugin or engine patches are required.
-v0.3 adds `MyProject/Plugins/WaterLabWaves`. v0.3.1 adds `WaterLabLagoon`,
-which imports `FLabWaveProfile`, `FLabWave` and `FLabSurfaceSample` from
-that plugin but does not load any reference map or use its water actor.
-Both are enabled by default; build the Editor target before opening on a fresh
-checkout. Use VS 2022 C++ tools, Windows SDK and .NET Framework SDK. The
+Python packages or engine patches are required.
+`MyProject.uproject` enables the engine `Water` plugin and
+`ModelingToolsEditorMode`. v0.3 adds `MyProject/Plugins/WaterLabWaves`.
+v0.3.1 adds `WaterLabLagoon`, which imports `FLabWaveProfile`,
+`FLabWave` and `FLabSurfaceSample` from that plugin but does not load
+any reference map or use its water actor. Both WaterLab plugins are
+enabled by default. `WaterLabHybrid` and `SailorPrototype` are also
+present. Build the Editor target before opening on a fresh checkout.
+v07Terrain still needs `WaterLabLagoon` and `WaterLabWaves`. Native
+Water maps use the engine Water plugin. Use VS 2022 C++ tools, Windows SDK and .NET Framework SDK. The
 test host used MSVC 14.44, Windows SDK 10.0.26100.0 and a locally staged
 Microsoft .NET Framework 4.6.2 SDK via `UE_SDKS_ROOT` (ignored
 `MyProject/Saved/LabSDK`). This is a build prerequisite, not a game dependency.
@@ -494,9 +554,9 @@ linear vertex colours, two-sided, roughness `0.83`. Seeds 4 (blades) and 29
 
 ## Verification and limits
 
-See the [operational README](../MyProject/Tools/WaterLab/README.md) for build
-and `run_waves.ps1` commands. The older
-[capture_lab.py](../MyProject/Tools/WaterLab/capture_lab.py) is for v0.1/v0.2.
+See the [operational README](../MyProject/Tools/WaterLab/README.md) for
+current map paths and commands. Historical v0.1/v0.2 capture scripts
+are not in the current Tools folder.
 Capture v0.2 and `-WaterLabBaseline` separately with `-WaterLabMotion`.
 The script resolves `CameraActor` labels, waits for loading and 60 frames,
 then requests 1600 × 900 PNGs with a two-second delay per shot. Check fresh
@@ -2164,12 +2224,14 @@ water migration.
 
 ## 2026-12-26 cleanup
 
-The working tree now keeps
+The working tree then kept
 `/Game/WaterLab_v07Terrain/L_WaterLab_v07Terrain` as the preferred
 water reference. Retired maps, captures and experiment plugins were
 removed. The cleanup inventory is
 [WaterLab cleanup manifest](WATERLAB_CLEANUP_MANIFEST.md).
 v07Terrain packages were not regenerated or restyled.
+Later isolated maps from v08 through v08.8 were added after that
+cleanup. They do not replace v07Terrain.
 
 ## WaterLab v08 living coast (UE 5.9.0, 2026-12-26)
 
@@ -2224,3 +2286,57 @@ with native `UBuoyancyComponent` on the game thread. Async
 buoyancy, hidden Custom mesh overlap, and land rejection remain
 unproven or unsupported. v07Terrain, v08.1 and v08.4 hashes
 stayed unchanged. Stop for review.
+
+## WaterLab v08.2 beach diagnostics (UE 5.9.0, 2026-12-26)
+
+v08.2 is a diagnostic report on
+`/Game/WaterLab_v081SimpleBeach/L_WaterLab_v081SimpleBeach`.
+It has no separate map. Remaining beach motion is unattenuated
+Gerstner coverage of the gentle shelf. Details are in
+[WaterLab v08.2 beach diagnostics](WATERLAB_V082_BEACH_DIAGNOSTICS.md).
+
+## WaterLab v08.3 shallow waves (UE 5.9.0, 2026-12-26)
+
+This isolated map tests depth fades on the v08.1 Gerstner model.
+It does not replace v07Terrain. Details are in
+[WaterLab v08.3 shallow waves](WATERLAB_V083_SHALLOW_WAVES.md).
+
+## WaterLab v08.4 terrain boundary (UE 5.9.0, 2026-12-26)
+
+This isolated map tests a terrain-aware water clip on the same
+custom wave model. It does not replace v07Terrain. Details are in
+[WaterLab v08.4 terrain boundary](WATERLAB_V084_TERRAIN_BOUNDARY.md).
+
+## WaterLab v08.6 vanilla water (UE 5.9.0, 2026-12-26)
+
+This isolated map records the untouched UE 5.9 Water system on a
+compact island. Native Water Bodies, Water Info clipping,
+underwater rendering and default Gerstner waves work as a
+foundation. The default look is a bright plugin ocean. Default
+crate buoyancy sank. Horizon artifacts reappeared. The map is
+not promoted. Details are in
+[WaterLab v08.6 vanilla water](WATERLAB_V086_VANILLA_WATER.md).
+
+## WaterLab v08.7 native water review (UE 5.9.0, 2026-12-26)
+
+This isolated map reviews native shoreline configuration and
+native `UBuoyancyComponent` on a simple hull. Water Bodies,
+Water Info, underwater rendering, queries and basic pontoon
+buoyancy work after overlap, pontoon scale, force and spawn
+height are set. Gentle beaches remain carved terraces. Water
+Info edges remain jagged. Inlet boats can leave the channel.
+The map is not promoted. Details are in
+[WaterLab v08.7 native water review](WATERLAB_V087_NATIVE_WATER_REVIEW.md).
+
+## WaterLab v08.8 native water art (UE 5.9.0, 2026-12-26)
+
+This isolated map retunes duplicated native material instances
+and Gerstner assets on a copy of the v08.7 island. Art B is the
+current promising native-water visual configuration: richer
+turquoise-to-blue colour, softer specular, quieter foam, gentler
+ocean rolls and a calmer lake. Queries, underwater, clipping and
+basic buoyancy stayed intact. The pale shallow band, terrace
+beach, jagged Water Info edges and stock underwater look remain.
+Horizon artifacts remain deferred. The map is not promoted.
+v07Terrain remains the preferred visual reference. Details are in
+[WaterLab v08.8 native water art](WATERLAB_V088_NATIVE_WATER_ART.md).
