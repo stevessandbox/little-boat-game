@@ -121,6 +121,18 @@ Volume invalidated pontoon samples in Simulate and crashed Play.
 A rectangular interior plate did not keep the hull dry. Those
 interior probes were not promoted.
 
+A later 2026-12-28 isolated prototype under
+`/Game/BoatFactory/TernDryInterior/` tested hull-aware visual
+occlusion. An opaque liner generated from the Tern stations
+still showed water through the floorboards and cockpit when
+waves rose above the liner. A hull-shaped custom-stencil mask
+and duplicated lake materials kept the interior dry on the
+Depth500 lake, including troughs that flooded the baseline.
+Water remained visible outside the hull. Native buoyancy
+matched the Depth500 baseline. The prototype needs
+`r.CustomDepth 3` and was not promoted. Findings are in
+`MyProject/Saved/BoatFactory/TernDryInterior/REPORT.md`.
+
 ### Two-lake regional water boundary prototype
 
 A 2026-12-28 isolated prototype under `/Game/RegionalWater/`

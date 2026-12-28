@@ -178,6 +178,14 @@ parts, vary layouts, support boarding and tune loaded hulls before
 generalising. Neither `coast.boat()` nor `BP_NativeTestBoat` is
 the factory.
 
+An isolated 2026-12-28 dry-interior prototype under
+`/Game/BoatFactory/TernDryInterior/` kept the Tern cockpit
+visually dry with a hull-shaped custom-stencil mask and
+duplicated lake materials. An opaque liner was not sufficient.
+Native buoyancy stayed on the Depth500 baseline. The prototype
+was not promoted. See
+[the dry-interior report](../MyProject/Saved/BoatFactory/TernDryInterior/REPORT.md).
+
 Expanded vessel types, propulsion, damage and wakes follow
 the factory. Crew and character systems come later.
 
