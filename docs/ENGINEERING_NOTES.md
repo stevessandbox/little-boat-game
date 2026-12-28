@@ -121,6 +121,38 @@ Volume invalidated pontoon samples in Simulate and crashed Play.
 A rectangular interior plate did not keep the hull dry. Those
 interior probes were not promoted.
 
+### Two-lake regional water boundary prototype
+
+A 2026-12-28 isolated prototype under `/Game/RegionalWater/`
+placed two native lakes in one Water Zone with separate wave
+assets matching the Amp A and Amp B scales. The maps are
+`L_RegionalWater_TwoLakes` for an abutting boundary and
+`L_RegionalWater_TwoLakes_Overlap`, `_OverlapA` and `_OverlapB`
+for a 2400 cm overlap at different priorities. Measurements and
+captures are in `MyProject/Saved/RegionalWater/TwoLakes_REPORT.md`.
+
+- The Water Mesh tiles meet on one grid, but each tile is
+  displaced by its owning lake's waves. Different wave assets
+  produced an abrupt height step and a crack that exposed the
+  lakebed. With the same waves on both lakes, the join was
+  continuous.
+- `OverlapMaterialPriority` chooses the rendered owner of a
+  contested tile. Ties go to the body added later. The seam
+  follows tile edges, which can lie outside the overlap.
+- Buoyancy ignores that priority. Each pontoon uses the
+  overlapped body with the highest surface, and every pontoon
+  can use a body as soon as the hull touches it.
+- While crossing, the Tern sampled a different surface from the
+  one drawn beneath it. Sampled height and buoyancy force jumped
+  in one frame when the set of overlapped lakes changed.
+- `GetWaterSurfaceInfoAtLocation` returned the rest plane on
+  both lakes and does not show wave agreement.
+- Axis-aligned lake edges lying exactly on Water Mesh quadtree
+  split lines can drop the lake's tiles.
+
+Native Water is not sufficient for regional wave transitions.
+The prototype assets were not promoted.
+
 ### Current development direction
 
 The intended sequence is:
@@ -151,6 +183,7 @@ consolidation:
 | `WaterLab_v087NativeWaterReview` | Isolated native shoreline and buoyancy review |
 | `WaterLab_v088NativeWaterArt` | Isolated native artistic tuning; Art B is current |
 | `SailorPrototype` | Isolated sailor visual prototype |
+| `RegionalWater` | Isolated two-lake water boundary prototype |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 
