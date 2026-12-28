@@ -200,6 +200,11 @@ the factory. Crew and character systems come later.
 1. **Water and buoyancy foundations.** Current. v07Terrain
    remains the visual reference. Native Water v08.6–v08.8
    remain isolated investigations.
+   An isolated 2026-12-28 prototype showed that one native lake
+   can vary Gerstner amplitude smoothly across space for both
+   rendering and game-thread buoyancy. It is not a production
+   decision. See
+   [the ramp report](../MyProject/Saved/RegionalWaterRamp/REPORT.md).
 2. **Archipelago and environment foundations.** Proposed.
 3. **Reusable boat factory.** Tern prototyped; production milestone still ahead.
 4. **Expanded vessel types, propulsion, damage and wake

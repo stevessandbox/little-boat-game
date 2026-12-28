@@ -1,0 +1,16 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "VersionName": "0.1",
+    "FriendlyName": "Regional Water Ramp",
+    "Description": "Isolated prototype: spatial Gerstner amplitude ramp on one native Water Body Lake.",
+    "EnabledByDefault": true,
+    "CanContainContent": false,
+    "Modules": [
+        { "Name": "RegionalWaterRamp", "Type": "Runtime", "LoadingPhase": "Default" },
+        { "Name": "RegionalWaterRampEditor", "Type": "Editor", "LoadingPhase": "Default" }
+    ],
+    "Plugins": [
+        { "Name": "Water", "Enabled": true }
+    ]
+}

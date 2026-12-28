@@ -153,6 +153,25 @@ captures are in `MyProject/Saved/RegionalWater/TwoLakes_REPORT.md`.
 Native Water is not sufficient for regional wave transitions.
 The prototype assets were not promoted.
 
+### Spatial Gerstner amplitude ramp prototype
+
+A 2026-12-28 isolated prototype under `/Game/RegionalWaterRamp/`
+and the `RegionalWaterRamp` plugin tested one native lake whose
+wave amplitude follows a smooth world-space ramp from 0.25 to
+1.0. A lake component subclass scales the native wave
+attenuation, and project copies of the water materials apply the
+same ramp. Measurements are in
+`MyProject/Saved/RegionalWaterRamp/REPORT.md`.
+
+- The rendered surface stayed continuous. Rendered and CPU
+  heights both followed the ramp, and the CPU/GPU difference was
+  no larger than on a constant-amplitude control.
+- The unchanged Tern crossed the ramp both ways without a
+  height or force jump at the transition.
+- This covers game-thread buoyancy only. Async buoyancy does not
+  use the component's attenuation hook. The prototype was not
+  promoted.
+
 ### Current development direction
 
 The intended sequence is:
@@ -184,6 +203,7 @@ consolidation:
 | `WaterLab_v088NativeWaterArt` | Isolated native artistic tuning; Art B is current |
 | `SailorPrototype` | Isolated sailor visual prototype |
 | `RegionalWater` | Isolated two-lake water boundary prototype |
+| `RegionalWaterRamp` | Isolated spatial wave amplitude ramp prototype |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 
