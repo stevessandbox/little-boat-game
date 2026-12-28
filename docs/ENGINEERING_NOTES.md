@@ -85,6 +85,27 @@ an unloaded flotation check, not a production handling model or a
 decision to adopt native Water. The single convex collision hull
 does not model a walkable interior.
 
+A 2026-12-28 investigation recorded the current lake setup. The
+map assigns stock `/Water/Waves/GerstnerWaves_Lake` and
+`Water_Material_Lake`, not v08.8 Art B. Default lake waves are
+16 Gerstner components, amplitude 4 to 80 cm, max height
+508.125 cm, steepness 0.20 to 0.40. Physics queries on this
+Landscape-free lake use the default spline depth of 150 cm, while
+the Water Info lakebed is 500 cm deep. After settling, the hull
+heave follows the sampled water closely; pitch and roll stay
+small. Dark crest patches on Play captures are pinched Gerstner
+shading on a continuous mesh, not missing water tiles. No wave,
+material, or buoyancy fix was applied in that investigation.
+
+A later 2026-12-28 isolated experiment duplicated the lake as
+`/Game/BoatFactory/Tern/L_FloatTest_Depth500` and changed only
+spline depth from 150 cm to 500 cm. Query depth and pontoon
+depths then reported 500 cm. Sampled wave span rose from 45 cm
+to 129 cm and matched the estimated 500 cm render attenuation.
+Heave still followed the sampled surface, with about 0.11 s lag.
+Pitch and roll increased, and immersion varied more. Calm
+flotation was unchanged. The experiment map was not promoted.
+
 ### Current development direction
 
 The intended sequence is:
