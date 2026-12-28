@@ -106,6 +106,21 @@ Heave still followed the sampled surface, with about 0.11 s lag.
 Pitch and roll increased, and immersion varied more. Calm
 flotation was unchanged. The experiment map was not promoted.
 
+A later 2026-12-28 isolated experiment duplicated Depth500 and
+stock lake waves into `/Game/BoatFactory/TernScale/`. Amplitude
+was scaled to 25%, 40% and 55% while wavelength, count, wind,
+spread, seed, steepness, material, 500 cm depth and Tern
+buoyancy stayed unchanged. Sampled water span scaled with
+amplitude. Heave still followed the sampled surface with about
+0.11 s lag. The 40% map is the most promising isolated
+small-rowboat candidate; nothing was promoted. Play stills also
+showed rendered water inside the open Tern on the stock Depth500
+lake. Smaller waves can hide that interior water from the
+gameplay camera without solving it. A Water Body Exclusion
+Volume invalidated pontoon samples in Simulate and crashed Play.
+A rectangular interior plate did not keep the hull dry. Those
+interior probes were not promoted.
+
 ### Current development direction
 
 The intended sequence is:
