@@ -145,6 +145,15 @@ development.
 No production archipelago exists yet. WaterLab islands are
 review test beds.
 
+An isolated 2026-12-29 prototype under
+`/Game/Archipelago/Prototype01/` built one main island and
+two smaller islands on a shared shallow shelf, using the
+existing native water foundation. It is a scale and
+composition study. It is not a production world, not a
+procedural generator, and not a promotion of native Water.
+See
+[the prototype report](../MyProject/Saved/Archipelago/Prototype01/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
@@ -220,6 +229,8 @@ the factory. Crew and character systems come later.
    decision. See
    [the ramp report](../MyProject/Saved/RegionalWaterRamp/REPORT.md).
 2. **Archipelago and environment foundations.** Proposed.
+   An isolated Prototype 01 exists for visual review. It is
+   not a production decision.
 3. **Reusable boat factory.** Tern prototyped; production milestone still ahead.
 4. **Expanded vessel types, propulsion, damage and wake
    systems.** Proposed, after the factory.

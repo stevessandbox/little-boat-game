@@ -224,6 +224,30 @@ The intended sequence is:
 These later stages are future work. They are not current
 implementation.
 
+### Archipelago Prototype 01
+
+A 2026-12-29 isolated environment prototype lives under
+`/Game/Archipelago/Prototype01/`. The review map is
+`L_Archipelago_01`. It uses the existing native Landscape,
+Water Zone and Water Body Ocean setup, stock ocean material
+and stock ocean waves. Landscape brushes are off so the
+authored underwater shelf is preserved.
+
+The map places one main island and two smaller islands on a
+shared shallow shelf, with a gradual slope into deeper outer
+water. Placeholder vegetation and landmarks are organised by
+island folder so later sailing and exploration representations
+could share identity. Tern is present only as a scale
+reference. Native queries and Tern buoyancy remained intact
+on the isolated map. The prototype was not promoted. Findings
+are in
+`MyProject/Saved/Archipelago/Prototype01/REPORT.md`.
+
+The native ocean spline is a Water Info hole. A coast-sized
+spline around the whole group left the inner archipelago dry.
+This map uses a tiny off-map hole and lets landscape Water
+Info clipping define the shores.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -243,6 +267,12 @@ consolidation:
 | `SailorPrototype` | Isolated sailor visual prototype |
 | `RegionalWater` | Isolated two-lake water boundary prototype |
 | `RegionalWaterRamp` | Isolated spatial wave amplitude ramp prototype |
+| `BoatFactory/Tern` | Isolated rowboat prototype |
+| `BoatFactory/TernDryInterior` | Isolated dry-interior stencil prototype |
+| `BoatFactory/TernWaterLook` | Isolated Tern water-look maps |
+| `BoatFactory/StylisedWater` | Isolated stylised water and foam prototype |
+| `BoatFactory/PainterlyWater` | Isolated painterly water prototype |
+| `Archipelago/Prototype01` | Isolated archipelago environment prototype |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 
