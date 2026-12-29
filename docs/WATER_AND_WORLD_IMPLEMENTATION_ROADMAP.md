@@ -154,6 +154,22 @@ procedural generator, and not a promotion of native Water.
 See
 [the prototype report](../MyProject/Saved/Archipelago/Prototype01/REPORT.md).
 
+An isolated 2026-12-29 Prototype 02 under
+`/Game/Archipelago/Prototype02/` keeps that geography and
+native water foundation, and revises island shape, cliffs,
+vegetation, lighting, shoreline composition and ocean
+colour. It is not a production world and not a promotion of
+native Water. See
+[the Prototype 02 report](../MyProject/Saved/Archipelago/Prototype02/REPORT.md).
+
+An isolated 2026-12-29 Island Style Prototype 01 under
+`/Game/IslandStyle/Prototype01/` studies one island as a
+visual language for later riverbank and swamp terrain. It
+uses Landscape plus sculpted rock and vegetation meshes. It
+is not a swamp world, not a production kit, and not a
+promotion of native Water. See
+[the Island Style report](../MyProject/Saved/IslandStyle/Prototype01/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
@@ -229,8 +245,9 @@ the factory. Crew and character systems come later.
    decision. See
    [the ramp report](../MyProject/Saved/RegionalWaterRamp/REPORT.md).
 2. **Archipelago and environment foundations.** Proposed.
-   An isolated Prototype 01 exists for visual review. It is
-   not a production decision.
+   Isolated Archipelago Prototype 01, Archipelago Prototype 02
+   and Island Style Prototype 01 exist for visual review.
+   They are not a production decision.
 3. **Reusable boat factory.** Tern prototyped; production milestone still ahead.
 4. **Expanded vessel types, propulsion, damage and wake
    systems.** Proposed, after the factory.

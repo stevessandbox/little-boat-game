@@ -248,6 +248,32 @@ spline around the whole group left the inner archipelago dry.
 This map uses a tiny off-map hole and lets landscape Water
 Info clipping define the shores.
 
+### Archipelago Prototype 02
+
+A 2026-12-29 isolated visual iteration lives under
+`/Game/Archipelago/Prototype02/`. The review map is
+`L_Archipelago_02`. Prototype 01 was left unchanged. The
+underwater shelf, three-island arrangement, native Water
+Zone, Water Body Ocean, Gerstner ocean waves, queries and
+Tern buoyancy were preserved. Ocean colour uses duplicated
+Prototype 02 material instances. Stock Water plugin
+materials were not modified. The prototype was not
+promoted. Findings are in
+`MyProject/Saved/Archipelago/Prototype02/REPORT.md`.
+
+### Island Style Prototype 01
+
+A 2026-12-29 isolated island art-style study lives under
+`/Game/IslandStyle/Prototype01/`. The review map is
+`L_IslandStyle_01`. Archipelago Prototype 01 and Prototype 02
+were left unchanged. The study uses Landscape for island mass
+and water queries, plus unique sculpted rock, cliff and
+vegetation meshes. Ocean colour uses duplicated Island Style
+material instances in the Prototype 02 bluer direction. Stock
+Water plugin materials were not modified. The prototype was
+not promoted. Findings are in
+`MyProject/Saved/IslandStyle/Prototype01/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -273,6 +299,8 @@ consolidation:
 | `BoatFactory/StylisedWater` | Isolated stylised water and foam prototype |
 | `BoatFactory/PainterlyWater` | Isolated painterly water prototype |
 | `Archipelago/Prototype01` | Isolated archipelago environment prototype |
+| `Archipelago/Prototype02` | Isolated archipelago visual iteration |
+| `IslandStyle/Prototype01` | Isolated island art-style study |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 
