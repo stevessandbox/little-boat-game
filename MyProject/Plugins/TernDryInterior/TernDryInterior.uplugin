@@ -1,0 +1,12 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "VersionName": "0.1",
+    "FriendlyName": "Tern Dry Interior",
+    "Description": "Map-local Custom Depth stencil setup for the isolated Tern dry-interior prototype.",
+    "EnabledByDefault": true,
+    "CanContainContent": false,
+    "Modules": [
+        { "Name": "TernDryInterior", "Type": "Runtime", "LoadingPhase": "Default" }
+    ]
+}

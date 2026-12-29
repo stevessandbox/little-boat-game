@@ -182,9 +182,15 @@ An isolated 2026-12-28 dry-interior prototype under
 `/Game/BoatFactory/TernDryInterior/` kept the Tern cockpit
 visually dry with a hull-shaped custom-stencil mask and
 duplicated lake materials. An opaque liner was not sufficient.
-Native buoyancy stayed on the Depth500 baseline. The prototype
-was not promoted. See
-[the dry-interior report](../MyProject/Saved/BoatFactory/TernDryInterior/REPORT.md).
+Native buoyancy stayed on the Depth500 baseline. The clip
+needs `r.CustomDepth 3` so Custom Stencil is cleared and
+written. A 2026-12-29 map-local setup actor now enables that
+mode on `L_DryInterior_Stencil` and `L_WaterLook_DryTuned`
+without changing `DefaultEngine.ini`. The prototype was not
+promoted. See
+[the dry-interior report](../MyProject/Saved/BoatFactory/TernDryInterior/REPORT.md)
+and
+[the stencil setup report](../MyProject/Saved/BoatFactory/TernWaterLook/StencilSetup01/REPORT.md).
 
 Expanded vessel types, propulsion, damage and wakes follow
 the factory. Crew and character systems come later.

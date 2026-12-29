@@ -133,6 +133,33 @@ matched the Depth500 baseline. The prototype needs
 `r.CustomDepth 3` and was not promoted. Findings are in
 `MyProject/Saved/BoatFactory/TernDryInterior/REPORT.md`.
 
+The dry-interior clip reads Custom Stencil. Engine default
+`r.CustomDepth=1` produces Custom Depth without clearing or
+writing stencil, so Single Layer Water can discard water in a
+screen-space dither and draw lake water inside the boat. Mode
+`3` is the only setting that enables stencil clears and writes.
+World Settings has no Custom Depth field, and a Level Blueprint
+`BeginPlay` command would not run in editor free-look.
+`DefaultEngine.ini` still leaves the project default unchanged.
+
+A 2026-12-29 isolated setup places `DryInteriorStencilSetup`
+from the `TernDryInterior` plugin on the stencil maps that
+need it: `/Game/BoatFactory/TernDryInterior/L_DryInterior_Stencil`
+and `/Game/BoatFactory/TernWaterLook/L_WaterLook_DryTuned`.
+The actor sets `r.CustomDepth=3` on construction and editor
+tick, including free-look, and again on Play. When the last
+loaded world that contains that actor is cleaned up, the
+previous value is restored. Opening those maps no longer
+needs a manual console command. Unrelated maps such as
+`L_DryInterior_Opaque`, `L_WaterLook_Tuned`, and
+`L_FloatTest_Depth500` stay at the restored default.
+`/Game/BoatFactory/StylisedWater/L_Stylised_Tern` and
+`/Game/BoatFactory/PainterlyWater/L_Painterly_Tern` also use
+the dry-interior mask and still need a later approved placement
+if those maps should enable stencil automatically. Findings
+are in
+`MyProject/Saved/BoatFactory/TernWaterLook/StencilSetup01/REPORT.md`.
+
 ### Two-lake regional water boundary prototype
 
 A 2026-12-28 isolated prototype under `/Game/RegionalWater/`
