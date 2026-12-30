@@ -327,6 +327,17 @@ major and secondary scales, and `M_Basalt05` adds sparse
 hairline detail. The prototype was not promoted. See
 `MyProject/Saved/IslandStyle/Prototype05/REPORT.md`.
 
+### Island Style Prototype 06
+
+A 2026-12-30 ground and vegetation polish lives under
+`/Game/IslandStyle/Prototype06/`.
+`L_ShelteredIsle_GroundPolish` is a copy of the Prototype 05
+map. It replaces the card-based grass and ground cover with
+modelled 3D blades and small plants placed as native Nanite
+foliage instances, and gives the landscape a new forest-floor
+material. The prototype was not promoted. See
+`MyProject/Saved/IslandStyle/Prototype06/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -358,6 +369,7 @@ consolidation:
 | `IslandStyle/Prototype03` | Isolated sheltered-isle art-direction study |
 | `IslandStyle/Prototype04` | Isolated volcanic rock polish of Prototype 03 |
 | `IslandStyle/Prototype05` | Isolated rock fracture refinement of Prototype 04 |
+| `IslandStyle/Prototype06` | Isolated ground and grass polish of Prototype 05 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 

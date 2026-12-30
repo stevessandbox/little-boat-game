@@ -198,6 +198,12 @@ formations of Prototype 04 in `/Game/IslandStyle/Prototype05/`.
 It is not promoted. See
 [the Prototype 05 report](../MyProject/Saved/IslandStyle/Prototype05/REPORT.md).
 
+Island Style Prototype 06 adds modelled 3D grass, instanced
+ground cover and a forest-floor material to a copy of
+Prototype 05 in `/Game/IslandStyle/Prototype06/`. It is not
+promoted. See
+[the Prototype 06 report](../MyProject/Saved/IslandStyle/Prototype06/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
