@@ -304,6 +304,19 @@ material instances. The prototype was not promoted. Findings
 and the recommended asset workflow are in
 `MyProject/Saved/IslandStyle/Prototype03/REPORT.md`.
 
+### Island Style Prototype 04
+
+A 2026-12-30 rock polish pass lives under
+`/Game/IslandStyle/Prototype04/`. `L_ShelteredIsle_RockPolish`
+is a copy of `L_ShelteredIsle_Art03` in which only the rock
+meshes and basalt material are replaced. The meshes keep the
+Prototype 03 forms and add individually carved fractures.
+`M_Basalt04` reads cavity depth from UV0, so it pairs only
+with the Prototype 04 meshes. Water, terrain and foliage in
+the copy still reference Prototype 03 assets. The prototype
+was not promoted. See
+`MyProject/Saved/IslandStyle/Prototype04/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -332,6 +345,8 @@ consolidation:
 | `Archipelago/Prototype02` | Isolated archipelago visual iteration |
 | `IslandStyle/Prototype01` | Isolated island art-style study |
 | `IslandStyle/Prototype02` | Isolated sheltered-isle art-style study |
+| `IslandStyle/Prototype03` | Isolated sheltered-isle art-direction study |
+| `IslandStyle/Prototype04` | Isolated volcanic rock polish of Prototype 03 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 

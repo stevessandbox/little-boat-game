@@ -187,6 +187,12 @@ future island and swamp assets. It is not a swamp world, not
 a production kit, and not a promotion of native Water. See
 [the Prototype 03 report](../MyProject/Saved/IslandStyle/Prototype03/REPORT.md).
 
+Island Style Prototype 04, also from 2026-12-30, refines only
+the rock surfaces, fractures and basalt material of that
+island in `/Game/IslandStyle/Prototype04/`. It is not
+promoted. See
+[the Prototype 04 report](../MyProject/Saved/IslandStyle/Prototype04/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
