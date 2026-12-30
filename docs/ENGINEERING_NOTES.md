@@ -338,6 +338,19 @@ foliage instances, and gives the landscape a new forest-floor
 material. The prototype was not promoted. See
 `MyProject/Saved/IslandStyle/Prototype06/REPORT.md`.
 
+### Island Style Prototype 07
+
+A 2026-12-30 ground integration pass lives under
+`/Game/IslandStyle/Prototype07/`.
+`L_ShelteredIsle_GroundIntegration` is a copy of the
+Prototype 06 map. Grass transitions are wider and clustered,
+and the ground mask is measured from the placed grass. The
+eleven ground-standing trees use site-fitted meshes whose
+roots follow the sampled landscape. Grass and ground cover
+still use the Prototype 06 foliage types. The prototype was
+not promoted. See
+`MyProject/Saved/IslandStyle/Prototype07/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -370,6 +383,7 @@ consolidation:
 | `IslandStyle/Prototype04` | Isolated volcanic rock polish of Prototype 03 |
 | `IslandStyle/Prototype05` | Isolated rock fracture refinement of Prototype 04 |
 | `IslandStyle/Prototype06` | Isolated ground and grass polish of Prototype 05 |
+| `IslandStyle/Prototype07` | Isolated ground and root integration of Prototype 06 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 

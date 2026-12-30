@@ -204,6 +204,11 @@ Prototype 05 in `/Game/IslandStyle/Prototype06/`. It is not
 promoted. See
 [the Prototype 06 report](../MyProject/Saved/IslandStyle/Prototype06/REPORT.md).
 
+Island Style Prototype 07 refines grass-to-soil transitions
+and fits tree roots to the terrain in a copy of Prototype 06
+under `/Game/IslandStyle/Prototype07/`. It is not promoted. See
+[the Prototype 07 report](../MyProject/Saved/IslandStyle/Prototype07/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
