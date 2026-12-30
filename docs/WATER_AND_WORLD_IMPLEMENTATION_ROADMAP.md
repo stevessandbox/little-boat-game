@@ -193,6 +193,11 @@ island in `/Game/IslandStyle/Prototype04/`. It is not
 promoted. See
 [the Prototype 04 report](../MyProject/Saved/IslandStyle/Prototype04/REPORT.md).
 
+Island Style Prototype 05 reworks the fractures on the large
+formations of Prototype 04 in `/Game/IslandStyle/Prototype05/`.
+It is not promoted. See
+[the Prototype 05 report](../MyProject/Saved/IslandStyle/Prototype05/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.

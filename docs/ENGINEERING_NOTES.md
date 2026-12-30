@@ -317,6 +317,16 @@ the copy still reference Prototype 03 assets. The prototype
 was not promoted. See
 `MyProject/Saved/IslandStyle/Prototype04/REPORT.md`.
 
+### Island Style Prototype 05
+
+A 2026-12-30 fracture refinement lives under
+`/Game/IslandStyle/Prototype05/`. `L_ShelteredIsle_Fractures`
+is a copy of the Prototype 04 map with the eight large
+formations replaced. Fractures are pressed into the mesh in
+major and secondary scales, and `M_Basalt05` adds sparse
+hairline detail. The prototype was not promoted. See
+`MyProject/Saved/IslandStyle/Prototype05/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -347,6 +357,7 @@ consolidation:
 | `IslandStyle/Prototype02` | Isolated sheltered-isle art-style study |
 | `IslandStyle/Prototype03` | Isolated sheltered-isle art-direction study |
 | `IslandStyle/Prototype04` | Isolated volcanic rock polish of Prototype 03 |
+| `IslandStyle/Prototype05` | Isolated rock fracture refinement of Prototype 04 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 
