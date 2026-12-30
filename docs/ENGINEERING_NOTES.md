@@ -274,6 +274,36 @@ Water plugin materials were not modified. The prototype was
 not promoted. Findings are in
 `MyProject/Saved/IslandStyle/Prototype01/REPORT.md`.
 
+### Island Style Prototype 02
+
+A 2026-12-30 isolated island art-style study lives under
+`/Game/IslandStyle/Prototype02/`. The review map is
+`L_ShelteredIsle`. Island Style Prototype 01 and Archipelago
+Prototype 01 and Prototype 02 were left unchanged. The study
+keeps the hybrid Landscape plus sculpted-mesh approach, and
+revises the island into a lush interior, a dark volcanic
+perimeter with arches and tide pools, and a single golden
+beach entrance. Rock and foliage meshes use shared vertices,
+welding, PN tessellation and smoothing. Ocean colour uses
+duplicated Prototype 02 material instances. Stock Water
+plugin materials were not modified. The prototype was not
+promoted. Findings are in
+`MyProject/Saved/IslandStyle/Prototype02/REPORT.md`.
+
+### Island Style Prototype 03
+
+A 2026-12-30 isolated art-direction study of The Sheltered
+Isle lives under `/Game/IslandStyle/Prototype03/`. The review
+map is `L_ShelteredIsle_Art03`. Earlier prototypes were left
+unchanged. Rock formations are carved from individually
+placed, plane-cut masses in a signed distance field and
+finished in Blender. Vegetation uses a shared masked texture
+atlas. Terrain, placement and cameras are authored in
+`layout_art03.py`. Ocean colour uses duplicated Prototype 03
+material instances. The prototype was not promoted. Findings
+and the recommended asset workflow are in
+`MyProject/Saved/IslandStyle/Prototype03/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -301,6 +331,7 @@ consolidation:
 | `Archipelago/Prototype01` | Isolated archipelago environment prototype |
 | `Archipelago/Prototype02` | Isolated archipelago visual iteration |
 | `IslandStyle/Prototype01` | Isolated island art-style study |
+| `IslandStyle/Prototype02` | Isolated sheltered-isle art-style study |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 

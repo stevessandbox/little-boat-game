@@ -170,6 +170,23 @@ is not a swamp world, not a production kit, and not a
 promotion of native Water. See
 [the Island Style report](../MyProject/Saved/IslandStyle/Prototype01/REPORT.md).
 
+An isolated 2026-12-30 Island Style Prototype 02 under
+`/Game/IslandStyle/Prototype02/` studies The Sheltered Isle:
+a lush interior, a dark volcanic perimeter with arches and
+tide pools, and one golden beach entrance. It keeps the
+hybrid Landscape and sculpted-mesh approach. It is not a
+swamp world, not a production kit, and not a promotion of
+native Water. See
+[the Sheltered Isle report](../MyProject/Saved/IslandStyle/Prototype02/REPORT.md).
+
+An isolated 2026-12-30 Island Style Prototype 03 under
+`/Game/IslandStyle/Prototype03/` revisits The Sheltered Isle
+with carved volcanic formations, textured vegetation and a
+hand-composed layout. It records a recommended workflow for
+future island and swamp assets. It is not a swamp world, not
+a production kit, and not a promotion of native Water. See
+[the Prototype 03 report](../MyProject/Saved/IslandStyle/Prototype03/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
@@ -245,9 +262,8 @@ the factory. Crew and character systems come later.
    decision. See
    [the ramp report](../MyProject/Saved/RegionalWaterRamp/REPORT.md).
 2. **Archipelago and environment foundations.** Proposed.
-   Isolated Archipelago Prototype 01, Archipelago Prototype 02
-   and Island Style Prototype 01 exist for visual review.
-   They are not a production decision.
+   Isolated Archipelago Prototype 01, Archipelago Prototype 02,
+   and Island Style Prototypes 01, 02 and 03 exist for visual review. They are not a production decision.
 3. **Reusable boat factory.** Tern prototyped; production milestone still ahead.
 4. **Expanded vessel types, propulsion, damage and wake
    systems.** Proposed, after the factory.
