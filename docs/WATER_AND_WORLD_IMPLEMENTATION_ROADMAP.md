@@ -209,6 +209,11 @@ and fits tree roots to the terrain in a copy of Prototype 06
 under `/Game/IslandStyle/Prototype07/`. It is not promoted. See
 [the Prototype 07 report](../MyProject/Saved/IslandStyle/Prototype07/REPORT.md).
 
+Island Style Prototype 08 joins tree trunks and roots into
+continuous geometry in a copy of Prototype 07 under
+`/Game/IslandStyle/Prototype08/`. It is not promoted. See
+[the Prototype 08 report](../MyProject/Saved/IslandStyle/Prototype08/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.

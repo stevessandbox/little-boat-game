@@ -351,6 +351,19 @@ still use the Prototype 06 foliage types. The prototype was
 not promoted. See
 `MyProject/Saved/IslandStyle/Prototype07/REPORT.md`.
 
+### Island Style Prototype 08
+
+A 2026-12-31 tree root integration pass lives under
+`/Game/IslandStyle/Prototype08/`.
+`L_ShelteredIsle_RootIntegration` is a copy of the
+Prototype 07 map. Each of the eleven ground-standing trees
+has a new mesh in which the trunk and its terrain-fitted
+roots form one continuous surface. A derived tree material
+projects the existing bark texture across those junctions.
+Nothing else in the map changed. The prototype was not
+promoted. See
+`MyProject/Saved/IslandStyle/Prototype08/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -384,6 +397,7 @@ consolidation:
 | `IslandStyle/Prototype05` | Isolated rock fracture refinement of Prototype 04 |
 | `IslandStyle/Prototype06` | Isolated ground and grass polish of Prototype 05 |
 | `IslandStyle/Prototype07` | Isolated ground and root integration of Prototype 06 |
+| `IslandStyle/Prototype08` | Isolated tree root integration of Prototype 07 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 
