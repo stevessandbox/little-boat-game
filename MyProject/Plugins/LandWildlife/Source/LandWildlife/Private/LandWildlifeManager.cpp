@@ -73,6 +73,7 @@ void ALandWildlifeManager::Clear()
 	Threats.RemoveAll([](const FLandDisturbance& B) { return !B.bVirtual; });
 	Stats = FLandStats();
 	Clock = 0; Decisions = 0; DecisionWindow = 0; SleepClock = 0; PrintClock = 0;
+	PairStamps = 0; PairNudges = 0; PairSkips = 0; GaitStamps = 0;
 }
 
 int32 ALandWildlifeManager::Cell(const FVector& P) const
@@ -384,6 +385,8 @@ void ALandWildlifeManager::Rebuild(float PopulationScale)
 			B.Data.AddZeroed(NumData);
 			A.LastPrint = A.Pos;
 			A.PrintTravel = Rng.FRandRange(0.f, FootprintStride);
+			A.LastPhase = A.Phase;
+			A.PrintStep = Rng.RandHelper(2);
 			Enter(A, ELandState::Pause, Rand(Kind.Mind->PauseTime));
 			PickWander(A);
 		}
@@ -438,6 +441,7 @@ void ALandWildlifeManager::Tick(float Dt)
 				Sleeping[k] = SleepDistance > 0 && FVector2D::Distance(FVector2D(Eye), Kinds[k].Center) > SleepDistance + Kinds[k].Radius;
 		}
 	}
+	FootprintSample = 0.f;
 	const double T0 = FPlatformTime::Seconds();
 	Step(FMath::Min(Dt, 0.1f));
 	const double T1 = FPlatformTime::Seconds();
@@ -447,7 +451,11 @@ void ALandWildlifeManager::Tick(float Dt)
 	const double T3 = FPlatformTime::Seconds();
 	Stats.SimulationMs = FMath::Lerp(Stats.SimulationMs, float((T1 - T0) * 1000), 0.05f);
 	Stats.UploadMs = FMath::Lerp(Stats.UploadMs, float((T2 - T1) * 1000), 0.05f);
-	Stats.FootprintMs = FMath::Lerp(Stats.FootprintMs, float((T3 - T2) * 1000), 0.05f);
+	Stats.FootprintMs = FMath::Lerp(Stats.FootprintMs, float((T3 - T2) * 1000) + FootprintSample, 0.05f);
+	Stats.PairStamps = PairStamps;
+	Stats.PairNudges = PairNudges;
+	Stats.PairSkips = PairSkips;
+	Stats.GaitStamps = GaitStamps;
 	if (bDrawDebug) DrawDebug();
 }
 
@@ -462,6 +470,11 @@ void ALandWildlifeManager::SetFootprintsEnabled(bool bEnabled)
 {
 	bEnableFootprints = bEnabled;
 	Rebuild();
+}
+
+void ALandWildlifeManager::SetSeparationEnabled(bool bEnabled)
+{
+	bEnableSeparation = bEnabled;
 }
 
 int32 ALandWildlifeManager::GetFootprintCount() const
@@ -619,7 +632,196 @@ void ALandWildlifeManager::Think(FLandAnimal& A)
 	PickWander(A);
 }
 
-void ALandWildlifeManager::Walk(FLandAnimal& A, float Dt)
+void ALandWildlifeManager::ApplySeparation(FLandAnimal& A, int32 Index)
+{
+	if (!bEnableSeparation || Animals.Num() < 2) return;
+	const uint64 T0 = FPlatformTime::Cycles64();
+	const FVector Fwd = Dir(A.Yaw);
+	FVector Push = FVector::ZeroVector;
+	float Weight = 0.f;
+
+	if (bImprovedSeparation)
+	{
+		const float Social = FMath::Max(SocialRadius, PersonalRadius + 8.f);
+		const float Personal = FMath::Max(PersonalRadius, 24.f);
+		const float Lookahead = 0.30f;
+		const FVector PredA = A.Pos + Fwd * A.Speed * Lookahead;
+		for (int32 j = 0; j < Animals.Num(); ++j)
+		{
+			if (j == Index) continue;
+			const FLandAnimal& B = Animals[j];
+			if (Asleep(B.Kind)) continue;
+			const FVector PredB = B.Pos + Dir(B.Yaw) * B.Speed * Lookahead;
+			const float NowD = Dist2D(A.Pos, B.Pos);
+			const float PredD = Dist2D(PredA, PredB);
+			const float D = FMath::Min(NowD, PredD);
+			if (D >= Social) continue;
+			FVector Away = (NowD <= PredD ? A.Pos - B.Pos : PredA - PredB);
+			Away.Z = 0.f;
+			if (Away.SizeSquared2D() < 0.16f)
+			{
+				Away = Dir(A.Seed * 17.f + float(Index) * 41.f);
+			}
+			else
+			{
+				Away = Away.GetSafeNormal2D();
+			}
+			const float Close = 1.f - D / Social;
+			float W = Close * Close;
+			if (D > Personal) W *= 0.42f;
+			const bool bClosing = A.Speed > 6.f && FVector::DotProduct(Fwd, Away) < 0.25f;
+			if (bClosing) W *= 1.12f;
+			if (bClosing && FVector::DotProduct(Fwd, -Away) > 0.62f)
+			{
+				const float SideSign = (Index < j) ? 1.f : -1.f;
+				Push += Dir(A.Yaw + 90.f) * SideSign * W * 0.8f;
+			}
+			Push += Away * W;
+			Weight += W;
+		}
+	}
+	else
+	{
+		const float Radius = FMath::Max(SeparationRadius, 28.f);
+		for (int32 j = 0; j < Animals.Num(); ++j)
+		{
+			if (j == Index) continue;
+			const FLandAnimal& B = Animals[j];
+			if (Asleep(B.Kind)) continue;
+			const float D = Dist2D(A.Pos, B.Pos);
+			if (D >= Radius) continue;
+			FVector Away = A.Pos - B.Pos;
+			Away.Z = 0.f;
+			if (D < 0.4f)
+			{
+				Away = Dir(A.Seed * 17.f + float(Index) * 41.f);
+			}
+			else
+			{
+				Away /= D;
+			}
+			const float Close = 1.f - D / Radius;
+			float W = Close * Close;
+			const bool bClosing = A.Speed > 6.f && FVector::DotProduct(Fwd, Away) < 0.2f;
+			if (bClosing) W *= 1.2f;
+			if (bClosing && FVector::DotProduct(Fwd, -Away) > 0.68f)
+			{
+				const float SideSign = (Index < j) ? 1.f : -1.f;
+				Push += Dir(A.Yaw + 90.f) * SideSign * W * 0.9f;
+			}
+			Push += Away * W;
+			Weight += W;
+		}
+	}
+
+	if (Weight <= 0.02f || Push.IsNearlyZero())
+	{
+		SeparationSample += float(FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - T0));
+		return;
+	}
+
+	float Scale = FMath::Clamp(SeparationStrength, 0.15f, 1.1f);
+	if (A.State == ELandState::Retreat) Scale *= bImprovedSeparation ? 0.74f : 0.7f;
+	if (A.State == ELandState::Shelter) Scale *= bImprovedSeparation ? 0.16f : 0.18f;
+	float NearHide = 1.f;
+	if (A.ShelterIndex != INDEX_NONE && Shelters.IsValidIndex(A.ShelterIndex))
+	{
+		NearHide = FMath::Clamp(Dist2D(A.Pos, Shelters[A.ShelterIndex].Location) / 150.f, bImprovedSeparation ? 0.34f : 0.3f, 1.f);
+	}
+	else
+	{
+		float Best = 220.f;
+		for (const FLandShelter& S : Shelters)
+		{
+			Best = FMath::Min(Best, Dist2D(A.Pos, S.Location));
+		}
+		NearHide = FMath::Clamp(Best / 160.f, bImprovedSeparation ? 0.40f : 0.42f, 1.f);
+	}
+
+	FVector Desired = Fwd + Push.GetSafeNormal() * Scale * NearHide * FMath::Clamp(Weight, 0.f, bImprovedSeparation ? 1.2f : 1.35f);
+	Desired.Z = 0.f;
+	if (!Desired.IsNearlyZero())
+	{
+		const float Want = YawOf(Desired);
+		A.Yaw += FMath::Clamp(Delta(A.Yaw, Want), -24.f, 24.f);
+	}
+	SeparationSample += float(FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - T0));
+}
+
+void ALandWildlifeManager::ResolvePersonalSpace()
+{
+	if (!bEnableSeparation || !bImprovedSeparation || Animals.Num() < 2) return;
+	const uint64 T0 = FPlatformTime::Cycles64();
+	TArray<FVector, TInlineAllocator<64>> Shift;
+	Shift.Init(FVector::ZeroVector, Animals.Num());
+
+	for (int32 Pass = 0; Pass < 2; ++Pass)
+	{
+		for (int32 i = 0; i < Animals.Num(); ++i)
+		{
+			FLandAnimal& A = Animals[i];
+			if (Asleep(A.Kind)) continue;
+			for (int32 j = i + 1; j < Animals.Num(); ++j)
+			{
+				FLandAnimal& B = Animals[j];
+				if (Asleep(B.Kind)) continue;
+				const FVector PosA = A.Pos + Shift[i];
+				const FVector PosB = B.Pos + Shift[j];
+				const float D = Dist2D(PosA, PosB);
+				const float Body = (A.Size + B.Size) * 0.5f;
+				float MinD = FMath::Max(PersonalRadius, Body + 3.f);
+				const bool bNearShelter = (A.ShelterIndex != INDEX_NONE || B.ShelterIndex != INDEX_NONE
+					|| A.State == ELandState::Shelter || B.State == ELandState::Shelter
+					|| A.State == ELandState::Forage || B.State == ELandState::Forage);
+				if (bNearShelter) MinD = FMath::Max(Body + 0.6f, MinD * 0.88f);
+				if (D >= MinD) continue;
+
+				FVector Away = PosA - PosB;
+				Away.Z = 0.f;
+				if (D < 0.4f) Away = Dir(A.Seed * 13.f + B.Seed * 7.f);
+				else Away /= D;
+				const float Overlap = MinD - FMath::Max(D, 0.4f);
+				const float Push = FMath::Min(Overlap * 0.62f, 3.4f);
+				Shift[i] += Away * Push;
+				Shift[j] -= Away * Push;
+			}
+		}
+	}
+
+	for (int32 i = 0; i < Animals.Num(); ++i)
+	{
+		FVector DeltaP = Shift[i];
+		DeltaP.Z = 0.f;
+		const float Len = DeltaP.Size2D();
+		if (Len < 0.05f) continue;
+		if (Len > 5.5f) DeltaP *= 5.5f / Len;
+		FLandAnimal& A = Animals[i];
+		FVector Next = A.Pos + DeltaP;
+		if (WalkableCell(Cell(Next)))
+		{
+			Next.Z = GroundZ(Next);
+			A.Pos = Next;
+			continue;
+		}
+		const FVector Slide(DeltaP.X, 0.f, 0.f);
+		FVector Try = A.Pos + Slide;
+		if (WalkableCell(Cell(Try)))
+		{
+			Try.Z = GroundZ(Try);
+			A.Pos = Try;
+			continue;
+		}
+		Try = A.Pos + FVector(0.f, DeltaP.Y, 0.f);
+		if (WalkableCell(Cell(Try)))
+		{
+			Try.Z = GroundZ(Try);
+			A.Pos = Try;
+		}
+	}
+	SeparationSample += float(FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - T0));
+}
+
+void ALandWildlifeManager::Walk(FLandAnimal& A, int32 Index, float Dt)
 {
 	const FLandKind& K = Kinds[A.Kind];
 	const ULandMovementProfile& Mv = *K.Move;
@@ -637,6 +839,7 @@ void ALandWildlifeManager::Walk(FLandAnimal& A, float Dt)
 		if (!To.IsNearlyZero())
 		{
 			A.Yaw = YawOf(To);
+			ApplySeparation(A, Index);
 			// Crabs walk sideways: body faces across the path.
 			const float WantFace = A.Yaw + 90.f * (A.Seed > 50.f ? 1.f : -1.f);
 			A.Face = FMath::FixedTurn(A.Face, WantFace, Mv.TurnRate * Dt);
@@ -646,19 +849,14 @@ void ALandWildlifeManager::Walk(FLandAnimal& A, float Dt)
 			{
 				Next.Z = GroundZ(Next);
 				A.Pos = Next;
-				if (bEnableFootprints && A.Speed > 10.f)
+				if (bEnableFootprints && !bAnatomicalFootprints && A.Speed > 10.f)
 				{
 					A.PrintTravel += Dist2D(Prev, A.Pos);
 					const float Stride = FootprintStride * (0.86f + 0.28f * FMath::Frac(A.Seed * 3.17f + Clock * 0.07f));
 					if (A.PrintTravel >= Stride)
 					{
-						A.PrintTravel = 0.f;
 						A.LastPrint = A.Pos;
-						const FVector Side = Dir(A.Yaw + 90.f);
-						const float Half = A.Size * (0.26f + 0.04f * FMath::Frac(A.Seed * 1.9f));
-						const float Scale = 0.86f + 0.22f * FMath::Frac(A.Seed * 2.3f + Clock);
-						StampPrint(A.Pos + Side * Half, A.Yaw, Scale);
-						StampPrint(A.Pos - Side * Half, A.Yaw + 8.f * (FMath::Frac(A.Seed) - 0.5f), Scale * 0.94f);
+						StampPrintPair(A);
 					}
 				}
 			}
@@ -679,6 +877,14 @@ void ALandWildlifeManager::Walk(FLandAnimal& A, float Dt)
 	A.Forage = FMath::FInterpTo(A.Forage, A.State == ELandState::Forage ? 1.f : 0.f, Dt, 4.f);
 	A.Look = FMath::Sin(Clock * 2.1f + A.Seed) * (A.State == ELandState::Pause ? 1.f : 0.25f);
 	A.Phase += Dt * Mv.StepRate * (0.35f + A.Gait) * UE_TWO_PI * 0.15f;
+	if (bEnableFootprints && bAnatomicalFootprints)
+	{
+		StampGaitPrints(A);
+	}
+	else
+	{
+		A.LastPhase = A.Phase;
+	}
 	if (A.State == ELandState::Shelter)
 	{
 		// Keep the crab visible beside the rock, slightly lowered.
@@ -692,8 +898,10 @@ void ALandWildlifeManager::Step(float Dt)
 	UpdateDisturbances(Dt);
 	const float Interval = 1.f / FMath::Max(DecisionRate, 0.5f);
 	DecisionWindow += Dt;
-	for (FLandAnimal& A : Animals)
+	SeparationSample = 0.f;
+	for (int32 i = 0; i < Animals.Num(); ++i)
 	{
+		FLandAnimal& A = Animals[i];
 		if (Asleep(A.Kind)) continue;
 		Sense(A, Dt);
 		A.ThinkClock -= Dt;
@@ -702,7 +910,19 @@ void ALandWildlifeManager::Step(float Dt)
 			A.ThinkClock += Interval;
 			Think(A);
 		}
-		Walk(A, Dt);
+		Walk(A, i, Dt);
+	}
+	if (bEnableSeparation && bImprovedSeparation)
+	{
+		ResolvePersonalSpace();
+	}
+	if (bEnableSeparation)
+	{
+		Stats.SeparationMs = FMath::Lerp(Stats.SeparationMs, SeparationSample, 0.08f);
+	}
+	else
+	{
+		Stats.SeparationMs = 0.f;
 	}
 	if (DecisionWindow >= 1.f)
 	{
@@ -780,24 +1000,122 @@ bool ALandWildlifeManager::CanPrint(const FVector& P) const
 	return true;
 }
 
-void ALandWildlifeManager::StampPrint(const FVector& P, float Yaw, float Scale)
+void ALandWildlifeManager::StampPrint(const FVector& P, float Yaw, float Scale, float Life, float YawJitter, float ScaleX, float ScaleY)
 {
-	if (!FootprintComponent || Prints.IsEmpty() || !CanPrint(P)) return;
+	if (!FootprintComponent || Prints.IsEmpty()) return;
 	FLandPrint& Slot = Prints[PrintHead];
 	if (Slot.bLive) --LivePrints;
 	Slot.Pos = FVector(P.X, P.Y, GroundZ(P) + 0.35f);
-	Slot.Yaw = Yaw + Rng.FRandRange(-11.f, 11.f);
+	Slot.Yaw = Yaw + Rng.FRandRange(-YawJitter, YawJitter);
 	Slot.Spawn = Clock;
-	Slot.Life = FootprintLife * Rng.FRandRange(0.82f, 1.18f);
+	Slot.Life = Life;
 	Slot.Scale = Scale;
 	Slot.bLive = true;
 	++LivePrints;
-	const FTransform Xf(FRotator(0.f, Slot.Yaw, 0.f), Slot.Pos, FVector(Slot.Scale * 1.15f, Slot.Scale * 0.92f, 1.f));
+	const FTransform Xf(FRotator(0.f, Slot.Yaw, 0.f), Slot.Pos, FVector(Slot.Scale * ScaleX, Slot.Scale * ScaleY, 1.f));
 	FootprintComponent->UpdateInstanceTransform(PrintHead, Xf, true, true, true);
 	FootprintComponent->SetCustomDataValue(PrintHead, 0, Slot.Spawn, false);
 	FootprintComponent->SetCustomDataValue(PrintHead, 1, Slot.Life, false);
 	FootprintComponent->SetCustomDataValue(PrintHead, 2, Slot.Scale, true);
 	PrintHead = (PrintHead + 1) % Prints.Num();
+}
+
+void ALandWildlifeManager::StampPrintPair(FLandAnimal& A)
+{
+	if (!FootprintComponent || Prints.IsEmpty()) return;
+
+	const FVector Fwd = Dir(A.Yaw);
+	const FVector Side = Dir(A.Yaw + 90.f);
+	const float Half0 = A.Size * (0.26f + 0.04f * FMath::Frac(A.Seed * 1.9f));
+	const float Scale = 0.86f + 0.22f * FMath::Frac(A.Seed * 2.3f + Clock);
+	const float Stagger0 = 2.6f + 1.8f * FMath::Frac(A.Seed * 4.1f + float(A.PrintStep) * 0.37f);
+	const float Lead = (A.PrintStep & 1) ? 1.f : -1.f;
+	const float YawJitter = 8.f * (FMath::Frac(A.Seed) - 0.5f);
+
+	FVector Left = FVector::ZeroVector;
+	FVector Right = FVector::ZeroVector;
+	bool bReady = false;
+	bool bNudged = false;
+	for (int32 i = 0; i < 5; ++i)
+	{
+		const float Half = Half0 * (1.f - 0.16f * float(i));
+		const float Stagger = Stagger0 * (1.f - 0.18f * float(i));
+		Left = A.Pos + Side * Half + Fwd * (Stagger * Lead);
+		Right = A.Pos - Side * Half - Fwd * (Stagger * Lead);
+		if (CanPrint(Left) && CanPrint(Right))
+		{
+			bReady = true;
+			bNudged = i > 0;
+			break;
+		}
+	}
+
+	if (!bReady)
+	{
+		++PairSkips;
+		A.PrintTravel = FMath::Max(0.f, A.PrintTravel - 5.f);
+		return;
+	}
+
+	A.PrintTravel = 0.f;
+	++A.PrintStep;
+	if (bNudged) ++PairNudges;
+	const float Life = FootprintLife * Rng.FRandRange(0.82f, 1.18f);
+	StampPrint(Left, A.Yaw, Scale, Life);
+	StampPrint(Right, A.Yaw + YawJitter, Scale * 0.94f, Life);
+	++PairStamps;
+}
+
+void ALandWildlifeManager::StampGaitPrints(FLandAnimal& A)
+{
+	const uint64 T0 = FPlatformTime::Cycles64();
+	const bool bMoving = (A.State == ELandState::Wander || A.State == ELandState::Retreat)
+		&& A.Speed > 10.f && A.Gait > 0.38f;
+	if (!bMoving || !FootprintComponent || Prints.IsEmpty())
+	{
+		A.LastPhase = A.Phase;
+		FootprintSample += float(FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - T0));
+		return;
+	}
+
+	const float Body = FMath::Max(A.Size / 32.f, 0.001f);
+	const FRotator FaceRot(0.f, A.Face, 0.f);
+	static const float LegX[4] = { -4.5f, -0.5f, 3.5f, 7.5f };
+	int32 Planted = 0;
+	for (int32 SideIndex = 0; SideIndex < 2; ++SideIndex)
+	{
+		const float Side = SideIndex == 0 ? -1.f : 1.f;
+		for (int32 Leg = 0; Leg < 4; ++Leg)
+		{
+			const float PhaseOff = FMath::Frac(float(Leg) * 0.25f + (Side > 0.f ? 0.5f : 0.f));
+			const float Offset = PhaseOff * UE_TWO_PI;
+			const float Prev = A.LastPhase + Offset - UE_PI;
+			const float Curr = A.Phase + Offset - UE_PI;
+			if (FMath::FloorToInt(Curr / UE_TWO_PI) <= FMath::FloorToInt(Prev / UE_TWO_PI)) continue;
+
+			const float JitterX = 0.35f * (FMath::Frac(A.Seed * 2.7f + float(Leg) * 1.3f + Clock * 0.11f) - 0.5f);
+			const float JitterY = 0.45f * (FMath::Frac(A.Seed * 4.1f + float(Leg) * 0.7f + Side) - 0.5f);
+			const FVector Local((LegX[Leg] + JitterX) * Body, (15.5f * Side + JitterY) * Body, 0.f);
+			FVector Foot = A.Pos + FaceRot.RotateVector(Local);
+			if (!CanPrint(Foot))
+			{
+				Foot = A.Pos + FaceRot.RotateVector(FVector(LegX[Leg] * Body, 12.4f * Side * Body, 0.f));
+				if (!CanPrint(Foot)) continue;
+			}
+			const float Scale = 0.34f + 0.08f * FMath::Frac(A.Seed * 1.9f + float(Leg) * 0.37f + Clock * 0.05f);
+			const float Life = FootprintLife * Rng.FRandRange(0.84f, 1.12f);
+			StampPrint(Foot, A.Face + 90.f * Side, Scale, Life, 5.5f, 1.02f, 0.78f);
+			++Planted;
+		}
+	}
+	if (Planted > 0)
+	{
+		GaitStamps += Planted;
+		A.LastPrint = A.Pos;
+		++A.PrintStep;
+	}
+	A.LastPhase = A.Phase;
+	FootprintSample += float(FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - T0));
 }
 
 void ALandWildlifeManager::UpdateFootprints(float Dt)

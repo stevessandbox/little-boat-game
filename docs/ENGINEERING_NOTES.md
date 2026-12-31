@@ -87,6 +87,12 @@ on that same lab map. It does not change this baseline.
 Prototype 14.2 is an isolated crab-presentation and footprint
 investigation on a copy of that lab map. It does not change
 this baseline.
+Prototype 14.3 is an isolated footprint-pairing and crab-
+separation investigation on a copy of the Prototype 14.2 lab.
+It does not change this baseline.
+Prototype 14.4 is an isolated anatomical-track and crab-
+separation investigation on a copy of the Prototype 14.3 lab.
+It does not change this baseline.
 
 NearBalanced keeps ClearRead absorption and refraction and
 softens near normals to 0.14. Organic is the quieter natural
@@ -642,6 +648,32 @@ instanced batch. Pause, forage and shelter do not add prints.
 The prototype was not promoted. See
 `MyProject/Tools/IslandStyle/Prototype14_2/README.md`
 and `MyProject/Saved/IslandStyle/Prototype14_2/REPORT.md`.
+
+### Island Style Prototype 14.3
+
+A 2027-01-01 investigation copies the Prototype 14.2 lab to
+`/Game/IslandStyle/Prototype14_3/`. Walking and retreating
+crabs stamp left/right footprint pairs from the travel
+heading. Both impressions are validated together, so a failed
+surface test no longer leaves a single-line trail. Optional
+local separation gently steers nearby crabs apart and is
+enabled on this map only. Pause, forage and shelter still add
+no prints. The prototype was not promoted. See
+`MyProject/Tools/IslandStyle/Prototype14_3/README.md`
+and `MyProject/Saved/IslandStyle/Prototype14_3/REPORT.md`.
+
+### Island Style Prototype 14.4
+
+A 2027-01-01 investigation copies the Prototype 14.3 lab to
+`/Game/IslandStyle/Prototype14_4/`. Walking and retreating
+crabs stamp small impressions from the eight walking-leg
+plant phases and the sideways body facing. Optional personal-
+space correction keeps bodies from occupying the same sand,
+while weaker social steering still allows gathering near
+shelter. Pause, forage and shelter still add no prints. The
+prototype was not promoted. See
+`MyProject/Tools/IslandStyle/Prototype14_4/README.md`
+and `MyProject/Saved/IslandStyle/Prototype14_4/REPORT.md`.
 
 ### Proposed River Archipelago Prototype 01
 

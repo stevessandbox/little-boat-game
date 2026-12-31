@@ -49,6 +49,8 @@ struct FLandAnimal
 	FVector Threat = FVector::ZeroVector;
 	FVector LastPrint = FVector::ZeroVector;
 	float PrintTravel = 0.f;
+	float LastPhase = 0.f;
+	int32 PrintStep = 0;
 };
 
 struct FLandPrint
@@ -103,6 +105,11 @@ struct FLandStats
 	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") int32 FootprintCap = 0;
 	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") int32 FootprintBatches = 0;
 	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") float FootprintMs = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") float SeparationMs = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") int32 PairStamps = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") int32 PairNudges = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") int32 PairSkips = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") int32 GaitStamps = 0;
 };
 
 /** Simulates and draws one land population. Place one per region. */
@@ -130,6 +137,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Footprints") float FootprintLife = 8.5f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Footprints") int32 MaxFootprints = 640;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Footprints") float FootprintSandMaxHeight = 130.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Footprints") bool bAnatomicalFootprints = false;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Separation") bool bEnableSeparation = false;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Separation") bool bImprovedSeparation = false;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Separation") float SeparationRadius = 54.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Separation") float SeparationStrength = 0.58f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Separation") float PersonalRadius = 36.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Separation") float SocialRadius = 72.f;
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -148,6 +162,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void SetDrawDebug(bool bEnabled) { bDrawDebug = bEnabled; }
 	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void SetDebugMeshes(bool bEnabled);
 	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void SetFootprintsEnabled(bool bEnabled);
+	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void SetSeparationEnabled(bool bEnabled);
 	UFUNCTION(BlueprintPure, Category = "Land Wildlife|Review") int32 GetFootprintCount() const;
 	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void Advance(float Seconds);
 	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void SetVirtualDisturbance(bool bEnabled, FVector Location, FVector Velocity);
@@ -177,12 +192,16 @@ private:
 	void Sense(FLandAnimal& A, float Dt);
 	void Think(FLandAnimal& A);
 	void Enter(FLandAnimal& A, ELandState State, float Limit);
-	void Walk(FLandAnimal& A, float Dt);
+	void Walk(FLandAnimal& A, int32 Index, float Dt);
+	void ApplySeparation(FLandAnimal& A, int32 Index);
+	void ResolvePersonalSpace();
 	void Upload();
 	void PrepareFootprints();
 	void ClearFootprints();
 	bool CanPrint(const FVector& P) const;
-	void StampPrint(const FVector& P, float Yaw, float Scale);
+	void StampPrint(const FVector& P, float Yaw, float Scale, float Life, float YawJitter = 11.f, float ScaleX = 1.15f, float ScaleY = 0.92f);
+	void StampPrintPair(FLandAnimal& A);
+	void StampGaitPrints(FLandAnimal& A);
 	void UpdateFootprints(float Dt);
 	void DrawDebug() const;
 	bool Asleep(int32 Kind) const { return Sleeping.IsValidIndex(Kind) && Sleeping[Kind]; }
@@ -207,6 +226,8 @@ private:
 	int32 SizeX = 0, SizeY = 0;
 	float Water = 0.f, Clock = 0.f, SleepClock = 0.f, DecisionWindow = 0.f, PrintClock = 0.f;
 	int32 Decisions = 0, PrintHead = 0, LivePrints = 0;
+	int32 PairStamps = 0, PairNudges = 0, PairSkips = 0, GaitStamps = 0;
+	float SeparationSample = 0.f, FootprintSample = 0.f;
 	bool bPaused = false, bTesting = false;
 
 	TWeakObjectPtr<AActor> Driven;

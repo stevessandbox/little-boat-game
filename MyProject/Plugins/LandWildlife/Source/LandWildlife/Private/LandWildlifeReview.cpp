@@ -18,6 +18,11 @@ FLandStats ALandWildlifeManager::GetStats() const
 	S.FootprintCap = Prints.Num();
 	S.FootprintBatches = FootprintComponent ? 1 : 0;
 	S.FootprintMs = Stats.FootprintMs;
+	S.SeparationMs = Stats.SeparationMs;
+	S.PairStamps = PairStamps;
+	S.PairNudges = PairNudges;
+	S.PairSkips = PairSkips;
+	S.GaitStamps = GaitStamps;
 	S.ActiveBrains = S.Retreating = S.Sheltering = S.Foraging = 0;
 	for (const FLandAnimal& A : Animals)
 	{

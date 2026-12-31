@@ -102,6 +102,12 @@ promoted. v07Terrain remains the preferred visual reference.
   investigation on that lab map.
   Prototype 14.2 is an isolated crab-presentation
   and footprint investigation on a copy of that lab.
+  Prototype 14.3 is an isolated footprint-pairing
+  and crab-separation investigation on a copy of
+  the Prototype 14.2 lab.
+  Prototype 14.4 is an isolated anatomical-track
+  and crab-separation investigation on a copy of
+  the Prototype 14.3 lab.
   None of these is promoted.
 - The approved reef visual baseline is NearBalanced water
   plus Organic coral. ClearRead, NearBalanced, LayerAlt,
@@ -114,6 +120,8 @@ promoted. v07Terrain remains the preferred visual reference.
   Prototype 14 does not replace that viewer.
   Prototype 14.1 does not replace that viewer.
   Prototype 14.2 does not replace that viewer.
+  Prototype 14.3 does not replace that viewer.
+  Prototype 14.4 does not replace that viewer.
 - Horizon artifacts: known and deferred.
 
 ### Retired maps
@@ -478,6 +486,21 @@ NearBalanced water, Organic coral, fish, Tern and vegetation
 stay unchanged. Nothing is promoted. See
 [the Prototype 14.2 report](../MyProject/Saved/IslandStyle/Prototype14_2/REPORT.md).
 
+Island Style Prototype 14.3 copies the 14.2 lab to
+`/Game/IslandStyle/Prototype14_3/`. Footprint pairs are
+validated together, and nearby crabs gently steer apart.
+NearBalanced water, Organic coral, fish, Tern and vegetation
+stay unchanged. Nothing is promoted. See
+[the Prototype 14.3 report](../MyProject/Saved/IslandStyle/Prototype14_3/REPORT.md).
+
+Island Style Prototype 14.4 copies the 14.3 lab to
+`/Game/IslandStyle/Prototype14_4/`. Footprints follow the
+walking-leg gait, and nearby crabs keep a short personal
+space without losing shelter gathering.
+NearBalanced water, Organic coral, fish, Tern and vegetation
+stay unchanged. Nothing is promoted. See
+[the Prototype 14.4 report](../MyProject/Saved/IslandStyle/Prototype14_4/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
@@ -565,6 +588,10 @@ the factory. Crew and character systems come later.
    foundation. Prototype 14.1 is an isolated crab-visibility
    investigation on that lab map. Prototype 14.2 is an
    isolated crab-presentation and footprint investigation.
+   Prototype 14.3 is an isolated footprint-pairing and
+   crab-separation investigation. Prototype 14.4 is an
+   isolated anatomical-track and crab-separation
+   investigation.
    The next proposed playable environment is River
    Archipelago Prototype 01: one small navigable river
    reach. Review that scope before building.
