@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Dump', 'Build', 'Capture', 'Motion', 'Perf', 'AA', 'Lighting')] [string] $Mode = 'Capture',
+    [ValidateSet('Dump', 'Build', 'ReviewBuild', 'ReviewVerify', 'Capture', 'Motion', 'Perf', 'AA', 'Lighting')] [string] $Mode = 'Capture',
     [string[]] $Only = @(),
     [string] $Engine = 'D:\UnrealEngine\UE_5.9\Engine'
 )
@@ -20,6 +20,23 @@ if ($Mode -eq 'Dump') {
     $env:UW124_REBUILD = '1'
     $flags = @($project, "-ExecutePythonScript=$PSScriptRoot\build_pattern12_4.py",
         '-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities,Water,Landmass,GeometryScripting', '-AllowCommandletRendering')
+    $log = "$saved\$tag.log"
+    & $editor @flags @common "-abslog=$log" | Out-Null
+    Select-String -CaseSensitive -Path $log -Pattern 'LogPython: UW124|LogPython: Error|Fatal error|Failed to compile' | ForEach-Object Line
+    if ($LASTEXITCODE) { throw "Pattern12_4 $Mode failed ($LASTEXITCODE)" }
+    if (Select-String -Quiet -CaseSensitive -Path $log -Pattern 'LogPython: Error') { throw "Pattern12_4 $Mode reported a script error" }
+    $Mode = 'ReviewBuild'
+    $tag = 'reviewbuild'
+    $flags = @($project, "-ExecutePythonScript=$PSScriptRoot\build_review12_4.py",
+        '-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities,Water,Landmass', '-AllowCommandletRendering')
+} elseif ($Mode -eq 'ReviewBuild') {
+    $flags = @($project, "-ExecutePythonScript=$PSScriptRoot\build_review12_4.py",
+        '-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities,Water,Landmass', '-AllowCommandletRendering')
+} elseif ($Mode -eq 'ReviewVerify') {
+    $env:UW124_TAG = 'review'
+    $map = '/Game/IslandStyle/Prototype12_4/L_WaterPatternLab'
+    $flags = @($project, $map, '-game', "-ExecutePythonScript=$PSScriptRoot\verify_review12_4.py",
+        '-EnablePlugins=PythonScriptPlugin,Water', '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900')
 } else {
     $env:UW124_TAG = $tag
     $env:UW124_ONLY = $Only -join ','
@@ -30,6 +47,6 @@ if ($Mode -eq 'Dump') {
 }
 $log = "$saved\$tag.log"
 & $editor @flags @common "-abslog=$log" | Out-Null
-Select-String -CaseSensitive -Path $log -Pattern 'LogPython: UW124 |LogPython: Error|Fatal error|Failed to compile' | ForEach-Object Line
+Select-String -CaseSensitive -Path $log -Pattern 'LogPython: UW124|LogPython: Error|Fatal error|Failed to compile' | ForEach-Object Line
 if ($LASTEXITCODE) { throw "Pattern12_4 $Mode failed ($LASTEXITCODE)" }
 if (Select-String -Quiet -CaseSensitive -Path $log -Pattern 'LogPython: Error') { throw "Pattern12_4 $Mode reported a script error" }

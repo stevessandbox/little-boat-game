@@ -19,10 +19,12 @@ $env:UW124_DUMPLINKS = '1'; .\run_pattern12_4.ps1 -Mode Dump
 .\run_pattern12_4.ps1 -Mode Perf
 python -B analyse_look12_4.py
 python -B make_review12_4.py
+.\run_pattern12_4.ps1 -Mode ReviewBuild
+.\run_pattern12_4.ps1 -Mode ReviewVerify
 .\hash_protected12_4.ps1 -Stage after
 ```
 
-`Build` regenerates every Prototype 12.4 asset. Keep hand edits outside this folder or add them to `looks12_4.py` and the build script.
+`Build` regenerates every Prototype 12.4 asset, then installs the review panel. `ReviewBuild` adds or rebuilds only the panel on the existing lab map. Keep hand edits outside this folder or add them to `looks12_4.py` and the build scripts.
 
 ## Looks
 
@@ -43,4 +45,15 @@ Review cameras: `01_SailingReef`, `05_NearSurface`, `07_Overhead`, `08_CloseWate
 
 ## Review
 
-Open the map and press **Play** or **Simulate**. The saved water is `MI_Water_Ocean_Control`. Use the comparison sheets in `Saved/IslandStyle/Prototype12_4/comparisons/` and the full-size stills in `captures/`.
+Open `/Game/IslandStyle/Prototype12_4/L_WaterPatternLab` and press **Play**. The saved water is `MI_Water_Ocean_Control`. The top-left panel switches four isolated looks at runtime and does not save those assignments.
+
+| Button | Result |
+| --- | --- |
+| Control — NearBalanced | Restores the isolated NearBalanced control instances |
+| B_Rot30 | Applies the isolated 30-degree rotation look |
+| C_Distort | Applies the isolated low-frequency UV distortion look |
+| D_Near12 | Applies the isolated near-normal 0.12 look |
+
+The status line shows the active look. Play starts on Control — NearBalanced. Each button assigns the matching ocean, LOD and far-mesh instances together. Switching back to Control restores the original control materials and the 0.14 near-normal strength.
+
+The boat camera and normal sailing movement stay available. The panel does not jump to the review cameras. Comparison sheets remain in `Saved/IslandStyle/Prototype12_4/comparisons/`.
