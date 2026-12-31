@@ -433,6 +433,21 @@ water normals, amplified by reflections. The prototype was
 not promoted. See `MyProject/Tools/IslandStyle/Prototype12_1/README.md`
 and `MyProject/Saved/IslandStyle/Prototype12_1/REPORT.md`.
 
+### Island Style Prototype 12.2
+
+A 2026-12-31 surface-pattern and coral-colour pass lives under
+`/Game/IslandStyle/Prototype12_2/`.
+`L_ShelteredIsle_ReefTune` is a copy of the Prototype 12.1
+map with isolated native Water material instances and isolated
+coral material instances. ClearRead stays the water control.
+Near-normal 0.14, near tiling and distant-layer mixes soften
+the sailing-camera surface without removing waves or
+reflections. Isolated coral instances ease the fluorescent
+pink and orange left by Prototype 09 compensation after the
+Prototype 12 absorption change. The prototype was not
+promoted. See `MyProject/Tools/IslandStyle/Prototype12_2/README.md`
+and `MyProject/Saved/IslandStyle/Prototype12_2/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -472,6 +487,7 @@ consolidation:
 | `IslandStyle/Prototype11` | Isolated fish and schooling prototype on Prototype 10 |
 | `IslandStyle/Prototype12` | Isolated underwater visibility and colour pass on Prototype 11 |
 | `IslandStyle/Prototype12_1` | Isolated underwater distortion and surface-clarity pass on Prototype 12 |
+| `IslandStyle/Prototype12_2` | Isolated surface-pattern and coral-colour pass on Prototype 12.1 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 

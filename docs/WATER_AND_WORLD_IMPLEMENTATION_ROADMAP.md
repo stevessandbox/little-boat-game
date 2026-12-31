@@ -81,7 +81,9 @@ promoted. v07Terrain remains the preferred visual reference.
   post-process. Prototype 12 is an isolated colour and
   visibility look on the native water instances. Prototype
   12.1 is an isolated refraction and surface-clarity look
-  on those instances. Neither is promoted.
+  on those instances. Prototype 12.2 is an isolated
+  surface-pattern and coral-colour look on ClearRead.
+  None of these is promoted.
 - Horizon artifacts: known and deferred.
 
 ### Retired maps
@@ -250,6 +252,15 @@ instances keep Readable absorption and lower Pixel Normal
 Offset refraction. Waves, queries and buoyancy stay native.
 It is not promoted. See
 [the Prototype 12.1 report](../MyProject/Saved/IslandStyle/Prototype12_1/REPORT.md).
+
+Island Style Prototype 12.2 investigates the sailing-camera
+surface pattern and coral palette on a copy of Prototype 12.1
+under `/Game/IslandStyle/Prototype12_2/`. Isolated water
+instances keep ClearRead absorption and refraction. Isolated
+coral instances soften pink and orange without changing water
+absorption. Waves, queries and buoyancy stay native. It is
+not promoted. See
+[the Prototype 12.2 report](../MyProject/Saved/IslandStyle/Prototype12_2/REPORT.md).
 
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
