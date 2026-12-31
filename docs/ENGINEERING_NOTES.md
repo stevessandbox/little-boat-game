@@ -71,6 +71,8 @@ comparison viewer. Original coral materials, production water
 materials, and Prototypes 12.2 and 12.3 stay unchanged.
 Prototype 12.4 is an isolated investigation of the remaining
 diagonal surface pattern. It does not change this baseline.
+Prototype 13 is an isolated ground and shore investigation on
+a copy of Prototype 12.4. It does not change this baseline.
 
 NearBalanced keeps ClearRead absorption and refraction and
 softens near normals to 0.14. Organic is the quieter natural
@@ -276,7 +278,7 @@ The intended sequence is:
 5. Crew and character systems at a later stage.
 
 These later stages are future work. They are not current
-implementation. Island Style Prototypes 01–12.4 remain isolated
+implementation. Island Style Prototypes 01–13 remain isolated
 visual studies.
 
 ### Archipelago Prototype 01
@@ -537,6 +539,21 @@ selected or promoted. See
 `MyProject/Tools/IslandStyle/Prototype12_4/README.md`
 and `MyProject/Saved/IslandStyle/Prototype12_4/REPORT.md`.
 
+### Island Style Prototype 13
+
+A 2026-12-31 ground and shore coherence investigation lives
+under `/Game/IslandStyle/Prototype13/`.
+`L_GroundLab` is a copy of the Prototype 12.4 map.
+The saved look is isolated Ground07-equivalent Control, with
+NearBalanced water and Organic coral. Isolated material
+variants test larger tiles, macro colour, UV warp, softer
+edges, seabed sediment and a third texture sample.
+Original `M_Ground07`, `MI_Ground07_Island`, Prototype 03
+sand and Prototype 06/07 floor textures stay unchanged.
+No look is selected or promoted. See
+`MyProject/Tools/IslandStyle/Prototype13/README.md`
+and `MyProject/Saved/IslandStyle/Prototype13/REPORT.md`.
+
 ### Proposed River Archipelago Prototype 01
 
 This milestone is proposed. It is not implemented.
@@ -606,6 +623,7 @@ consolidation:
 | `IslandStyle/Prototype12_2` | Isolated surface-pattern and coral-colour pass on Prototype 12.1 |
 | `IslandStyle/Prototype12_3` | Isolated interactive water and coral look viewer on Prototype 12.2 |
 | `IslandStyle/Prototype12_4` | Isolated water-surface pattern investigation on Prototype 12.3 |
+| `IslandStyle/Prototype13` | Isolated ground and shore coherence investigation on Prototype 12.4 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 
