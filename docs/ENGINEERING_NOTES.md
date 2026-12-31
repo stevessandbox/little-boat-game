@@ -76,6 +76,9 @@ a copy of Prototype 12.4. It does not change this baseline.
 Prototype 13.1 is an isolated Combined-ground refinement and
 foreground-rock review on a copy of Prototype 13. It does not
 change this baseline.
+Prototype 13.2 is an isolated hybrid ground and rock-composition
+review. It starts from Prototype 13 Combined. It does not
+change this baseline.
 
 NearBalanced keeps ClearRead absorption and refraction and
 softens near normals to 0.14. Organic is the quieter natural
@@ -572,6 +575,22 @@ and Prototype 06/07 floor textures stay unchanged.
 No look is selected or promoted. See
 `MyProject/Tools/IslandStyle/Prototype13_1/README.md`
 and `MyProject/Saved/IslandStyle/Prototype13_1/REPORT.md`.
+
+### Island Style Prototype 13.2
+
+A 2026-12-31 hybrid ground and rock-composition review lives
+under `/Game/IslandStyle/Prototype13_2/`.
+`L_GroundLab` is a copy of the Prototype 13 map.
+The saved look is isolated Combined ground rebuilt from
+Prototype 13 `MI_Ground13_Combined`, with NearBalanced water
+and Organic coral. Hybrid keeps Combined seabed values and
+applies Refined grain per surface. Extra maps compare the
+original rocks, three hidden mid-water rocks, and the same
+rocks with the associated bubble actor hidden. Original
+Prototype 13 and 13.1 assets stay unchanged.
+No look is selected or promoted. See
+`MyProject/Tools/IslandStyle/Prototype13_2/README.md`
+and `MyProject/Saved/IslandStyle/Prototype13_2/REPORT.md`.
 
 ### Proposed River Archipelago Prototype 01
 
