@@ -225,6 +225,13 @@ reef gardens and open seabed in a copy of Prototype 09 under
 `/Game/IslandStyle/Prototype10/`. It is not promoted. See
 [the Prototype 10 report](../MyProject/Saved/IslandStyle/Prototype10/REPORT.md).
 
+Island Style Prototype 11 adds reusable, data-driven fish
+with schooling, boat avoidance and occasional hunting to a
+copy of Prototype 10 under `/Game/IslandStyle/Prototype11/`.
+A biome system and other island populations remain future
+work. It is not promoted. See
+[the Prototype 11 report](../MyProject/Saved/IslandStyle/Prototype11/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.

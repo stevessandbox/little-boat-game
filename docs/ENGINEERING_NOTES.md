@@ -388,6 +388,23 @@ wider open seabed between them. The bubble emitters and all
 other actors are unchanged. The prototype was not promoted.
 See `MyProject/Saved/IslandStyle/Prototype10/REPORT.md`.
 
+### Island Style Prototype 11
+
+A 2026-12-31 underwater wildlife pass lives under
+`/Game/IslandStyle/Prototype11/`.
+`L_ShelteredIsle_ReefLife` is a copy of the Prototype 10
+map with three individual fish species and one schooling
+species. The runtime is the `AquaticLife` plugin, which is
+enabled by default and idle on maps without an
+`AquaticLifeManager`. Species, movement, behaviour, habitat
+and population are separate data assets. Fish use custom
+steering over a baked height grid, are drawn as instanced
+static meshes and are animated in the vertex shader. They
+avoid moving boats, and hunters occasionally catch smaller
+fish. Existing actors are unchanged. The prototype was not
+promoted. See `MyProject/Tools/IslandStyle/Prototype11/README.md`
+and `MyProject/Saved/IslandStyle/Prototype11/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -424,6 +441,7 @@ consolidation:
 | `IslandStyle/Prototype08` | Isolated tree root integration of Prototype 07 |
 | `IslandStyle/Prototype09` | Isolated underwater life kit on Prototype 08 |
 | `IslandStyle/Prototype10` | Isolated underwater composition pass on Prototype 09 |
+| `IslandStyle/Prototype11` | Isolated fish and schooling prototype on Prototype 10 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 
