@@ -418,6 +418,21 @@ unchanged. Reflections stay on. The prototype was not
 promoted. See `MyProject/Tools/IslandStyle/Prototype12/README.md`
 and `MyProject/Saved/IslandStyle/Prototype12/REPORT.md`.
 
+### Island Style Prototype 12.1
+
+A 2026-12-31 underwater distortion pass lives under
+`/Game/IslandStyle/Prototype12_1/`.
+`L_ShelteredIsle_ReefClear` is a copy of the Prototype 12
+map with isolated native Water material instances. Readable
+absorption `(34, 92, 380)` stays the colour baseline. Lowering
+Pixel Normal Offset refraction from 1.10 toward 1.02 keeps
+wave motion and surface sheen, and makes coral, fish and
+seaweed easier to read from the sailing camera. The sailing
+camera criss-cross comes from the native four-way diagonal
+water normals, amplified by reflections. The prototype was
+not promoted. See `MyProject/Tools/IslandStyle/Prototype12_1/README.md`
+and `MyProject/Saved/IslandStyle/Prototype12_1/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -456,6 +471,7 @@ consolidation:
 | `IslandStyle/Prototype10` | Isolated underwater composition pass on Prototype 09 |
 | `IslandStyle/Prototype11` | Isolated fish and schooling prototype on Prototype 10 |
 | `IslandStyle/Prototype12` | Isolated underwater visibility and colour pass on Prototype 11 |
+| `IslandStyle/Prototype12_1` | Isolated underwater distortion and surface-clarity pass on Prototype 12 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 

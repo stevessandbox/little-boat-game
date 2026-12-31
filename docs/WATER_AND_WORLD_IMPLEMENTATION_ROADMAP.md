@@ -79,8 +79,9 @@ promoted. v07Terrain remains the preferred visual reference.
 - Jagged Water Info shoreline edges.
 - Underwater visual development beyond the stock native
   post-process. Prototype 12 is an isolated colour and
-  visibility look on the native water instances. It is not
-  promoted.
+  visibility look on the native water instances. Prototype
+  12.1 is an isolated refraction and surface-clarity look
+  on those instances. Neither is promoted.
 - Horizon artifacts: known and deferred.
 
 ### Retired maps
@@ -241,6 +242,14 @@ Isolated material instances raise red absorption distance.
 Waves, queries and buoyancy stay native. It is not promoted.
 See
 [the Prototype 12 report](../MyProject/Saved/IslandStyle/Prototype12/REPORT.md).
+
+Island Style Prototype 12.1 reduces underwater refraction
+distortion on a copy of Prototype 12 under
+`/Game/IslandStyle/Prototype12_1/`. Isolated material
+instances keep Readable absorption and lower Pixel Normal
+Offset refraction. Waves, queries and buoyancy stay native.
+It is not promoted. See
+[the Prototype 12.1 report](../MyProject/Saved/IslandStyle/Prototype12_1/REPORT.md).
 
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
