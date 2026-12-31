@@ -50,6 +50,59 @@ Native Water findings and limits are in
 and
 [WaterLab v08.8 native water art](WATERLAB_V088_NATIVE_WATER_ART.md).
 
+### Preferred reef visual baseline
+
+The preferred starting point for naturally occurring reefs is
+**NearBalanced water + Organic coral**.
+
+This is an approved visual direction. It is not a promotion of
+Prototype 12.2 or 12.3, and it does not replace the other looks.
+
+Keep every alternative available:
+
+- Water: ClearRead, NearBalanced, LayerAlt.
+- Coral: Original, Refined, Organic.
+
+ClearRead remains the water control. Original coral remains the
+Prototype 09 palette. Refined coral remains the Prototype 12.2
+palette. Organic coral remains the Prototype 12.3 palette.
+Prototype 12.3 `L_WaterLookViewer` remains the interactive
+comparison viewer. Original coral materials, production water
+materials, and Prototypes 12.2 and 12.3 stay unchanged.
+Prototype 12.4 is an isolated investigation of the remaining
+diagonal surface pattern. It does not change this baseline.
+
+NearBalanced keeps ClearRead absorption and refraction and
+softens near normals to 0.14. Organic is the quieter natural
+palette. Together they are the starting look for later reef
+placement. Other regions or narrative needs may still use the
+preserved alternatives.
+
+### Next environment direction
+
+The next playable environment is a swampy river archipelago:
+a navigable maze of winding rivers, channels, islands and
+sheltered waterways.
+
+Gentle flowing rivers are the dominant water. Soft undulation
+should replace exposed-ocean chop on ordinary reaches. Calm
+stretches should keep fish, underwater vegetation, rocks and
+shallow riverbeds readable from the boat. Narrow channels may
+show more directional flow. Bends, roots and rocks may add
+local ripples. Sheltered pools can be especially calm. Exposed
+coast or open water can keep stronger waves.
+
+Water should support regional personalities. One universal
+water configuration is not the goal.
+
+Keep native Unreal Water, waves, queries and buoyancy wherever
+possible. Prefer native capabilities unless a verified
+limitation requires otherwise. The guiding principle remains:
+beautiful, readable and atmospheric beats physically perfect.
+
+This direction is approved for planning. No river archipelago
+map exists yet.
+
 ### Boat generation history
 
 The original WaterLab boat was generated with Python and Unreal
@@ -216,13 +269,15 @@ same ramp. Measurements are in
 The intended sequence is:
 
 1. Water and buoyancy foundations.
-2. Archipelago and environment foundations.
+2. Archipelago and environment foundations. The next proposed
+   playable environment is River Archipelago Prototype 01.
 3. Reusable production boat factory (one rowboat prototyped).
 4. Expanded vessel types, propulsion, damage and wake systems.
 5. Crew and character systems at a later stage.
 
 These later stages are future work. They are not current
-implementation.
+implementation. Island Style Prototypes 01–12.4 remain isolated
+visual studies.
 
 ### Archipelago Prototype 01
 
@@ -463,6 +518,52 @@ was not promoted. See
 `MyProject/Tools/IslandStyle/Prototype12_3/README.md`
 and `MyProject/Saved/IslandStyle/Prototype12_3/REPORT.md`.
 
+The later approved reef baseline is NearBalanced + Organic.
+That decision does not change the saved 12.3 map, which still
+opens on ClearRead and original coral.
+
+### Island Style Prototype 12.4
+
+A 2026-12-31 water-surface pattern investigation lives under
+`/Game/IslandStyle/Prototype12_4/`.
+`L_WaterPatternLab` is a copy of the Prototype 12.3 map.
+The saved look is isolated NearBalanced water with Organic
+coral. Isolated graph and instance variants test normal-layer
+scale, rotation, UV distortion and near-normal strength.
+Anti-aliasing and lighting probes stay runtime-only.
+The four-way diagonal `WaterTextureWaves` lattice remains the
+source of the criss-cross. Reflections amplify it. No look is
+selected or promoted. See
+`MyProject/Tools/IslandStyle/Prototype12_4/README.md`
+and `MyProject/Saved/IslandStyle/Prototype12_4/REPORT.md`.
+
+### Proposed River Archipelago Prototype 01
+
+This milestone is proposed. It is not implemented.
+
+Build one small playable river reach under a fresh root such
+as `/Game/RiverArchipelago/Prototype01/`. The first map should
+let the player sail a winding channel, pass two or three small
+islands or bars, read shallow banks and a deeper centre, and
+enter one sheltered pool. Keep the reach small enough to judge
+appearance and feel. Do not build the full archipelago.
+
+Reuse Landscape and the Island Style bank, rock, root and
+vegetation workflow. Reuse Tern `BP_Rowboat` for flotation and
+scale. Reuse the Prototype 09 underwater kit and the AquaticLife
+plugin where they fit a river. Keep Prototype 12.3 as the reef
+look viewer.
+
+Start with native Water. Prefer one continuous native surface
+for the first sailing route. Water Body River is the native
+tool for a flowing channel. Water Body Lake or Ocean remain
+fallbacks if river flow, joins or containment fail the first
+sail. Duplicate isolated water instances. Do not edit
+production water, original coral, or earlier prototypes.
+
+Leave stronger coastal waves, multi-region wave joins, custom
+flow, and a full swamp vegetation kit for later prototypes.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -504,6 +605,7 @@ consolidation:
 | `IslandStyle/Prototype12_1` | Isolated underwater distortion and surface-clarity pass on Prototype 12 |
 | `IslandStyle/Prototype12_2` | Isolated surface-pattern and coral-colour pass on Prototype 12.1 |
 | `IslandStyle/Prototype12_3` | Isolated interactive water and coral look viewer on Prototype 12.2 |
+| `IslandStyle/Prototype12_4` | Isolated water-surface pattern investigation on Prototype 12.3 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 

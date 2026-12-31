@@ -1,0 +1,38 @@
+﻿2026-12-31 12:49:46 [INFO] Inspection script started. Log=D:\GitHubRepos\little-boat-game\docs\storage-investigation\inspect_20261231_124946.log
+2026-12-31 12:49:46 [INFO] This window is independent of Cursor. Close Cursor with File > Exit when ready.
+2026-12-31 12:49:46 [INFO] The script will not terminate any process.
+2026-12-31 12:49:46 [INFO] Waiting... Cursor PIDs=[23316,28840,28908,28932,29196,29208,29756,30168,30220,30248,30596,30612,30628,30712,31900,32420,32576] Grok daemon PIDs=[32176]
+2026-12-31 12:49:51 [INFO] Waiting... Cursor PIDs=[23316,28840,28908,28932,29196,29208,29756,30168,30220,30248,30596,30612,30628,30712,31900,32420,32576] Grok daemon PIDs=[32176]
+2026-12-31 12:49:56 [INFO] Waiting... Cursor PIDs=[23316,28840,28908,28932,29196,29208,29756,30168,30220,30248,30596,30612,30628,30712,31900,32420,32576] Grok daemon PIDs=[32176]
+2026-12-31 12:50:02 [INFO] Cursor.exe and Grok agent-host daemon are no longer running.
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\AppData\Roaming\Cursor\User\globalStorage\state.vscdb: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\AppData\Roaming\Cursor\User\globalStorage\conversation-search.db: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\data.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\08ee07ff-df91-4530-af3e-b836a5f8173e\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\2c76031f-00ad-4fb7-8127-516fe2e01876\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\3397c274-1ecb-4fd6-b74b-c5e50e2780fa\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\3aae64ef-37a8-4ca9-b853-b982c417a940\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\3c56544b-a8f1-4a8e-ae3f-85a9106b527b\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\489a1fb1-76ca-4292-8a73-34806dff32e7\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\4a981080-6f31-4b54-b531-089b82dd71ad\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\5a0c1434-2fb5-4d18-b311-e6dde8978448\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\68985089-6ca4-416b-9206-4f71cb46cec6\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\84bd248d-03b4-4f24-857a-8f534cd152b2\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\8695e1b4-1857-407b-9642-dd595009b92e\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\a7f71a61-4f07-42ff-981d-d2a16fcd7ac9\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\acbdc8bb-3b2d-411c-95b9-160bd1f4f051\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\ba73e075-ebde-4f8c-b08a-4d37d8fb8e48\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\bdadb329-ac30-44ca-b14f-33a89f25f186\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\ce4824b6-1eed-468a-997d-b6067a24fc87\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\d149be08-5b68-49f9-bb34-09a94296a1aa\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\d1775ffa-5969-434a-b901-03f8401778be\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\dc74007c-2d45-47d8-b650-7344aa7da646\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\f05337fb-73e6-4fd0-8e6c-e737449c0de4\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\f28cac51-7e78-4553-a033-0b7a9390276c\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\f7b303a9-d138-476d-970e-559cb4ef2e38\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\f7cbf4c7-5262-4e9e-be9b-b036c3a138f3\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Lock check C:\Users\Kuro Gaming\.grok\agent-host-daemon\sessions\f9fdb7b1-3859-474e-bf0b-53924e892019\session.sqlite: unlocked
+2026-12-31 12:50:05 [INFO] Starting read-only SQLite inspection. This can take a long time on multi-GB databases.
+2026-12-31 12:52:09 [INFO] Inspection JSON written: D:\GitHubRepos\little-boat-game\docs\storage-investigation\inspect_20261231_124946.json
+2026-12-31 12:52:10 [INFO] Report written: D:\GitHubRepos\little-boat-game\docs\CURSOR_AND_GROK_STORAGE_INVESTIGATION.md
+2026-12-31 12:52:10 [INFO] Inspection complete. You can reopen Cursor and review the report.

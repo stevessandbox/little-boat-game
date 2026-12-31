@@ -85,7 +85,14 @@ promoted. v07Terrain remains the preferred visual reference.
   surface-pattern and coral-colour look on ClearRead.
   Prototype 12.3 is an isolated interactive viewer for
   those looks, with a third Organic coral palette.
+  Prototype 12.4 is an isolated investigation of the
+  remaining diagonal surface pattern.
   None of these is promoted.
+- The approved reef visual baseline is NearBalanced water
+  plus Organic coral. ClearRead, NearBalanced, LayerAlt,
+  Original, Refined and Organic all remain available.
+  Prototype 12.3 stays the comparison viewer.
+  Prototype 12.4 does not replace that viewer.
 - Horizon artifacts: known and deferred.
 
 ### Retired maps
@@ -137,20 +144,131 @@ the current production plan.
 
 ## C. World and archipelago — proposed
 
+The approved next environment is a swampy river archipelago:
+a navigable maze of winding rivers, channels, islands and
+sheltered waterways.
+
 Keep the intended direction:
 
-- Stylised, colourful archipelago.
-- Distinctive island silhouettes.
-- Attractive beaches, rocky coasts, coves and inlets.
-- Lush vegetation and small landmarks or settlements.
+- Gentle flowing rivers as the dominant water.
+- Softer undulation than exposed ocean water.
+- Calm stretches that keep fish, underwater vegetation,
+  rocks and shallow riverbeds readable from the boat.
+- Stronger directional flow in narrow channels.
+- Local ripples at bends, roots, rocks and other obstacles.
+- Especially calm sheltered pools.
+- Stronger waves on exposed coast or open water.
+- Distinctive island and bank silhouettes.
+- Lush vegetation and small landmarks.
 - A coherent, charming sailing-game environment.
+
+Water should support regional personalities. Keep native
+Unreal Water, waves, queries and buoyancy wherever possible.
+Beautiful, readable and atmospheric beats physically perfect.
 
 Archipelago and environment foundations come after water and
 buoyancy foundations, and before extensive character and crew
 development.
 
 No production archipelago exists yet. WaterLab islands are
-review test beds.
+review test beds. Island Style maps remain isolated reef and
+island studies.
+
+### Preferred reef visual baseline
+
+NearBalanced + Organic is the preferred starting look for
+naturally occurring reefs. It is a visual baseline for later
+placement. It is not a production promotion.
+
+Preserve the alternatives:
+
+| Kind | Options | Role |
+| --- | --- | --- |
+| Water | ClearRead | Control |
+| Water | NearBalanced | Preferred reef surface |
+| Water | LayerAlt | Calmer distant-pattern alternative |
+| Coral | Original | Prototype 09 palette |
+| Coral | Refined | Prototype 12.2 palette |
+| Coral | Organic | Preferred natural palette |
+
+Do not overwrite original coral materials, production water,
+Prototype 12.2 or Prototype 12.3. Keep
+`/Game/IslandStyle/Prototype12_3/L_WaterLookViewer` as the
+interactive comparison viewer.
+
+### Proposed River Archipelago Prototype 01
+
+This is the next implementation milestone. It is proposed
+and not started.
+
+Goal: sail one small river reach and judge appearance,
+readability and boat feel.
+
+Suggested isolated root:
+`/Game/RiverArchipelago/Prototype01/`.
+
+Include:
+
+- One navigable winding river with a fork or side channel.
+- Two or three small islands, bars or landforms.
+- Riverbanks, shallow margins and a deeper centre.
+- One sheltered pool.
+- Native Water, queries and Tern buoyancy.
+- Sparse reused vegetation, underwater dressing and fish.
+- Review cameras at sailing height, a bank close view and
+  an overhead of the reach.
+
+Leave out of this first prototype:
+
+- The full archipelago.
+- Exposed-coast ocean weather.
+- Custom regional wave blending.
+- A complete swamp vegetation kit.
+- Production boat handling, propulsion or wakes.
+
+Reuse Island Style Landscape and sculpted bank workflow,
+Prototype 09 underwater dressing, AquaticLife, and Tern
+`BP_Rowboat`. Duplicate any new water or vegetation
+instances into the prototype root.
+
+Recommended sequence:
+
+1. Block out Landscape, the river route, cameras and Tern.
+2. Place native Water and prove the boat can sail the
+   channel without grounding or leaving the water.
+3. Dress banks, shallows and the deeper centre so the route
+   reads from the boat.
+4. Tune an isolated gentle-river water look for readability.
+5. Add sparse underwater plants, rocks and fish.
+6. Stop for a sailing review.
+
+Important risks from earlier isolated work:
+
+- v08.7 native river flow carried the inlet boat out of the
+  channel and onto sand.
+- The river landscape brush carved a rectangular slot unless
+  `AffectsLandscape` was off.
+- Two native lakes with different waves made a height step
+  and a buoyancy mismatch. The first sailing route should
+  stay on one continuous surface if native joins cannot
+  hold.
+- Native Water Info shoreline edges remain jagged.
+- AquaticLife habitats are reef-oriented and will need river
+  population data.
+- Ocean NearBalanced instances are ocean materials. A river
+  look needs isolated river or lake instances, judged from
+  the boat.
+
+Existing and still needed:
+
+| Already exists | Still needed |
+| --- | --- |
+| Isolated island, reef, fish and boat studies | A playable river reach |
+| Native Water ocean, lake and river bodies | A verified gentle-river sailing setup |
+| Island Style bank and vegetation workflow | Riverbank and swamp dressing for this reach |
+| AquaticLife plugin | A river population and habitat |
+| Tern rowboat flotation | Channel containment under river flow |
+| Prototype 12.3 look viewer | Later regional water personalities |
 
 An isolated 2026-12-29 prototype under
 `/Game/Archipelago/Prototype01/` built one main island and
@@ -273,6 +391,17 @@ assignments. Organic is an isolated quieter coral palette.
 It is not promoted. See
 [the Prototype 12.3 report](../MyProject/Saved/IslandStyle/Prototype12_3/REPORT.md).
 
+The approved reef baseline after that review is NearBalanced
++ Organic. The alternatives stay available on the 12.3 viewer.
+
+Island Style Prototype 12.4 investigates the remaining
+diagonal surface pattern on a copy of Prototype 12.3 under
+`/Game/IslandStyle/Prototype12_4/`. Isolated graph and
+instance variants start from NearBalanced + Organic. The
+native four-way `WaterTextureWaves` lattice remains the
+source. No look is promoted. See
+[the Prototype 12.4 report](../MyProject/Saved/IslandStyle/Prototype12_4/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
@@ -348,8 +477,13 @@ the factory. Crew and character systems come later.
    decision. See
    [the ramp report](../MyProject/Saved/RegionalWaterRamp/REPORT.md).
 2. **Archipelago and environment foundations.** Proposed.
-   Isolated Archipelago Prototype 01, Archipelago Prototype 02,
-   and Island Style Prototypes 01, 02 and 03 exist for visual review. They are not a production decision.
+   Isolated Archipelago Prototypes 01–02 and Island Style
+   Prototypes 01–12.4 exist for visual review. They are not a
+   production decision. The preferred reef baseline is
+   NearBalanced + Organic. Prototype 12.4 is an isolated
+   surface-pattern investigation. The next proposed playable
+   environment is River Archipelago Prototype 01: one small
+   navigable river reach. Review that scope before building.
 3. **Reusable boat factory.** Tern prototyped; production milestone still ahead.
 4. **Expanded vessel types, propulsion, damage and wake
    systems.** Proposed, after the factory.
