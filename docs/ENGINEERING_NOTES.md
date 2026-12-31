@@ -405,6 +405,19 @@ fish. Existing actors are unchanged. The prototype was not
 promoted. See `MyProject/Tools/IslandStyle/Prototype11/README.md`
 and `MyProject/Saved/IslandStyle/Prototype11/REPORT.md`.
 
+### Island Style Prototype 12
+
+A 2026-12-31 underwater visibility pass lives under
+`/Game/IslandStyle/Prototype12/`.
+`L_ShelteredIsle_ReefLook` is a copy of the Prototype 11
+map with isolated native Water material instances. Raising
+the red absorption distance on those instances preserves
+coral, fish and seaweed colour through the surface from the
+sailing camera. Scattering, waves, queries and buoyancy are
+unchanged. Reflections stay on. The prototype was not
+promoted. See `MyProject/Tools/IslandStyle/Prototype12/README.md`
+and `MyProject/Saved/IslandStyle/Prototype12/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -442,6 +455,7 @@ consolidation:
 | `IslandStyle/Prototype09` | Isolated underwater life kit on Prototype 08 |
 | `IslandStyle/Prototype10` | Isolated underwater composition pass on Prototype 09 |
 | `IslandStyle/Prototype11` | Isolated fish and schooling prototype on Prototype 10 |
+| `IslandStyle/Prototype12` | Isolated underwater visibility and colour pass on Prototype 11 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 
