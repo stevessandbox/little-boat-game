@@ -89,6 +89,9 @@ promoted. v07Terrain remains the preferred visual reference.
   remaining diagonal surface pattern.
   Prototype 13 is an isolated ground and shore
   investigation on a copy of Prototype 12.4.
+  Prototype 13.1 is an isolated Combined-ground
+  refinement and foreground-rock review on a copy
+  of Prototype 13.
   None of these is promoted.
 - The approved reef visual baseline is NearBalanced water
   plus Organic coral. ClearRead, NearBalanced, LayerAlt,
@@ -96,6 +99,7 @@ promoted. v07Terrain remains the preferred visual reference.
   Prototype 12.3 stays the comparison viewer.
   Prototype 12.4 does not replace that viewer.
   Prototype 13 does not replace that viewer.
+  Prototype 13.1 does not replace that viewer.
 - Horizon artifacts: known and deferred.
 
 ### Retired maps
@@ -413,6 +417,16 @@ NearBalanced water, Organic coral, fish, Tern and vegetation
 stay unchanged. No look is promoted. See
 [the Prototype 13 report](../MyProject/Saved/IslandStyle/Prototype13/REPORT.md).
 
+Island Style Prototype 13.1 refines the Prototype 13 Combined
+ground look and compares a restrained foreground-rock
+arrangement on a copy of Prototype 13 under
+`/Game/IslandStyle/Prototype13_1/`. Isolated scalars recover
+close grain. Three existing mid-water rocks are hidden only
+on the comparison map. NearBalanced water, Organic coral,
+fish, Tern and vegetation stay unchanged. No look is
+promoted. See
+[the Prototype 13.1 report](../MyProject/Saved/IslandStyle/Prototype13_1/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
@@ -489,11 +503,12 @@ the factory. Crew and character systems come later.
    [the ramp report](../MyProject/Saved/RegionalWaterRamp/REPORT.md).
 2. **Archipelago and environment foundations.** Proposed.
    Isolated Archipelago Prototypes 01–02 and Island Style
-   Prototypes 01–13 exist for visual review. They are not a
+   Prototypes 01–13.1 exist for visual review. They are not a
    production decision. The preferred reef baseline is
    NearBalanced + Organic. Prototype 12.4 is an isolated
    surface-pattern investigation. Prototype 13 is an isolated
-   ground and shore investigation. The next proposed playable
+   ground and shore investigation. Prototype 13.1 is an
+   isolated Combined-ground refinement. The next proposed playable
    environment is River Archipelago Prototype 01: one small
    navigable river reach. Review that scope before building.
 3. **Reusable boat factory.** Tern prototyped; production milestone still ahead.

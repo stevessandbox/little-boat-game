@@ -73,6 +73,9 @@ Prototype 12.4 is an isolated investigation of the remaining
 diagonal surface pattern. It does not change this baseline.
 Prototype 13 is an isolated ground and shore investigation on
 a copy of Prototype 12.4. It does not change this baseline.
+Prototype 13.1 is an isolated Combined-ground refinement and
+foreground-rock review on a copy of Prototype 13. It does not
+change this baseline.
 
 NearBalanced keeps ClearRead absorption and refraction and
 softens near normals to 0.14. Organic is the quieter natural
@@ -553,6 +556,22 @@ sand and Prototype 06/07 floor textures stay unchanged.
 No look is selected or promoted. See
 `MyProject/Tools/IslandStyle/Prototype13/README.md`
 and `MyProject/Saved/IslandStyle/Prototype13/REPORT.md`.
+
+### Island Style Prototype 13.1
+
+A 2026-12-31 Combined ground refinement and foreground rock
+review lives under `/Game/IslandStyle/Prototype13_1/`.
+`L_GroundLab` is a copy of the Prototype 13 map.
+The saved look is isolated Combined ground, with NearBalanced
+water and Organic coral. Isolated scalars recover close grain
+and slightly more irregular blends. A second map hides three
+existing mid-water rocks for comparison. Those rocks were
+already present in Prototype 12.4. Original Prototype 13
+assets, `M_Ground07`, `MI_Ground07_Island`, Prototype 03 sand
+and Prototype 06/07 floor textures stay unchanged.
+No look is selected or promoted. See
+`MyProject/Tools/IslandStyle/Prototype13_1/README.md`
+and `MyProject/Saved/IslandStyle/Prototype13_1/REPORT.md`.
 
 ### Proposed River Archipelago Prototype 01
 
