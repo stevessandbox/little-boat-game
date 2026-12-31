@@ -79,6 +79,11 @@ change this baseline.
 Prototype 13.2 is an isolated hybrid ground and rock-composition
 review. It starts from Prototype 13 Combined. It does not
 change this baseline.
+Prototype 14 is an isolated beach-crab and land-wildlife
+foundation on a copy of Prototype 13.2. It does not change
+this baseline.
+Prototype 14.1 is an isolated crab-visibility investigation
+on that same lab map. It does not change this baseline.
 
 NearBalanced keeps ClearRead absorption and refraction and
 softens near normals to 0.14. Organic is the quieter natural
@@ -284,7 +289,7 @@ The intended sequence is:
 5. Crew and character systems at a later stage.
 
 These later stages are future work. They are not current
-implementation. Island Style Prototypes 01–13 remain isolated
+implementation. Island Style Prototypes 01–14 remain isolated
 visual studies.
 
 ### Archipelago Prototype 01
@@ -591,6 +596,38 @@ Prototype 13 and 13.1 assets stay unchanged.
 No look is selected or promoted. See
 `MyProject/Tools/IslandStyle/Prototype13_2/README.md`
 and `MyProject/Saved/IslandStyle/Prototype13_2/REPORT.md`.
+
+### Island Style Prototype 14
+
+A 2026-12-31 beach-crab and land-wildlife foundation lives
+under `/Game/IslandStyle/Prototype14/`.
+`L_WildlifeLab` is a copy of the Prototype 13.2 map with
+Hybrid ground, NearBalanced water, Organic coral, existing
+aquatic life and Tern. The runtime is the `LandWildlife`
+plugin, which is enabled by default and idle on maps without
+a `LandWildlifeManager`. Species, movement, behaviour,
+habitat and population are separate data assets. Crabs walk
+a baked beach grid, pause, forage, and retreat toward rocks
+when a moving disturbance approaches. A development sphere
+stands in for boat movement because Tern still has no
+propulsion. Existing actors are unchanged. The prototype
+was not promoted. See
+`MyProject/Tools/IslandStyle/Prototype14/README.md`
+and `MyProject/Saved/IslandStyle/Prototype14/REPORT.md`.
+
+### Island Style Prototype 14.1
+
+A 2026-12-31 crab-visibility investigation found that editor
+Play showed an empty beach because the open editor session
+had started before `LandWildlife` existed. The manager class
+did not load, and a later map save stripped
+`LandWildlife_ShelteredIsle` and the disturbance actor.
+The manager and disturbance actor were restored, and
+`Life_05_CloseCrab` was retargeted to the runtime MidSand
+cluster. Restart the editor before reviewing the map.
+The prototype was not promoted. See
+`MyProject/Tools/IslandStyle/Prototype14_1/README.md`
+and `MyProject/Saved/IslandStyle/Prototype14_1/REPORT.md`.
 
 ### Proposed River Archipelago Prototype 01
 

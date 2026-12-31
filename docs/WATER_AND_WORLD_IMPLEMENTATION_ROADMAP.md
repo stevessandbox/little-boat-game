@@ -95,6 +95,11 @@ promoted. v07Terrain remains the preferred visual reference.
   Prototype 13.2 is an isolated hybrid ground and
   rock-composition review that starts from
   Prototype 13 Combined.
+  Prototype 14 is an isolated beach-crab and
+  land-wildlife foundation on a copy of
+  Prototype 13.2.
+  Prototype 14.1 is an isolated crab-visibility
+  investigation on that lab map.
   None of these is promoted.
 - The approved reef visual baseline is NearBalanced water
   plus Organic coral. ClearRead, NearBalanced, LayerAlt,
@@ -104,6 +109,8 @@ promoted. v07Terrain remains the preferred visual reference.
   Prototype 13 does not replace that viewer.
   Prototype 13.1 does not replace that viewer.
   Prototype 13.2 does not replace that viewer.
+  Prototype 14 does not replace that viewer.
+  Prototype 14.1 does not replace that viewer.
 - Horizon artifacts: known and deferred.
 
 ### Retired maps
@@ -441,6 +448,26 @@ NearBalanced water, Organic coral, fish, Tern and vegetation
 stay unchanged. No look is promoted. See
 [the Prototype 13.2 report](../MyProject/Saved/IslandStyle/Prototype13_2/REPORT.md).
 
+Island Style Prototype 14 adds the first land-wildlife
+foundation on a copy of Prototype 13.2 under
+`/Game/IslandStyle/Prototype14/`. Seventeen beach crabs
+wander, forage, retreat and shelter on Hybrid ground.
+The runtime reuses the AquaticLife population pattern and
+adds a land walk grid, rock shelters and a development
+disturbance source. NearBalanced water, Organic coral,
+fish, Tern and vegetation stay unchanged. Nothing is
+promoted. See
+[the Prototype 14 report](../MyProject/Saved/IslandStyle/Prototype14/REPORT.md).
+
+Island Style Prototype 14.1 investigates why editor Play
+showed an empty beach. The open editor had started before
+`LandWildlife` existed, so the manager class did not load
+and a later map save stripped the manager. After restoring
+that actor and retargeting the close review camera, crabs
+are visible on the beach. Restart the editor before
+reviewing `L_WildlifeLab`. Nothing is promoted. See
+[the Prototype 14.1 report](../MyProject/Saved/IslandStyle/Prototype14_1/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
@@ -517,13 +544,16 @@ the factory. Crew and character systems come later.
    [the ramp report](../MyProject/Saved/RegionalWaterRamp/REPORT.md).
 2. **Archipelago and environment foundations.** Proposed.
    Isolated Archipelago Prototypes 01–02 and Island Style
-   Prototypes 01–13.2 exist for visual review. They are not a
+   Prototypes 01–14 exist for visual review. They are not a
    production decision. The preferred reef baseline is
    NearBalanced + Organic. Prototype 12.4 is an isolated
    surface-pattern investigation. Prototype 13 is an isolated
    ground and shore investigation. Prototype 13.1 is an
    isolated Combined-ground refinement. Prototype 13.2 is an
-   isolated hybrid ground and rock-composition review. The next proposed playable
+   isolated hybrid ground and rock-composition review.
+   Prototype 14 is an isolated beach-crab and land-wildlife
+   foundation. Prototype 14.1 is an isolated crab-visibility
+   investigation on that lab map. The next proposed playable
    environment is River Archipelago Prototype 01: one small
    navigable river reach. Review that scope before building.
 3. **Reusable boat factory.** Tern prototyped; production milestone still ahead.
