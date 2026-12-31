@@ -14,6 +14,10 @@ FLandStats ALandWildlifeManager::GetStats() const
 	S.Shelters = Shelters.Num();
 	S.WalkableCells = 0;
 	for (uint8 W : Walkable) S.WalkableCells += W;
+	S.Footprints = GetFootprintCount();
+	S.FootprintCap = Prints.Num();
+	S.FootprintBatches = FootprintComponent ? 1 : 0;
+	S.FootprintMs = Stats.FootprintMs;
 	S.ActiveBrains = S.Retreating = S.Sheltering = S.Foraging = 0;
 	for (const FLandAnimal& A : Animals)
 	{

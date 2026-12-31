@@ -84,6 +84,9 @@ foundation on a copy of Prototype 13.2. It does not change
 this baseline.
 Prototype 14.1 is an isolated crab-visibility investigation
 on that same lab map. It does not change this baseline.
+Prototype 14.2 is an isolated crab-presentation and footprint
+investigation on a copy of that lab map. It does not change
+this baseline.
 
 NearBalanced keeps ClearRead absorption and refraction and
 softens near normals to 0.14. Organic is the quieter natural
@@ -628,6 +631,17 @@ cluster. Restart the editor before reviewing the map.
 The prototype was not promoted. See
 `MyProject/Tools/IslandStyle/Prototype14_1/README.md`
 and `MyProject/Saved/IslandStyle/Prototype14_1/REPORT.md`.
+
+### Island Style Prototype 14.2
+
+A 2026-12-31 presentation pass copies the Prototype 14 lab to
+`/Game/IslandStyle/Prototype14_2/`. Ordinary Play hides the
+14.1 debug markers. Moving crabs leave short-lived paired
+footprints on walkable beach sand through one recycled
+instanced batch. Pause, forage and shelter do not add prints.
+The prototype was not promoted. See
+`MyProject/Tools/IslandStyle/Prototype14_2/README.md`
+and `MyProject/Saved/IslandStyle/Prototype14_2/REPORT.md`.
 
 ### Proposed River Archipelago Prototype 01
 

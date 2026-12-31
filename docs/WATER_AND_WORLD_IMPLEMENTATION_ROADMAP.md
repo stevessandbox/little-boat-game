@@ -100,6 +100,8 @@ promoted. v07Terrain remains the preferred visual reference.
   Prototype 13.2.
   Prototype 14.1 is an isolated crab-visibility
   investigation on that lab map.
+  Prototype 14.2 is an isolated crab-presentation
+  and footprint investigation on a copy of that lab.
   None of these is promoted.
 - The approved reef visual baseline is NearBalanced water
   plus Organic coral. ClearRead, NearBalanced, LayerAlt,
@@ -111,6 +113,7 @@ promoted. v07Terrain remains the preferred visual reference.
   Prototype 13.2 does not replace that viewer.
   Prototype 14 does not replace that viewer.
   Prototype 14.1 does not replace that viewer.
+  Prototype 14.2 does not replace that viewer.
 - Horizon artifacts: known and deferred.
 
 ### Retired maps
@@ -468,6 +471,13 @@ are visible on the beach. Restart the editor before
 reviewing `L_WildlifeLab`. Nothing is promoted. See
 [the Prototype 14.1 report](../MyProject/Saved/IslandStyle/Prototype14_1/REPORT.md).
 
+Island Style Prototype 14.2 copies that lab to
+`/Game/IslandStyle/Prototype14_2/` and adds subtle recycled
+crab footprints plus a quieter gameplay presentation.
+NearBalanced water, Organic coral, fish, Tern and vegetation
+stay unchanged. Nothing is promoted. See
+[the Prototype 14.2 report](../MyProject/Saved/IslandStyle/Prototype14_2/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
@@ -553,9 +563,11 @@ the factory. Crew and character systems come later.
    isolated hybrid ground and rock-composition review.
    Prototype 14 is an isolated beach-crab and land-wildlife
    foundation. Prototype 14.1 is an isolated crab-visibility
-   investigation on that lab map. The next proposed playable
-   environment is River Archipelago Prototype 01: one small
-   navigable river reach. Review that scope before building.
+   investigation on that lab map. Prototype 14.2 is an
+   isolated crab-presentation and footprint investigation.
+   The next proposed playable environment is River
+   Archipelago Prototype 01: one small navigable river
+   reach. Review that scope before building.
 3. **Reusable boat factory.** Tern prototyped; production milestone still ahead.
 4. **Expanded vessel types, propulsion, damage and wake
    systems.** Proposed, after the factory.

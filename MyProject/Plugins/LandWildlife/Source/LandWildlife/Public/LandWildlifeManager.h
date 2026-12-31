@@ -6,6 +6,9 @@
 #include "LandWildlifeManager.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
+class UStaticMesh;
 
 UENUM(BlueprintType)
 enum class ELandState : uint8 { Wander, Pause, Forage, Retreat, Shelter };
@@ -44,6 +47,18 @@ struct FLandAnimal
 	ELandState State = ELandState::Wander;
 	bool bThreat = false;
 	FVector Threat = FVector::ZeroVector;
+	FVector LastPrint = FVector::ZeroVector;
+	float PrintTravel = 0.f;
+};
+
+struct FLandPrint
+{
+	FVector Pos = FVector::ZeroVector;
+	float Yaw = 0.f;
+	float Spawn = 0.f;
+	float Life = 8.f;
+	float Scale = 1.f;
+	bool bLive = false;
 };
 
 struct FLandBatch
@@ -84,6 +99,10 @@ struct FLandStats
 	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") int32 Foraging = 0;
 	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") float WaterLevel = 0.f;
 	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") float Time = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") int32 Footprints = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") int32 FootprintCap = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") int32 FootprintBatches = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Land Wildlife") float FootprintMs = 0.f;
 };
 
 /** Simulates and draws one land population. Place one per region. */
@@ -104,6 +123,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Cost") float CellSize = 50.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Review") bool bDrawDebug = false;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Review") bool bDebugMeshes = false;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Footprints") bool bEnableFootprints = false;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Footprints") TObjectPtr<UStaticMesh> FootprintMesh;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Footprints") TObjectPtr<UMaterialInterface> FootprintMaterial;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Footprints") float FootprintStride = 17.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Footprints") float FootprintLife = 8.5f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Footprints") int32 MaxFootprints = 640;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Land Wildlife|Footprints") float FootprintSandMaxHeight = 130.f;
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -121,6 +147,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void SetPaused(bool bInPaused) { bPaused = bInPaused; }
 	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void SetDrawDebug(bool bEnabled) { bDrawDebug = bEnabled; }
 	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void SetDebugMeshes(bool bEnabled);
+	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void SetFootprintsEnabled(bool bEnabled);
+	UFUNCTION(BlueprintPure, Category = "Land Wildlife|Review") int32 GetFootprintCount() const;
 	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void Advance(float Seconds);
 	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void SetVirtualDisturbance(bool bEnabled, FVector Location, FVector Velocity);
 	UFUNCTION(BlueprintCallable, Category = "Land Wildlife|Review") void DriveActor(AActor* Actor, FVector From, FVector To, float Speed);
@@ -151,10 +179,17 @@ private:
 	void Enter(FLandAnimal& A, ELandState State, float Limit);
 	void Walk(FLandAnimal& A, float Dt);
 	void Upload();
+	void PrepareFootprints();
+	void ClearFootprints();
+	bool CanPrint(const FVector& P) const;
+	void StampPrint(const FVector& P, float Yaw, float Scale);
+	void UpdateFootprints(float Dt);
 	void DrawDebug() const;
 	bool Asleep(int32 Kind) const { return Sleeping.IsValidIndex(Kind) && Sleeping[Kind]; }
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Components;
+	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> FootprintComponent;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> FootprintMid;
 
 	TArray<float> Height;
 	TArray<float> SlopeZ;
@@ -163,14 +198,15 @@ private:
 	TArray<FLandKind> Kinds;
 	TArray<FLandAnimal> Animals;
 	TArray<FLandBatch> Batches;
+	TArray<FLandPrint> Prints;
 	TArray<FLandDisturbance> Threats;
 	TArray<bool> Sleeping;
 	FRandomStream Rng;
 	FLandStats Stats;
 	FVector2D Origin = FVector2D::ZeroVector;
 	int32 SizeX = 0, SizeY = 0;
-	float Water = 0.f, Clock = 0.f, SleepClock = 0.f, DecisionWindow = 0.f;
-	int32 Decisions = 0;
+	float Water = 0.f, Clock = 0.f, SleepClock = 0.f, DecisionWindow = 0.f, PrintClock = 0.f;
+	int32 Decisions = 0, PrintHead = 0, LivePrints = 0;
 	bool bPaused = false, bTesting = false;
 
 	TWeakObjectPtr<AActor> Driven;

@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Modules/ModuleManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -68,9 +69,10 @@ void ALandWildlifeManager::Clear()
 	}
 	Components.Reset(); Height.Reset(); SlopeZ.Reset(); Walkable.Reset();
 	Shelters.Reset(); Kinds.Reset(); Animals.Reset(); Batches.Reset(); Sleeping.Reset();
+	ClearFootprints();
 	Threats.RemoveAll([](const FLandDisturbance& B) { return !B.bVirtual; });
 	Stats = FLandStats();
-	Clock = 0; Decisions = 0; DecisionWindow = 0; SleepClock = 0;
+	Clock = 0; Decisions = 0; DecisionWindow = 0; SleepClock = 0; PrintClock = 0;
 }
 
 int32 ALandWildlifeManager::Cell(const FVector& P) const
@@ -380,6 +382,8 @@ void ALandWildlifeManager::Rebuild(float PopulationScale)
 			FLandBatch& B = Batches[A.Batch];
 			A.Slot = B.Transforms.Add(FTransform::Identity);
 			B.Data.AddZeroed(NumData);
+			A.LastPrint = A.Pos;
+			A.PrintTravel = Rng.FRandRange(0.f, FootprintStride);
 			Enter(A, ELandState::Pause, Rand(Kind.Mind->PauseTime));
 			PickWander(A);
 		}
@@ -387,6 +391,7 @@ void ALandWildlifeManager::Rebuild(float PopulationScale)
 
 	Sleeping.Init(false, Kinds.Num());
 	for (int32 b = 0; b < Batches.Num(); ++b) Components[b]->AddInstances(Batches[b].Transforms, false, true, false);
+	PrepareFootprints();
 
 	if (GetWorld()->IsGameWorld())
 	{
@@ -438,15 +443,30 @@ void ALandWildlifeManager::Tick(float Dt)
 	const double T1 = FPlatformTime::Seconds();
 	Upload();
 	const double T2 = FPlatformTime::Seconds();
+	UpdateFootprints(FMath::Min(Dt, 0.1f));
+	const double T3 = FPlatformTime::Seconds();
 	Stats.SimulationMs = FMath::Lerp(Stats.SimulationMs, float((T1 - T0) * 1000), 0.05f);
 	Stats.UploadMs = FMath::Lerp(Stats.UploadMs, float((T2 - T1) * 1000), 0.05f);
+	Stats.FootprintMs = FMath::Lerp(Stats.FootprintMs, float((T3 - T2) * 1000), 0.05f);
 	if (bDrawDebug) DrawDebug();
 }
 
 void ALandWildlifeManager::SetDebugMeshes(bool bEnabled)
 {
+	if (bDebugMeshes == bEnabled) return;
 	bDebugMeshes = bEnabled;
 	Rebuild();
+}
+
+void ALandWildlifeManager::SetFootprintsEnabled(bool bEnabled)
+{
+	bEnableFootprints = bEnabled;
+	Rebuild();
+}
+
+int32 ALandWildlifeManager::GetFootprintCount() const
+{
+	return LivePrints;
 }
 
 void ALandWildlifeManager::DrawDebug() const
@@ -457,8 +477,8 @@ void ALandWildlifeManager::DrawDebug() const
 	if (GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(14100, 0.f, FColor::Green,
-			FString::Printf(TEXT("LandWildlife animals=%d batches=%d walkable=%d shelters=%d retreat=%d shelter=%d"),
-				S.Animals, S.Batches, S.WalkableCells, S.Shelters, S.Retreating, S.Sheltering));
+			FString::Printf(TEXT("LandWildlife animals=%d batches=%d walkable=%d shelters=%d retreat=%d shelter=%d prints=%d"),
+				S.Animals, S.Batches, S.WalkableCells, S.Shelters, S.Retreating, S.Sheltering, LivePrints));
 	}
 	for (const FLandAnimal& A : Animals)
 	{
@@ -620,11 +640,27 @@ void ALandWildlifeManager::Walk(FLandAnimal& A, float Dt)
 			// Crabs walk sideways: body faces across the path.
 			const float WantFace = A.Yaw + 90.f * (A.Seed > 50.f ? 1.f : -1.f);
 			A.Face = FMath::FixedTurn(A.Face, WantFace, Mv.TurnRate * Dt);
+			const FVector Prev = A.Pos;
 			FVector Next = A.Pos + Dir(A.Yaw) * A.Speed * Dt;
 			if (WalkableCell(Cell(Next)))
 			{
 				Next.Z = GroundZ(Next);
 				A.Pos = Next;
+				if (bEnableFootprints && A.Speed > 10.f)
+				{
+					A.PrintTravel += Dist2D(Prev, A.Pos);
+					const float Stride = FootprintStride * (0.86f + 0.28f * FMath::Frac(A.Seed * 3.17f + Clock * 0.07f));
+					if (A.PrintTravel >= Stride)
+					{
+						A.PrintTravel = 0.f;
+						A.LastPrint = A.Pos;
+						const FVector Side = Dir(A.Yaw + 90.f);
+						const float Half = A.Size * (0.26f + 0.04f * FMath::Frac(A.Seed * 1.9f));
+						const float Scale = 0.86f + 0.22f * FMath::Frac(A.Seed * 2.3f + Clock);
+						StampPrint(A.Pos + Side * Half, A.Yaw, Scale);
+						StampPrint(A.Pos - Side * Half, A.Yaw + 8.f * (FMath::Frac(A.Seed) - 0.5f), Scale * 0.94f);
+					}
+				}
 			}
 			else
 			{
@@ -691,4 +727,98 @@ void ALandWildlifeManager::Upload()
 		Components[b]->SetCustomData(0, Batches[b].Transforms.Num() - 1, Batches[b].Data, false);
 		Components[b]->BatchUpdateInstancesTransforms(0, Batches[b].Transforms, true, false, true);
 	}
+}
+
+void ALandWildlifeManager::ClearFootprints()
+{
+	if (FootprintComponent)
+	{
+		FootprintComponent->DestroyComponent();
+		FootprintComponent = nullptr;
+	}
+	FootprintMid = nullptr;
+	Prints.Reset();
+	PrintHead = 0;
+	LivePrints = 0;
+}
+
+void ALandWildlifeManager::PrepareFootprints()
+{
+	ClearFootprints();
+	if (!bEnableFootprints || !FootprintMesh || !FootprintMaterial || MaxFootprints <= 0) return;
+
+	FootprintMid = UMaterialInstanceDynamic::Create(FootprintMaterial, this);
+	UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
+	C->SetMobility(EComponentMobility::Movable);
+	C->SetUsingAbsoluteLocation(true); C->SetUsingAbsoluteRotation(true); C->SetUsingAbsoluteScale(true);
+	C->SetupAttachment(RootComponent);
+	C->SetStaticMesh(FootprintMesh);
+	C->SetMaterial(0, FootprintMid ? FootprintMid.Get() : FootprintMaterial.Get());
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetCanEverAffectNavigation(false);
+	C->SetGenerateOverlapEvents(false);
+	C->SetCastShadow(false);
+	C->bAffectDynamicIndirectLighting = false;
+	C->SetCullDistances(0, 4500);
+	C->NumCustomDataFloats = 3;
+	C->RegisterComponent();
+	FootprintComponent = C;
+
+	Prints.SetNum(MaxFootprints);
+	TArray<FTransform> Hidden;
+	Hidden.Init(FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector::ZeroVector), MaxFootprints);
+	C->AddInstances(Hidden, false, true, false);
+}
+
+bool ALandWildlifeManager::CanPrint(const FVector& P) const
+{
+	const int32 C = Cell(P);
+	if (!WalkableCell(C) || !SlopeZ.IsValidIndex(C)) return false;
+	const float Above = Height[C] - Water;
+	if (Above < 6.f || Above > FootprintSandMaxHeight) return false;
+	if (SlopeZ[C] < 0.92f) return false;
+	return true;
+}
+
+void ALandWildlifeManager::StampPrint(const FVector& P, float Yaw, float Scale)
+{
+	if (!FootprintComponent || Prints.IsEmpty() || !CanPrint(P)) return;
+	FLandPrint& Slot = Prints[PrintHead];
+	if (Slot.bLive) --LivePrints;
+	Slot.Pos = FVector(P.X, P.Y, GroundZ(P) + 0.35f);
+	Slot.Yaw = Yaw + Rng.FRandRange(-11.f, 11.f);
+	Slot.Spawn = Clock;
+	Slot.Life = FootprintLife * Rng.FRandRange(0.82f, 1.18f);
+	Slot.Scale = Scale;
+	Slot.bLive = true;
+	++LivePrints;
+	const FTransform Xf(FRotator(0.f, Slot.Yaw, 0.f), Slot.Pos, FVector(Slot.Scale * 1.15f, Slot.Scale * 0.92f, 1.f));
+	FootprintComponent->UpdateInstanceTransform(PrintHead, Xf, true, true, true);
+	FootprintComponent->SetCustomDataValue(PrintHead, 0, Slot.Spawn, false);
+	FootprintComponent->SetCustomDataValue(PrintHead, 1, Slot.Life, false);
+	FootprintComponent->SetCustomDataValue(PrintHead, 2, Slot.Scale, true);
+	PrintHead = (PrintHead + 1) % Prints.Num();
+}
+
+void ALandWildlifeManager::UpdateFootprints(float Dt)
+{
+	if (!FootprintComponent) return;
+	if (FootprintMid) FootprintMid->SetScalarParameterValue(TEXT("PrintTime"), Clock);
+	PrintClock -= Dt;
+	if (PrintClock > 0.f) return;
+	PrintClock = 0.12f;
+	LivePrints = 0;
+	for (int32 i = 0; i < Prints.Num(); ++i)
+	{
+		FLandPrint& Slot = Prints[i];
+		if (!Slot.bLive) continue;
+		if (Clock - Slot.Spawn >= Slot.Life)
+		{
+			Slot.bLive = false;
+			FootprintComponent->UpdateInstanceTransform(i, FTransform(FRotator::ZeroRotator, Slot.Pos, FVector::ZeroVector), true, false, true);
+			continue;
+		}
+		++LivePrints;
+	}
+	FootprintComponent->MarkRenderStateDirty();
 }
