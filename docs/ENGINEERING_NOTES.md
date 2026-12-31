@@ -448,6 +448,21 @@ Prototype 12 absorption change. The prototype was not
 promoted. See `MyProject/Tools/IslandStyle/Prototype12_2/README.md`
 and `MyProject/Saved/IslandStyle/Prototype12_2/REPORT.md`.
 
+### Island Style Prototype 12.3
+
+A 2026-12-31 interactive viewer lives under
+`/Game/IslandStyle/Prototype12_3/`.
+`L_WaterLookViewer` is a copy of the Prototype 12.2 map.
+Play shows a top-left panel that switches ClearRead,
+NearBalanced and LayerAlt, Original / Refined / Organic
+coral, and the existing review cameras. Water switching
+assigns the ocean, LOD and far-mesh instances together.
+Organic coral is an isolated quieter palette. The saved
+map stays ClearRead with original coral. The prototype
+was not promoted. See
+`MyProject/Tools/IslandStyle/Prototype12_3/README.md`
+and `MyProject/Saved/IslandStyle/Prototype12_3/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -488,6 +503,7 @@ consolidation:
 | `IslandStyle/Prototype12` | Isolated underwater visibility and colour pass on Prototype 11 |
 | `IslandStyle/Prototype12_1` | Isolated underwater distortion and surface-clarity pass on Prototype 12 |
 | `IslandStyle/Prototype12_2` | Isolated surface-pattern and coral-colour pass on Prototype 12.1 |
+| `IslandStyle/Prototype12_3` | Isolated interactive water and coral look viewer on Prototype 12.2 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 

@@ -83,6 +83,8 @@ promoted. v07Terrain remains the preferred visual reference.
   12.1 is an isolated refraction and surface-clarity look
   on those instances. Prototype 12.2 is an isolated
   surface-pattern and coral-colour look on ClearRead.
+  Prototype 12.3 is an isolated interactive viewer for
+  those looks, with a third Organic coral palette.
   None of these is promoted.
 - Horizon artifacts: known and deferred.
 
@@ -261,6 +263,15 @@ coral instances soften pink and orange without changing water
 absorption. Waves, queries and buoyancy stay native. It is
 not promoted. See
 [the Prototype 12.2 report](../MyProject/Saved/IslandStyle/Prototype12_2/REPORT.md).
+
+Island Style Prototype 12.3 adds an interactive viewer on a
+copy of Prototype 12.2 under
+`/Game/IslandStyle/Prototype12_3/`. Play switches ClearRead,
+NearBalanced and LayerAlt, Original / Refined / Organic
+coral, and the existing review cameras without saving those
+assignments. Organic is an isolated quieter coral palette.
+It is not promoted. See
+[the Prototype 12.3 report](../MyProject/Saved/IslandStyle/Prototype12_3/REPORT.md).
 
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
