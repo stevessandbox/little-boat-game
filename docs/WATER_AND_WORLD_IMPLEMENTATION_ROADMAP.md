@@ -214,6 +214,12 @@ continuous geometry in a copy of Prototype 07 under
 `/Game/IslandStyle/Prototype08/`. It is not promoted. See
 [the Prototype 08 report](../MyProject/Saved/IslandStyle/Prototype08/REPORT.md).
 
+Island Style Prototype 09 adds a reusable kit of coral,
+seaweed, seabed dressing and bubbles to a copy of
+Prototype 08 under `/Game/IslandStyle/Prototype09/`. It is
+not promoted. See
+[the Prototype 09 report](../MyProject/Saved/IslandStyle/Prototype09/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
