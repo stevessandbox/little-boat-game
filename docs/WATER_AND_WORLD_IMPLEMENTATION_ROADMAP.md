@@ -220,6 +220,11 @@ Prototype 08 under `/Game/IslandStyle/Prototype09/`. It is
 not promoted. See
 [the Prototype 09 report](../MyProject/Saved/IslandStyle/Prototype09/REPORT.md).
 
+Island Style Prototype 10 rearranges that kit into irregular
+reef gardens and open seabed in a copy of Prototype 09 under
+`/Game/IslandStyle/Prototype10/`. It is not promoted. See
+[the Prototype 10 report](../MyProject/Saved/IslandStyle/Prototype10/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.

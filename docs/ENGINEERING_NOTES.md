@@ -377,6 +377,17 @@ seen on the water from the sailing camera were traced to
 surface reflections. The prototype was not promoted. See
 `MyProject/Saved/IslandStyle/Prototype09/REPORT.md`.
 
+### Island Style Prototype 10
+
+A 2026-12-31 underwater composition pass lives under
+`/Game/IslandStyle/Prototype10/`.
+`L_ShelteredIsle_ReefComposition` is a copy of the
+Prototype 09 map in which the same underwater kit is
+rearranged into irregular, denser gardens and groves with
+wider open seabed between them. The bubble emitters and all
+other actors are unchanged. The prototype was not promoted.
+See `MyProject/Saved/IslandStyle/Prototype10/REPORT.md`.
+
 ## Current maps
 
 These folders exist under `MyProject/Content/` as of this
@@ -412,6 +423,7 @@ consolidation:
 | `IslandStyle/Prototype07` | Isolated ground and root integration of Prototype 06 |
 | `IslandStyle/Prototype08` | Isolated tree root integration of Prototype 07 |
 | `IslandStyle/Prototype09` | Isolated underwater life kit on Prototype 08 |
+| `IslandStyle/Prototype10` | Isolated underwater composition pass on Prototype 09 |
 
 v08.2 is a diagnostic report on v08.1. It has no separate map.
 
