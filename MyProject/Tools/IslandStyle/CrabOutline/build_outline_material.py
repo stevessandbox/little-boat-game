@@ -89,11 +89,18 @@ def main():
     if not ue.EditorAssetLibrary.does_directory_exist(FOLDER):
         ue.EditorAssetLibrary.make_directory(FOLDER)
     path = FOLDER + "/" + NAME
+    mat = None
     if ue.EditorAssetLibrary.does_asset_exist(path):
-        ue.EditorAssetLibrary.delete_asset(path)
-
-    mat = ue.AssetToolsHelpers.get_asset_tools().create_asset(NAME, FOLDER, ue.Material, ue.MaterialFactoryNew())
+        mat = ue.EditorAssetLibrary.load_asset(path)
+        if mat:
+            MEL.delete_all_material_expressions(mat)
+    if not mat:
+        mat = ue.AssetToolsHelpers.get_asset_tools().create_asset(NAME, FOLDER, ue.Material, ue.MaterialFactoryNew())
+    if not mat:
+        raise RuntimeError("could not create or load " + path)
     mat.set_editor_property("material_domain", ue.MaterialDomain.MD_POST_PROCESS)
+    # After tonemap the scene colour is already TSR-resolved. Custom Depth is
+    # rendered without temporal jitter while the outline is active.
     try:
         mat.set_editor_property("blendable_location", ue.BlendableLocation.BL_SCENE_COLOR_AFTER_TONEMAPPING)
     except Exception:

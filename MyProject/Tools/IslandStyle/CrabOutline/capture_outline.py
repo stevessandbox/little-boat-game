@@ -52,9 +52,9 @@ def wait(sec):
 
 def cvars():
     names = [
-        "r.CustomDepth", "r.AntiAliasingMethod", "r.ScreenPercentage",
-        "crab.Outline.Mode", "crab.Outline.Thickness", "crab.Outline.DepthBias",
-        "crab.Outline.Debug",
+        "r.CustomDepth", "r.CustomDepthTemporalAAJitter", "r.AntiAliasingMethod",
+        "r.ScreenPercentage", "crab.Outline.Mode", "crab.Outline.Thickness",
+        "crab.Outline.DepthBias", "crab.Outline.Debug", "crab.Outline.StabilizeCustomDepth",
     ]
     out = {}
     for name in names:
@@ -242,6 +242,48 @@ def setup():
     note("setup " + json.dumps(cvars()))
 
 
+def orbit(step, total, radius=18.0):
+    loc = G["base_loc"]
+    rot = G["base_rot"]
+    yaw = 10.0 * math.sin(2.0 * math.pi * step / max(total, 1))
+    rad = math.radians(rot.yaw + yaw)
+    base_rad = math.radians(rot.yaw)
+    eye = ue.Vector(
+        loc.x + math.cos(rad) * radius - math.cos(base_rad) * radius,
+        loc.y + math.sin(rad) * radius - math.sin(base_rad) * radius,
+        loc.z,
+    )
+    G["cam"].set_actor_location_and_rotation(
+        eye, ue.Rotator(roll=rot.roll, pitch=rot.pitch, yaw=rot.yaw + yaw), False, True)
+    G["cam"].camera_component.set_field_of_view(G["base_fov"])
+
+
+def remember_camera():
+    G["base_loc"] = G["cam"].get_actor_location()
+    G["base_rot"] = G["cam"].get_actor_rotation()
+    G["base_fov"] = G["cam"].camera_component.field_of_view
+
+
+def capture_motion(mode_name, label, paused, moving, frames=8):
+    freeze_scene(paused)
+    src = camera_by_label(label)
+    use_camera_actor(src)
+    remember_camera()
+    yield from wait(0.7)
+    view = "Close" if label == "Life_05_CloseCrab" else label.replace("Life_", "")
+    folder = "motion/%s_%s_%s_%s" % (
+        mode_name, view, "still" if not moving else "move", "paused" if paused else "walking")
+    for frame in range(frames):
+        if moving:
+            orbit(frame, frames)
+        else:
+            use_camera_actor(src)
+            remember_camera()
+        yield from wait(0.12)
+        yield from shot("f%02d" % frame, folder)
+        note("motion %s %d" % (folder, frame))
+
+
 def apply_view(name, label, occlusion):
     if name == "Occluded" and occlusion:
         eye = ue.Vector(*occlusion["eye"])
@@ -282,6 +324,17 @@ def run_capture():
             yield from shot(shot_name, "stills")
             report["shots"].append(dict(name=shot_name, mode=mode, view=view_name, camera=info))
             note("still " + shot_name)
+
+    for mode, mode_name in MODES:
+        cmd("crab.Outline.Debug 0")
+        cmd("crab.Outline.Mode %d" % mode)
+        yield from wait(0.8)
+        yield from capture_motion(mode_name, "Life_05_CloseCrab", True, False)
+        yield from capture_motion(mode_name, "Life_05_CloseCrab", False, False)
+        yield from capture_motion(mode_name, "Life_05_CloseCrab", True, True)
+        yield from capture_motion(mode_name, "Life_05_CloseCrab", False, True)
+        if mode == 2:
+            yield from capture_motion(mode_name, "Life_06_Shelter", True, True)
 
     cmd("crab.Outline.Mode 2")
     cmd("crab.Outline.Debug 1")
@@ -358,7 +411,7 @@ def finish():
 
 def tick(_dt):
     try:
-        if time.monotonic() - G["t0"] > 900:
+        if time.monotonic() - G["t0"] > 1800:
             raise TimeoutError("outline capture timed out")
         next(G["run"])
     except StopIteration:

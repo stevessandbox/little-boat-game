@@ -39,9 +39,20 @@ namespace
 		TEXT("0 off, 1 tint crab stencil, 2 tint visible crabs green and occluded crabs magenta."),
 		ECVF_Default);
 
+	TAutoConsoleVariable<int32> CVarOutlineStabilize(
+		TEXT("crab.Outline.StabilizeCustomDepth"),
+		1,
+		TEXT("1 keeps Custom Depth unjittered while outlines are active so thin edges stay aligned with TSR-resolved scene colour."),
+		ECVF_Default);
+
 	IConsoleVariable* CustomDepthCVar()
 	{
 		return IConsoleManager::Get().FindConsoleVariable(TEXT("r.CustomDepth"));
+	}
+
+	IConsoleVariable* CustomDepthJitterCVar()
+	{
+		return IConsoleManager::Get().FindConsoleVariable(TEXT("r.CustomDepthTemporalAAJitter"));
 	}
 }
 
@@ -79,6 +90,14 @@ void UCrabOutlineSubsystem::Apply()
 	}
 
 	ApplyCustomDepthMode();
+	if (CVarOutlineStabilize.GetValueOnGameThread() != 0)
+	{
+		ApplyCustomDepthJitter();
+	}
+	else
+	{
+		RestoreCustomDepthJitter();
+	}
 	TagCrabMeshes(true);
 	EnsureVolume();
 
@@ -98,6 +117,7 @@ void UCrabOutlineSubsystem::Restore()
 {
 	TagCrabMeshes(false);
 	DestroyVolume();
+	RestoreCustomDepthJitter();
 	RestoreCustomDepthMode();
 	AppliedMode = 0;
 }
@@ -137,6 +157,45 @@ void UCrabOutlineSubsystem::RestoreCustomDepthMode()
 
 	bCustomDepthApplied = false;
 	PreviousCustomDepth = INDEX_NONE;
+}
+
+void UCrabOutlineSubsystem::ApplyCustomDepthJitter()
+{
+	IConsoleVariable* Var = CustomDepthJitterCVar();
+	if (!Var)
+	{
+		return;
+	}
+
+	if (!bCustomDepthJitterApplied)
+	{
+		PreviousCustomDepthJitter = Var->GetInt();
+		bCustomDepthJitterApplied = true;
+	}
+
+	// After TSR the scene colour is unjittered. Keep Custom Depth on the same
+	// unjittered grid so thin outlines do not crawl with the temporal sample.
+	if (Var->GetInt() != 0)
+	{
+		Var->Set(0, ECVF_SetByConsole);
+	}
+}
+
+void UCrabOutlineSubsystem::RestoreCustomDepthJitter()
+{
+	if (!bCustomDepthJitterApplied)
+	{
+		return;
+	}
+
+	IConsoleVariable* Var = CustomDepthJitterCVar();
+	if (Var && PreviousCustomDepthJitter != INDEX_NONE && Var->GetInt() == 0)
+	{
+		Var->Set(PreviousCustomDepthJitter, ECVF_SetByConsole);
+	}
+
+	bCustomDepthJitterApplied = false;
+	PreviousCustomDepthJitter = INDEX_NONE;
 }
 
 bool UCrabOutlineSubsystem::IsCrabMesh(const UInstancedStaticMeshComponent* Component) const

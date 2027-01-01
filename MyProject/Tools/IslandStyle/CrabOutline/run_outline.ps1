@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Inspect', 'Compile', 'BuildMaterial', 'Capture', 'Perf')] [string] $Mode = 'Capture',
+    [ValidateSet('Inspect', 'Compile', 'BuildMaterial', 'Capture', 'Perf', 'Diagnose')] [string] $Mode = 'Capture',
     [string] $Engine = 'D:\UnrealEngine\UE_5.9\Engine'
 )
 $ErrorActionPreference = 'Stop'
@@ -43,7 +43,8 @@ if ($Mode -eq 'Inspect') {
 }
 
 $env:CRABOUTLINE_TAG = $Mode.ToLower()
+$script = if ($Mode -eq 'Diagnose') { 'diagnose_flicker.py' } else { 'capture_outline.py' }
 Invoke-Editor @(
-    $project, $map, '-game', "-ExecutePythonScript=$PSScriptRoot\capture_outline.py",
+    $project, $map, '-game', "-ExecutePythonScript=$PSScriptRoot\$script",
     "-EnablePlugins=$plugins", '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
 ) "$($env:CRABOUTLINE_TAG).log"

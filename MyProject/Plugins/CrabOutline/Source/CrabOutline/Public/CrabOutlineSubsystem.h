@@ -31,6 +31,8 @@ private:
 	void Restore();
 	void ApplyCustomDepthMode();
 	void RestoreCustomDepthMode();
+	void ApplyCustomDepthJitter();
+	void RestoreCustomDepthJitter();
 	void TagCrabMeshes(bool bEnable);
 	bool IsCrabMesh(const UInstancedStaticMeshComponent* Component) const;
 	void EnsureVolume();
@@ -42,6 +44,8 @@ private:
 
 	int32 AppliedMode = 0;
 	int32 PreviousCustomDepth = INDEX_NONE;
+	int32 PreviousCustomDepthJitter = INDEX_NONE;
 	bool bCustomDepthApplied = false;
+	bool bCustomDepthJitterApplied = false;
 	bool bLoggedMissingMaterial = false;
 };

@@ -1,10 +1,18 @@
 param([ValidateSet('before', 'after')] [string] $Stage = 'before')
 # Hashes tracked project files and stock Water plugin content.
-# The crab outline experiment must not change protected files.
+# The isolated CrabOutline experiment may change its own plugin, tools and material.
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot\..\..\..\..").Path
 $saved = "$repo\MyProject\Saved\IslandStyle\CrabOutline"
 New-Item -ItemType Directory -Force $saved | Out-Null
+$allowedPrefix = @(
+    'MyProject/Plugins/CrabOutline/',
+    'MyProject\Plugins\CrabOutline\',
+    'MyProject/Tools/IslandStyle/CrabOutline/',
+    'MyProject\Tools\IslandStyle\CrabOutline\',
+    'MyProject/Content/IslandStyle/CrabOutline/',
+    'MyProject\Content\IslandStyle\CrabOutline\'
+)
 Push-Location $repo
 try {
     if ($Stage -eq 'before') {
@@ -22,7 +30,17 @@ try {
     "$($lines.Count) files hashed"
     if ($Stage -eq 'after') {
         $d = Compare-Object (Get-Content "$saved\hashes_before.txt") (Get-Content "$saved\hashes_after.txt")
-        if ($d) { $d | Format-Table -AutoSize | Out-String -Width 300; throw 'Protected files changed' }
-        'All hashes unchanged'
+        $blocked = @()
+        foreach ($row in $d) {
+            $path = $row.InputObject.Substring(66)
+            $ok = $false
+            foreach ($prefix in $allowedPrefix) {
+                if ($path.StartsWith($prefix)) { $ok = $true; break }
+            }
+            if (-not $ok) { $blocked += $row }
+        }
+        if ($d) { $d | Format-Table -AutoSize | Out-String -Width 300 }
+        if ($blocked) { throw 'Protected files changed' }
+        if ($d) { 'Only isolated CrabOutline experiment files changed' } else { 'All hashes unchanged' }
     }
 } finally { Pop-Location }

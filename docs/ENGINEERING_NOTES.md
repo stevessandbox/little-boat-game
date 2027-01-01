@@ -688,6 +688,19 @@ prototype was not promoted. See
 `MyProject/Tools/IslandStyle/Prototype14_4/README.md`
 and `MyProject/Saved/IslandStyle/Prototype14_4/REPORT.md`.
 
+### Island Style Prototype 15
+
+A 2027-01-01 visual prototype copies the Prototype 14.4 lab to
+`/Game/IslandStyle/Prototype15/` and replaces the beach-crab
+mesh, materials, size and population. The crabs follow the
+Direction C whimsical reference: about 64 cm, chunkier legs,
+larger claws, taller eye stalks and coral-orange shells.
+Population drops from 17 to 9. LandWildlife AI, shelter and
+footprints are unchanged. Prototype 14.4 stays in place for
+comparison. The prototype was not promoted. See
+`MyProject/Tools/IslandStyle/Prototype15/README.md`
+and `MyProject/Saved/IslandStyle/Prototype15/REPORT.md`.
+
 ### Visual clarity investigation
 
 A 2027-01-01 investigation compares Sheltered Isle rendering
@@ -730,9 +743,13 @@ crabs with Custom Depth and Custom Stencil. Visible crabs get a
 thin dark outline. Occluded crabs can show a white outline
 without drawing the hidden body. The `CrabOutline` plugin is
 disabled by default. Runtime mode `3` enables stencil writes
-and is restored when the effect is off. Crab materials,
-LandWildlife, footprints, water and the 14.4 map were not
-changed. The prototype was not promoted. See
+and is restored when the effect is off. Stationary outline
+flicker came from TSR sampling a jittered Custom Depth
+silhouette after scene colour was resolved. While outlines are
+active the plugin keeps Custom Depth unjittered and restores
+the previous CVar when the mode is off. Thickness stays `1.5`.
+Crab materials, LandWildlife, footprints, water and the 14.4
+map were not changed. The prototype was not promoted. See
 `MyProject/Tools/IslandStyle/CrabOutline/README.md`
 and `MyProject/Saved/IslandStyle/CrabOutline/REPORT.md`.
 
