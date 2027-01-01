@@ -29,6 +29,8 @@ python .\analyze_ground17.py
 .\run_life17.ps1 -Mode DiagnoseFoliage
 .\run_life17.ps1 -Mode DiagnoseFoliageScan
 .\run_life17.ps1 -Mode CaptureFoliage
+$env:LIFE17_PHASE = 'after'
+.\run_life17.ps1 -Mode CaptureFoliageRefine
 .\hash_protected17.ps1 -Stage after
 ```
 
@@ -38,4 +40,4 @@ Static captures and static performance disable `CrabStride`. Production anti-ali
 
 The ground diagnostic records LandWildlife Z, baked GroundZ, live sand traces and CrabStride follower Z. LandWildlife `GroundZ` bilinearly interpolates the four neighbouring baked cell-centre heights. The 50 cm bake, walkability and AI stay in place. CrabStride still copies LandWildlife Z. See `MyProject/Saved/IslandStyle/Prototype17/GROUND_REPORT.md`.
 
-Habitat bake traces ignore soft vegetation and sample the ground underneath, so ferns and bushes are not walking surfaces. Vegetation collision stays on. The isolated `CrabFoliage` plugin bends Prototype 17 grass, plants and bushes around nearby crabs and restores the original materials when Play ends. See `MyProject/Saved/IslandStyle/Prototype17/FOLIAGE_REPORT.md`.
+Habitat bake traces ignore soft vegetation and sample the ground underneath, so ferns and bushes are not walking surfaces. Vegetation collision stays on. The isolated `CrabFoliage` plugin swaps Prototype 17 reaction materials at runtime and restores the originals when Play ends. Grass keeps the original 16 cm bend. Ground plants lean a few centimetres while a crab is moving. Ferns, bushes and hibiscus keep their silhouette and only shift outer leaves. See `MyProject/Saved/IslandStyle/Prototype17/FOLIAGE_REPORT.md`.

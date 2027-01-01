@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Export', 'Build', 'BuildFoliage', 'Inspect', 'Diagnose', 'ActorDiagnose', 'DiagnoseGround', 'DiagnoseGroundRegions', 'DiagnoseGroundFollow', 'DiagnoseFoliage', 'DiagnoseFoliageScan', 'CaptureFoliage', 'ImportStride', 'CaptureStatic', 'CaptureStride', 'CapturePolish', 'PerfStatic', 'PerfStride', 'PerfPolish', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
+    [ValidateSet('Export', 'Build', 'BuildFoliage', 'Inspect', 'Diagnose', 'ActorDiagnose', 'DiagnoseGround', 'DiagnoseGroundRegions', 'DiagnoseGroundFollow', 'DiagnoseFoliage', 'DiagnoseFoliageScan', 'CaptureFoliage', 'CaptureFoliageRefine', 'ImportStride', 'CaptureStatic', 'CaptureStride', 'CapturePolish', 'PerfStatic', 'PerfStride', 'PerfPolish', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
     [string] $Engine = 'D:\UnrealEngine\UE_5.9\Engine'
 )
 $ErrorActionPreference = 'Stop'
@@ -83,6 +83,16 @@ if ($Mode -eq 'DiagnoseGroundRegions') {
     ) 'diagnosegroundregions.log'
     return
 }
+if ($Mode -eq 'CaptureFoliageRefine') {
+    if (-not $env:LIFE17_PHASE) { $env:LIFE17_PHASE = 'before' }
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\capture_foliage_refine17.py",
+        '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife,CrabStride,CrabFoliage',
+        '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) "capturefoliagerefine_$($env:LIFE17_PHASE).log"
+    return
+}
 if ($Mode -eq 'CaptureFoliage') {
     Invoke-Editor @(
         $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
@@ -93,10 +103,11 @@ if ($Mode -eq 'CaptureFoliage') {
     return
 }
 if ($Mode -eq 'BuildFoliage') {
+    $logName = if ($env:LIFE17_LEGACY -eq '1') { 'build_foliage_legacy.log' } else { 'build_foliage.log' }
     Invoke-Editor @(
         $project, "-ExecutePythonScript=$PSScriptRoot\build_foliage17.py",
         "-EnablePlugins=$plugins,CrabFoliage", '-AllowCommandletRendering'
-    ) 'build_foliage.log'
+    ) $logName
     return
 }
 if ($Mode -eq 'DiagnoseFoliageScan') {

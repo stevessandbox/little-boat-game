@@ -206,6 +206,7 @@ void UCrabFoliageSubsystem::UpdateDisturbances(float DeltaTime)
 	for (int32 i = Disturbances.Num() - 1; i >= 0; --i)
 	{
 		Disturbances[i].Strength -= DeltaTime / RecoverSeconds;
+		Disturbances[i].Move = FMath::FInterpTo(Disturbances[i].Move, 0.f, DeltaTime, 6.f);
 		if (Disturbances[i].Strength <= 0.02f)
 		{
 			Disturbances.RemoveAt(i);
@@ -256,6 +257,7 @@ void UCrabFoliageSubsystem::UpdateDisturbances(float DeltaTime)
 			Disturbances[Best].Pos = Info.Location;
 			Disturbances[Best].Strength = 1.f;
 			Disturbances[Best].Radius = Info.bSheltering ? 70.f : 95.f;
+			Disturbances[Best].Move = FMath::FInterpTo(Disturbances[Best].Move, Info.Speed, DeltaTime, 8.f);
 		}
 	}
 	ActiveDisturbances = Disturbances.Num();
@@ -276,6 +278,8 @@ void UCrabFoliageSubsystem::WriteCollection()
 			Value = FLinearColor(Disturbances[i].Pos.X, Disturbances[i].Pos.Y, Disturbances[i].Pos.Z, Disturbances[i].Strength);
 		}
 		UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, *FString::Printf(TEXT("Crab%d"), i), Value);
+		const float Move = Disturbances.IsValidIndex(i) ? Disturbances[i].Move : 0.f;
+		UKismetMaterialLibrary::SetScalarParameterValue(World, Collection, *FString::Printf(TEXT("CrabMove%d"), i), Move);
 	}
 	UKismetMaterialLibrary::SetScalarParameterValue(World, Collection, TEXT("Bend"), 16.f);
 	UKismetMaterialLibrary::SetScalarParameterValue(World, Collection, TEXT("Radius"), 95.f);

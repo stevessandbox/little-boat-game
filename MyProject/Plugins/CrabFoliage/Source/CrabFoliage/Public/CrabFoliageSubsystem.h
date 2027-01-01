@@ -38,6 +38,7 @@ private:
 		FVector Pos = FVector::ZeroVector;
 		float Strength = 0.f;
 		float Radius = 95.f;
+		float Move = 0.f;
 	};
 
 	bool IsPrototypeMap() const;

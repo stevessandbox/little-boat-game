@@ -823,7 +823,10 @@ Trees, palms, rocks, collision, walkability and GroundZ
 interpolation stay in place. The isolated `CrabFoliage` plugin
 swaps Prototype 17 reaction materials at runtime and pushes
 crab positions into a material collection so grass, plants and
-bushes bend and then settle. Prototypes 14.4, 15 and 16 stay
+bushes react and then settle. Grass keeps the original 16 cm
+bend. Ground plants lean a few centimetres while a crab is
+moving. Ferns, bushes and hibiscus keep their silhouette and
+only shift outer leaves. Prototypes 14.4, 15 and 16 stay
 in place for comparison. The prototype was not promoted. See
 `MyProject/Tools/IslandStyle/Prototype17/README.md`,
 `MyProject/Saved/IslandStyle/Prototype17/REPORT.md`,
