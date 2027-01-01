@@ -1,0 +1,16 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1",
+	"FriendlyName": "Crab Foliage",
+	"Description": "Isolated Prototype 17 foliage reaction for beach crabs. Ticks only on the Prototype 17 lab.",
+	"Category": "Gameplay",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"Modules": [
+		{ "Name": "CrabFoliage", "Type": "Runtime", "LoadingPhase": "Default" }
+	],
+	"Plugins": [
+		{ "Name": "LandWildlife", "Enabled": true }
+	]
+}

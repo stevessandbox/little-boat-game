@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Export', 'Build', 'Inspect', 'Diagnose', 'ActorDiagnose', 'DiagnoseGround', 'DiagnoseGroundRegions', 'DiagnoseGroundFollow', 'ImportStride', 'CaptureStatic', 'CaptureStride', 'CapturePolish', 'PerfStatic', 'PerfStride', 'PerfPolish', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
+    [ValidateSet('Export', 'Build', 'BuildFoliage', 'Inspect', 'Diagnose', 'ActorDiagnose', 'DiagnoseGround', 'DiagnoseGroundRegions', 'DiagnoseGroundFollow', 'DiagnoseFoliage', 'DiagnoseFoliageScan', 'CaptureFoliage', 'ImportStride', 'CaptureStatic', 'CaptureStride', 'CapturePolish', 'PerfStatic', 'PerfStride', 'PerfPolish', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
     [string] $Engine = 'D:\UnrealEngine\UE_5.9\Engine'
 )
 $ErrorActionPreference = 'Stop'
@@ -81,6 +81,40 @@ if ($Mode -eq 'DiagnoseGroundRegions') {
         '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife,CrabStride',
         '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
     ) 'diagnosegroundregions.log'
+    return
+}
+if ($Mode -eq 'CaptureFoliage') {
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\capture_foliage17.py",
+        '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife,CrabStride,CrabFoliage',
+        '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) 'capturefoliage.log'
+    return
+}
+if ($Mode -eq 'BuildFoliage') {
+    Invoke-Editor @(
+        $project, "-ExecutePythonScript=$PSScriptRoot\build_foliage17.py",
+        "-EnablePlugins=$plugins,CrabFoliage", '-AllowCommandletRendering'
+    ) 'build_foliage.log'
+    return
+}
+if ($Mode -eq 'DiagnoseFoliageScan') {
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\diagnose_foliage_scan17.py",
+        '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife,CrabStride',
+        '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) 'diagnosefoliagescan.log'
+    return
+}
+if ($Mode -eq 'DiagnoseFoliage') {
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\diagnose_foliage17.py",
+        '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife,CrabStride',
+        '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) 'diagnosefoliage.log'
     return
 }
 if ($Mode -eq 'DiagnoseGround') {

@@ -812,11 +812,23 @@ heights. The 50 cm bake, walkability, slope rejection,
 rock-top rejection, XY movement and AI stay in place. Z is
 evaluated from the current XY each frame, with no temporal
 smoothing. CrabStride still copies that Z exactly.
-Prototypes 14.4, 15 and 16 stay in place for comparison. The
-prototype was not promoted. See
+A later isolated investigation found that crabs could climb
+ferns and bushes after that interpolation. Habitat bake traces
+were hitting collidable Prototype 03 plants and storing those
+elevated hits as walkable ground. Interpolation then blended
+the vegetation heights with neighbouring sand. Grass instances
+have no collision and were not the climbing surface. The bake
+now ignores soft vegetation and samples the ground underneath.
+Trees, palms, rocks, collision, walkability and GroundZ
+interpolation stay in place. The isolated `CrabFoliage` plugin
+swaps Prototype 17 reaction materials at runtime and pushes
+crab positions into a material collection so grass, plants and
+bushes bend and then settle. Prototypes 14.4, 15 and 16 stay
+in place for comparison. The prototype was not promoted. See
 `MyProject/Tools/IslandStyle/Prototype17/README.md`,
-`MyProject/Saved/IslandStyle/Prototype17/REPORT.md`
-and `MyProject/Saved/IslandStyle/Prototype17/GROUND_REPORT.md`.
+`MyProject/Saved/IslandStyle/Prototype17/REPORT.md`,
+`MyProject/Saved/IslandStyle/Prototype17/GROUND_REPORT.md`
+and `MyProject/Saved/IslandStyle/Prototype17/FOLIAGE_REPORT.md`.
 
 ### Proposed River Archipelago Prototype 01
 

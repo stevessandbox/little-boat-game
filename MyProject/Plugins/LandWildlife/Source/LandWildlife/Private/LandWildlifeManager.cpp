@@ -3,6 +3,7 @@
 #include "BuoyancyComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
@@ -36,6 +37,17 @@ namespace LandImpl
 	bool RockName(const FString& S)
 	{
 		return S.Contains(TEXT("Rock")) || S.Contains(TEXT("Boulder")) || S.Contains(TEXT("Pebble")) || S.Contains(TEXT("Cliff"));
+	}
+	bool SoftVegetationName(const FString& S)
+	{
+		if (S.Contains(TEXT("Tree")) || S.Contains(TEXT("Palm")) || RockName(S))
+		{
+			return false;
+		}
+		return S.Contains(TEXT("Fern")) || S.Contains(TEXT("Bush")) || S.Contains(TEXT("Flower"))
+			|| S.Contains(TEXT("Hibiscus")) || S.Contains(TEXT("Banana")) || S.Contains(TEXT("Broadleaf"))
+			|| S.Contains(TEXT("Reed")) || S.Contains(TEXT("Vine")) || S.Contains(TEXT("Grass"))
+			|| S.Contains(TEXT("Plant")) || S.Contains(TEXT("Creeper"));
 	}
 }
 using namespace LandImpl;
@@ -196,6 +208,31 @@ void ALandWildlifeManager::BakeHabitat()
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(LandBake), true, this);
 	for (TActorIterator<AWaterBody> It(GetWorld()); It; ++It) Params.AddIgnoredActor(*It);
+	// Soft vegetation collision must not become a walking surface. Keep the
+	// meshes collidable for other gameplay, but bake the ground underneath.
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		const FString Label = It->GetActorLabel();
+		const FString Name = It->GetName();
+		bool bSoft = SoftVegetationName(Label) || SoftVegetationName(Name);
+		if (!bSoft)
+		{
+			TArray<UStaticMeshComponent*> Meshes;
+			It->GetComponents<UStaticMeshComponent>(Meshes);
+			for (UStaticMeshComponent* MeshComp : Meshes)
+			{
+				if (MeshComp && MeshComp->GetStaticMesh() && SoftVegetationName(MeshComp->GetStaticMesh()->GetName()))
+				{
+					bSoft = true;
+					break;
+				}
+			}
+		}
+		if (bSoft || It->GetClass()->GetName().Contains(TEXT("InstancedFoliage")))
+		{
+			Params.AddIgnoredActor(*It);
+		}
+	}
 
 	for (int32 i = 0; i < N; ++i)
 	{

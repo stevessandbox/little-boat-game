@@ -25,6 +25,10 @@ python .\make_polish_compare17.py
 .\run_life17.ps1 -Mode DiagnoseGroundRegions
 .\run_life17.ps1 -Mode DiagnoseGroundFollow
 python .\analyze_ground17.py
+.\run_life17.ps1 -Mode BuildFoliage
+.\run_life17.ps1 -Mode DiagnoseFoliage
+.\run_life17.ps1 -Mode DiagnoseFoliageScan
+.\run_life17.ps1 -Mode CaptureFoliage
 .\hash_protected17.ps1 -Stage after
 ```
 
@@ -33,3 +37,5 @@ The mesh is authored about 32 cm wide. Species size is 64 cm, so LandWildlife dr
 Static captures and static performance disable `CrabStride`. Production anti-aliasing stays on TSR. Temporary TAA, FXAA and AA-off captures exist only in the diagnostic pass.
 
 The ground diagnostic records LandWildlife Z, baked GroundZ, live sand traces and CrabStride follower Z. LandWildlife `GroundZ` bilinearly interpolates the four neighbouring baked cell-centre heights. The 50 cm bake, walkability and AI stay in place. CrabStride still copies LandWildlife Z. See `MyProject/Saved/IslandStyle/Prototype17/GROUND_REPORT.md`.
+
+Habitat bake traces ignore soft vegetation and sample the ground underneath, so ferns and bushes are not walking surfaces. Vegetation collision stays on. The isolated `CrabFoliage` plugin bends Prototype 17 grass, plants and bushes around nearby crabs and restores the original materials when Play ends. See `MyProject/Saved/IslandStyle/Prototype17/FOLIAGE_REPORT.md`.

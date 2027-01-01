@@ -14,7 +14,9 @@ $allowedPrefix = @(
     'MyProject/Plugins/CrabStride/',
     'MyProject\Plugins\CrabStride\',
     'MyProject/Plugins/LandWildlife/',
-    'MyProject\Plugins\LandWildlife\'
+    'MyProject\Plugins\LandWildlife\',
+    'MyProject/Plugins/CrabFoliage/',
+    'MyProject\Plugins\CrabFoliage\'
 )
 Push-Location $repo
 try {
