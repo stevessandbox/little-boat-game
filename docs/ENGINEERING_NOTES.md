@@ -93,6 +93,19 @@ It does not change this baseline.
 Prototype 14.4 is an isolated anatomical-track and crab-
 separation investigation on a copy of the Prototype 14.3 lab.
 It does not change this baseline.
+A 2027-01-01 visual clarity investigation measured Sheltered
+Isle rendering on the Prototype 14.4 lab. The project then
+used TSR and automatic desktop screen percentage. At 1600×900
+that curve rendered below native resolution. Native 100%
+screen percentage recovered foliage clarity while keeping the
+painterly materials. A follow-up experiment now sets project
+`r.ScreenPercentage=100` in `DefaultEngine.ini`. Runtime
+`-game` and Play both kept TSR and rendered at native
+resolution. This is not yet a final production-wide visual
+decision. Nothing is promoted. See
+`MyProject/Tools/IslandStyle/VisualClarity/README.md`,
+`MyProject/Saved/IslandStyle/VisualClarity/REPORT.md`
+and `MyProject/Saved/IslandStyle/VisualClarity/Native100/REPORT.md`.
 
 NearBalanced keeps ClearRead absorption and refraction and
 softens near normals to 0.14. Organic is the quieter natural
@@ -674,6 +687,31 @@ shelter. Pause, forage and shelter still add no prints. The
 prototype was not promoted. See
 `MyProject/Tools/IslandStyle/Prototype14_4/README.md`
 and `MyProject/Saved/IslandStyle/Prototype14_4/REPORT.md`.
+
+### Visual clarity investigation
+
+A 2027-01-01 investigation compares Sheltered Isle rendering
+on `/Game/IslandStyle/Prototype14_4/L_WildlifeLab`. Runtime
+CVars showed TSR, Epic quality and automatic desktop screen
+percentage. Motion blur is already off on that map. Depth of
+field is inactive. Native 100% screen percentage is the
+recommended clarity recovery. TAA, 16× anisotropy and sharpen
+0.35 were compared and not selected. See
+`MyProject/Tools/IslandStyle/VisualClarity/README.md`
+and `MyProject/Saved/IslandStyle/VisualClarity/REPORT.md`.
+
+### Native 100% TSR experiment
+
+A 2027-01-01 experiment sets project `r.ScreenPercentage=100`
+in `DefaultEngine.ini` `[ConsoleVariables]`. `-game` reported
+the CVar as 100 from SystemSettingsIni, TSR method 4, and
+SceneColor 1600×904 at a 1600×900 viewport. Play kept the
+same CVars. Foliage stills match the earlier Native100
+captures more closely than the earlier automatic-percentage
+stills. GPU times from this session are not comparable with
+the earlier quiet-session baseline. This is not a final
+production-wide visual decision. See
+`MyProject/Saved/IslandStyle/VisualClarity/Native100/REPORT.md`.
 
 ### Proposed River Archipelago Prototype 01
 

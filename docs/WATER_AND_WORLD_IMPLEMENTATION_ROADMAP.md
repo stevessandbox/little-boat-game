@@ -501,6 +501,16 @@ NearBalanced water, Organic coral, fish, Tern and vegetation
 stay unchanged. Nothing is promoted. See
 [the Prototype 14.4 report](../MyProject/Saved/IslandStyle/Prototype14_4/REPORT.md).
 
+A visual clarity investigation then compared Sheltered Isle
+rendering on that same lab. Native 100% screen percentage
+recovered foliage clarity while keeping TSR. A follow-up
+experiment now sets project `r.ScreenPercentage=100`. Runtime
+Play and `-game` both rendered at native resolution with TSR.
+This is not yet a final production-wide visual decision. See
+[the visual clarity report](../MyProject/Saved/IslandStyle/VisualClarity/REPORT.md)
+and
+[the Native 100% experiment](../MyProject/Saved/IslandStyle/VisualClarity/Native100/REPORT.md).
+
 Environment kit, destination recipes, placement rules and
 cost notes from the earlier roadmap remain proposals. They
 are not implemented systems.
