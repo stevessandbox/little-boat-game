@@ -753,6 +753,19 @@ map were not changed. The prototype was not promoted. See
 `MyProject/Tools/IslandStyle/CrabOutline/README.md`
 and `MyProject/Saved/IslandStyle/CrabOutline/REPORT.md`.
 
+### Island Style Prototype 16
+
+A 2027-01-01 visual prototype copies the Prototype 15 lab to
+`/Game/IslandStyle/Prototype16/` and draws complete pose
+sprites from the hostile beach-crab character sheet.
+LandWildlife still simulates nine 64 cm crabs. The `CrabCutout`
+plugin hides the 3D crab instances at runtime and switches
+idle, scuttle, alert, threat and retreat sprites on
+camera-facing cards. Prototypes 14.4 and 15 stay in place for
+comparison. The prototype was not promoted. See
+`MyProject/Tools/IslandStyle/Prototype16/README.md`
+and `MyProject/Saved/IslandStyle/Prototype16/REPORT.md`.
+
 ### Proposed River Archipelago Prototype 01
 
 This milestone is proposed. It is not implemented.

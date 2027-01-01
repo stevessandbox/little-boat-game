@@ -18,6 +18,10 @@
 		{
 			"Name": "CrabOutline",
 			"Enabled": true
+		},
+		{
+			"Name": "CrabCutout",
+			"Enabled": true
 		}
 	]
 }
