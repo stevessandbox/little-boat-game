@@ -773,6 +773,21 @@ comparison. The prototype was not promoted. See
 `MyProject/Tools/IslandStyle/Prototype16/README.md`
 and `MyProject/Saved/IslandStyle/Prototype16/REPORT.md`.
 
+### Island Style Prototype 17
+
+A 2027-01-01 visual prototype copies the Prototype 15 lab to
+`/Game/IslandStyle/Prototype17/` and replaces the crab with a
+static 3D model based on the hostile beach-crab character
+sheet. Blender 4.5 built a jagged red-orange shell, cream-
+tipped claws, dark eye stalks, angular legs and a layered
+underside. The mesh is authored about 32 cm wide; species size
+64 draws it at about 64 cm. UVs and 2048 painted albedo and
+roughness maps keep the illustrated palette. LandWildlife
+still simulates nine crabs. Prototypes 15 and 16 stay in place
+for comparison. The prototype was not promoted. See
+`MyProject/Tools/IslandStyle/Prototype17/README.md`
+and `MyProject/Saved/IslandStyle/Prototype17/REPORT.md`.
+
 ### Proposed River Archipelago Prototype 01
 
 This milestone is proposed. It is not implemented.
