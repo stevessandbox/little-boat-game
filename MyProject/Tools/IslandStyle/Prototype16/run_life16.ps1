@@ -1,5 +1,6 @@
 param(
-    [ValidateSet('Art', 'Compile', 'Build', 'CaptureOld', 'CaptureNew', 'PerfOld', 'PerfNew')] [string] $Mode = 'CaptureNew',
+    [ValidateSet('Art', 'Compile', 'Build', 'CaptureOld', 'CaptureNew', 'PerfOld', 'PerfNew', 'Refine', 'Size')] [string] $Mode = 'CaptureNew',
+    [string] $Scale = '',
     [string] $Engine = 'D:\UnrealEngine\UE_5.9\Engine'
 )
 $ErrorActionPreference = 'Stop'
@@ -37,6 +38,16 @@ if ($Mode -eq 'Build') {
         $project, "-ExecutePythonScript=$PSScriptRoot\build_life16.py",
         "-EnablePlugins=$plugins", '-AllowCommandletRendering'
     ) 'build.log'
+    return
+}
+
+if ($Mode -in @('Refine', 'Size')) {
+    $env:LIFE16_REFINE = if ($Mode -eq 'Size') { 'size' } else { 'proposed' }
+    $env:LIFE16_SCALE = $Scale
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype16/L_WildlifeLab', '-game', "-ExecutePythonScript=$PSScriptRoot\capture_refine16.py",
+        "-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife,CrabCutout", '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) "$($Mode.ToLower()).log"
     return
 }
 

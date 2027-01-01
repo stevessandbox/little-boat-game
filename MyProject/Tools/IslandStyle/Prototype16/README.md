@@ -11,10 +11,16 @@ The playable map is `/Game/IslandStyle/Prototype16/L_WildlifeLab`. Enable the `C
 .\run_life16.ps1 -Mode CaptureOld
 .\run_life16.ps1 -Mode Build
 .\run_life16.ps1 -Mode CaptureNew
+.\run_life16.ps1 -Mode Size -Scale 1.0
+.\run_life16.ps1 -Mode Size -Scale 1.25
+.\run_life16.ps1 -Mode Size -Scale 1.5
+.\run_life16.ps1 -Mode Size -Scale 2.0
+.\run_life16.ps1 -Mode Refine
 .\run_life16.ps1 -Mode PerfOld
 .\run_life16.ps1 -Mode PerfNew
 python .\make_compare16.py
+python .\make_refine_compare16.py
 .\hash_protected16.ps1 -Stage after
 ```
 
-`Art` extracts idle, scuttle A, alert, threat and retreat from the concept sheet, then builds scuttle B from scuttle A. LandWildlife still simulates nine 64 cm crabs. The 3D crab instances stay in the lab for collision, footprints and AI, and are hidden at runtime. Each crab is one complete sprite that switches pose. Outlines are not enabled.
+`Art` extracts idle, scuttle A, alert, threat and retreat from the concept sheet, then builds scuttle B from scuttle A. LandWildlife still simulates nine 64 cm crabs. The 3D crab instances stay in the lab for collision, footprints and AI, and are hidden at runtime. Each crab is one complete sprite that switches pose. Presentation scale defaults to 1.5 through `crab.Cutout.PresentScale`. Outlines are not enabled.

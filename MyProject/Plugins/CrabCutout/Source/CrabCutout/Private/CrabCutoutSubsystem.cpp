@@ -7,6 +7,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "CollisionQueryParams.h"
 #include "LandWildlifeManager.h"
 #include "Materials/MaterialInterface.h"
 
@@ -289,7 +290,20 @@ void UCrabCutoutSubsystem::SyncRigs()
 			continue;
 		}
 		Rig->SetActorHiddenInGame(false);
-		Rig->Pose(Location, FaceYaw, SizeCm, Phase, Gait, Speed, Fear, State, ViewLocation);
+		FVector Grounded = Location;
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(CrabCutoutGround), true);
+		Params.AddIgnoredActor(Rig);
+		if (World->LineTraceSingleByChannel(
+				Hit,
+				Location + FVector(0.f, 0.f, 120.f),
+				Location - FVector(0.f, 0.f, 120.f),
+				ECC_Visibility,
+				Params))
+		{
+			Grounded.Z = Hit.ImpactPoint.Z;
+		}
+		Rig->Pose(Grounded, FaceYaw, SizeCm, Phase, Gait, Speed, Fear, State, ViewLocation);
 	}
 }
 

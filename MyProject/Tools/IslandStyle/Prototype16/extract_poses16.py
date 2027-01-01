@@ -417,13 +417,29 @@ def make_shadow() -> Image.Image:
     yy, xx = np.mgrid[0:size, 0:size]
     nx = (xx - (size - 1) * 0.5) / (size * 0.42)
     ny = (yy - (size - 1) * 0.5) / (size * 0.28)
-    falloff = np.clip(1.0 - (nx * nx + ny * ny), 0.0, 1.0) ** 1.6
-    alpha = (falloff * 180.0).astype(np.uint8)
+    falloff = np.clip(1.0 - (nx * nx + ny * ny), 0.0, 1.0) ** 1.35
+    alpha = (falloff * 210.0).astype(np.uint8)
     rgb = np.zeros((size, size, 3), dtype=np.uint8)
-    rgb[..., 0] = 28
-    rgb[..., 1] = 16
-    rgb[..., 2] = 12
+    rgb[..., 0] = 22
+    rgb[..., 1] = 12
+    rgb[..., 2] = 8
     return Image.fromarray(np.dstack([rgb, alpha]), "RGBA")
+
+
+def quality_compare(sheet: Image.Image, placed_idle: Image.Image) -> Image.Image:
+    native = sheet.crop(POSES["idle"])
+    native_nn = native.resize((native.width * 4, native.height * 4), Image.Resampling.NEAREST)
+    hero = sheet.crop((8, 48, 420, 330))
+    tq = sheet.crop((628, 48, 820, 198))
+    idle = placed_idle.crop((136, 271, 887, 701))
+    canvas = Image.new("RGB", (1280, 720), (36, 28, 22))
+    canvas.paste(native_nn.convert("RGB"), (20, 40))
+    canvas.paste(idle.convert("RGB"), (580, 40))
+    canvas.paste(tq.convert("RGB"), (20, 470))
+    hero_thumb = hero.copy()
+    hero_thumb.thumbnail((420, 220), Image.Resampling.LANCZOS)
+    canvas.paste(hero_thumb.convert("RGB"), (240, 470))
+    return canvas
 
 
 def main() -> None:
@@ -432,14 +448,17 @@ def main() -> None:
     shutil.copy2(SHEET, SAVED / "reference_hostile_beach_crab.jpg")
     sheet = Image.open(SHEET).convert("RGB")
     extracted = {}
+    native_sizes = {}
     for name, box in POSES.items():
         crop = sheet.crop(box)
-        crop = crop.resize((crop.width * UPSCALE, crop.height * UPSCALE), Image.Resampling.LANCZOS)
-        sprite = crop_opaque(final_cleanup(key_pose(crop)))
+        native_sizes[name] = list(crop.size)
+        # Keying stays on the 8x working image. Native morphology ate legs and kept sand.
+        work = crop.resize((crop.width * UPSCALE, crop.height * UPSCALE), Image.Resampling.LANCZOS)
+        sprite = crop_opaque(final_cleanup(key_pose(work)))
         if name == "retreat":
             sprite = crop_opaque(drop_retreat_crumb(sprite))
         extracted[name] = sprite
-        print(name, extracted[name].size)
+        print(name, "native", crop.size, "keyed", extracted[name].size)
     extracted["scuttle_b"] = crop_opaque(final_cleanup(make_scuttle_b(extracted["scuttle_a"])))
     print("scuttle_b", extracted["scuttle_b"].size)
 
@@ -450,6 +469,9 @@ def main() -> None:
         "ground": GROUND,
         "scale": scale,
         "idle_body_height": IDLE_BODY_HEIGHT,
+        "sheet": list(sheet.size),
+        "upscale": UPSCALE,
+        "native_crops": native_sizes,
         "poses": {},
     }
     for name, sprite in extracted.items():
@@ -464,10 +486,12 @@ def main() -> None:
             "bbox": [x0, y0, x1, y1],
             "width": x1 - x0 + 1,
             "height": y1 - y0 + 1,
+            "native_crop": native_sizes.get(name),
         }
         print(name, "placed", meta["poses"][name]["width"], meta["poses"][name]["height"], "ground", y1)
     make_shadow().save(SOURCE / "T_shadow.png")
     contact_sheet(placed).save(PREVIEW / "pose_contact.png")
+    quality_compare(sheet, placed["idle"]).save(PREVIEW / "quality_compare.png")
     (SOURCE / "poses.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print("wrote", SOURCE)
 

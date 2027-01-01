@@ -761,7 +761,14 @@ sprites from the hostile beach-crab character sheet.
 LandWildlife still simulates nine 64 cm crabs. The `CrabCutout`
 plugin hides the 3D crab instances at runtime and switches
 idle, scuttle, alert, threat and retreat sprites on
-camera-facing cards. Prototypes 14.4 and 15 stay in place for
+camera-facing cards. A later isolated refinement keeps that
+complete-pose approach. Pose crabs on the 1024×682 sheet are
+about 100–140 px; they are cropped, upscaled 8× for keying,
+and imported as uncompressed 1024×768 BGRA8 cards. Presentation
+scale defaults to 1.5 while simulation stays 64 cm. Cards now
+trace rendered sand, sink slightly, and keep a world-aligned
+contact shadow so the blob no longer clips under the beach as
+the camera moves. Prototypes 14.4 and 15 stay in place for
 comparison. The prototype was not promoted. See
 `MyProject/Tools/IslandStyle/Prototype16/README.md`
 and `MyProject/Saved/IslandStyle/Prototype16/REPORT.md`.

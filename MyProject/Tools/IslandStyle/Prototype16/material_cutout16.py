@@ -21,9 +21,13 @@ def master_card(folder, name="M_CutoutCard"):
     mat.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED)
     mat.set_editor_property("two_sided", True)
     mat.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_UNLIT)
-    mat.set_editor_property("opacity_mask_clip_value", 0.28)
+    mat.set_editor_property("opacity_mask_clip_value", 0.22)
     tex = MEL.create_material_expression(mat, ue.MaterialExpressionTextureSampleParameter2D, -420, 0)
     tex.set_editor_property("parameter_name", "Card")
+    try:
+        tex.set_editor_property("sampler_source", ue.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+    except Exception:
+        pass
     tint = MEL.create_material_expression(mat, ue.MaterialExpressionVectorParameter, -420, 220)
     tint.set_editor_property("parameter_name", "Tint")
     tint.set_editor_property("default_value", ue.LinearColor(1, 1, 1, 1))
@@ -48,6 +52,10 @@ def master_shadow(folder, name="M_CutoutShadow"):
     mat.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_UNLIT)
     tex = MEL.create_material_expression(mat, ue.MaterialExpressionTextureSampleParameter2D, -420, 0)
     tex.set_editor_property("parameter_name", "Card")
+    try:
+        tex.set_editor_property("sampler_source", ue.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+    except Exception:
+        pass
     color = MEL.create_material_expression(mat, ue.MaterialExpressionConstant3Vector, -160, -40)
     color.set_editor_property("constant", ue.LinearColor(0.07, 0.04, 0.03, 1))
     MEL.connect_material_property(color, "", ue.MaterialProperty.MP_EMISSIVE_COLOR)

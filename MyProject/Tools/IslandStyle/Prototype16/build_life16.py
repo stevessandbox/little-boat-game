@@ -63,8 +63,14 @@ def import_texture(stem):
     TOOLS.import_asset_tasks([task])
     tex = check(ue.load_asset(f"{ROOT}/Textures/{stem}.{stem}"), "import " + stem)
     tex.set_editor_property("srgb", True)
-    tex.set_editor_property("compression_settings", ue.TextureCompressionSettings.TC_BC7)
-    tex.set_editor_property("lod_group", ue.TextureGroup.TEXTUREGROUP_WORLD)
+    # Uncompressed RGBA keeps the keyed paint. Clamp stops the card edge from wrapping.
+    tex.set_editor_property("compression_settings", ue.TextureCompressionSettings.TC_EDITOR_ICON)
+    tex.set_editor_property("lod_group", ue.TextureGroup.TEXTUREGROUP_UI)
+    tex.set_editor_property("mip_gen_settings", ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    tex.set_editor_property("filter", ue.TextureFilter.TF_BILINEAR)
+    tex.set_editor_property("never_stream", True)
+    tex.set_editor_property("address_x", ue.TextureAddress.TA_CLAMP)
+    tex.set_editor_property("address_y", ue.TextureAddress.TA_CLAMP)
     EAL.save_loaded_asset(tex)
     return tex
 
