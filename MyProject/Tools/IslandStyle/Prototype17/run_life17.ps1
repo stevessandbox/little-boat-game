@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Export', 'Build', 'BuildFoliage', 'Inspect', 'Diagnose', 'ActorDiagnose', 'DiagnoseGround', 'DiagnoseGroundRegions', 'DiagnoseGroundFollow', 'DiagnoseFoliage', 'DiagnoseFoliageScan', 'DiagnoseGrassBury', 'AdjustGrassBury', 'CaptureFoliage', 'CaptureFoliageRefine', 'ImportStride', 'CaptureStatic', 'CaptureStride', 'CapturePolish', 'PerfStatic', 'PerfStride', 'PerfPolish', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
+    [ValidateSet('Export', 'Build', 'BuildFoliage', 'Inspect', 'Diagnose', 'ActorDiagnose', 'DiagnoseGround', 'DiagnoseGroundRegions', 'DiagnoseGroundFollow', 'DiagnoseFoliage', 'DiagnoseFoliageScan', 'DiagnoseGrassBury', 'DiagnoseForestGrass', 'AdjustGrassBury', 'CaptureFoliage', 'CaptureFoliageRefine', 'ImportStride', 'CaptureStatic', 'CaptureStride', 'CapturePolish', 'PerfStatic', 'PerfStride', 'PerfPolish', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
     [string] $Engine = 'D:\UnrealEngine\UE_5.9\Engine'
 )
 $ErrorActionPreference = 'Stop'
@@ -108,6 +108,16 @@ if ($Mode -eq 'BuildFoliage') {
         $project, "-ExecutePythonScript=$PSScriptRoot\build_foliage17.py",
         "-EnablePlugins=$plugins,CrabFoliage", '-AllowCommandletRendering'
     ) $logName
+    return
+}
+if ($Mode -eq 'DiagnoseForestGrass') {
+    if (-not $env:LIFE17_PHASE) { $env:LIFE17_PHASE = 'before' }
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\diagnose_forest_grass17.py",
+        '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife,CrabStride',
+        '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) "diagnoseforestgrass_$($env:LIFE17_PHASE).log"
     return
 }
 if ($Mode -eq 'AdjustGrassBury') {

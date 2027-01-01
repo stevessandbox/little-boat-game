@@ -829,14 +829,20 @@ moving. Ferns, bushes and hibiscus keep their silhouette and
 only shift outer leaves. A later isolated seating pass raised
 Prototype 17 grass origins that sat below the live landscape.
 The shared meshes still keep blade bases below the pivot, so
-the crowns stay in contact with the sand. Prototypes 14.4, 15
+the crowns stay in contact with the sand. A later isolated
+forest check found that forest tufts use the same seated
+origins. Small tufts around roots and among leaves keep that
+authored contact depth; their short look comes from instance
+scale and litter cover. The map was not raised again.
+Prototypes 14.4, 15
 and 16 stay in place for comparison. The prototype was not
 promoted. See
 `MyProject/Tools/IslandStyle/Prototype17/README.md`,
 `MyProject/Saved/IslandStyle/Prototype17/REPORT.md`,
 `MyProject/Saved/IslandStyle/Prototype17/GROUND_REPORT.md`,
-`MyProject/Saved/IslandStyle/Prototype17/FOLIAGE_REPORT.md`
-and `MyProject/Saved/IslandStyle/Prototype17/GRASS_BURY_REPORT.md`.
+`MyProject/Saved/IslandStyle/Prototype17/FOLIAGE_REPORT.md`,
+`MyProject/Saved/IslandStyle/Prototype17/GRASS_BURY_REPORT.md`
+and `MyProject/Saved/IslandStyle/Prototype17/FOREST_GRASS_REPORT.md`.
 
 ### Proposed River Archipelago Prototype 01
 

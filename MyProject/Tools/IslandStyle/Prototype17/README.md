@@ -36,6 +36,8 @@ $env:LIFE17_PHASE = 'before'
 .\run_life17.ps1 -Mode AdjustGrassBury
 $env:LIFE17_PHASE = 'after'
 .\run_life17.ps1 -Mode DiagnoseGrassBury
+$env:LIFE17_PHASE = 'before'
+.\run_life17.ps1 -Mode DiagnoseForestGrass
 .\hash_protected17.ps1 -Stage after
 ```
 
@@ -48,3 +50,5 @@ The ground diagnostic records LandWildlife Z, baked GroundZ, live sand traces an
 Habitat bake traces ignore soft vegetation and sample the ground underneath, so ferns and bushes are not walking surfaces. Vegetation collision stays on. The isolated `CrabFoliage` plugin swaps Prototype 17 reaction materials at runtime and restores the originals when Play ends. Grass keeps the original 16 cm bend. Ground plants lean a few centimetres while a crab is moving. Ferns, bushes and hibiscus keep their silhouette and only shift outer leaves. See `MyProject/Saved/IslandStyle/Prototype17/FOLIAGE_REPORT.md`.
 
 Grass origins that sat below the live landscape were seated on that sand height. Mesh pivots, scale, density, landscape and CrabFoliage stay in place. See `MyProject/Saved/IslandStyle/Prototype17/GRASS_BURY_REPORT.md`.
+
+Forest grass uses that same seated scatter. Origins sit on the live landscape. Remaining forest tuft height comes from authored blade-base depth, instance scale and litter cover. See `MyProject/Saved/IslandStyle/Prototype17/FOREST_GRASS_REPORT.md`.
