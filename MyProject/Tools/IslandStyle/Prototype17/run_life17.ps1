@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Export', 'Build', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
+    [ValidateSet('Export', 'Build', 'Inspect', 'Diagnose', 'ActorDiagnose', 'ImportStride', 'CaptureStatic', 'CaptureStride', 'PerfStatic', 'PerfStride', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
     [string] $Engine = 'D:\UnrealEngine\UE_5.9\Engine'
 )
 $ErrorActionPreference = 'Stop'
@@ -31,6 +31,53 @@ if ($Mode -eq 'Build') {
         $project, "-ExecutePythonScript=$PSScriptRoot\build_life17.py",
         "-EnablePlugins=$plugins", '-AllowCommandletRendering'
     ) 'build.log'
+    return
+}
+if ($Mode -eq 'Inspect') {
+    Invoke-Editor @(
+        $project, "-ExecutePythonScript=$PSScriptRoot\inspect_assets17.py",
+        "-EnablePlugins=$plugins", '-AllowCommandletRendering'
+    ) 'inspect.log'
+    return
+}
+if ($Mode -eq 'Diagnose') {
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\diagnose_clarity17.py",
+        '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife',
+        '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) 'diagnose.log'
+    return
+}
+if ($Mode -eq 'ActorDiagnose') {
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\diagnose_actor17.py",
+        '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife',
+        '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) 'diagnose_actor.log'
+    return
+}
+if ($Mode -eq 'ImportStride') {
+    Invoke-Editor @(
+        $project, "-ExecutePythonScript=$PSScriptRoot\import_stride17.py",
+        "-EnablePlugins=$plugins", '-AllowCommandletRendering'
+    ) 'import_stride.log'
+    return
+}
+if ($Mode -in @('CaptureStatic', 'CaptureStride', 'PerfStatic', 'PerfStride')) {
+    $env:LIFE17_LABEL = if ($Mode -like '*Stride') { 'stride' } else { 'static' }
+    $env:LIFE17_TAG = if ($Mode -like 'Perf*') { 'perf' } else { 'stride' }
+    $enable = 'PythonScriptPlugin,Water,LandWildlife,AquaticLife'
+    $disable = ''
+    if ($Mode -like '*Stride') { $enable += ',CrabStride' } else { $disable = '-DisablePlugins=CrabStride' }
+    $flags = @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\capture_stride17.py",
+        "-EnablePlugins=$enable", '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    )
+    if ($disable) { $flags += $disable }
+    Invoke-Editor $flags "$($Mode.ToLower()).log"
     return
 }
 

@@ -1,21 +1,26 @@
 # Island Style Prototype 17: 3D illustrated beach crab
 
-Isolated visual prototype. Copies the Prototype 15 lab and replaces the crab with a static 3D model based on the hostile beach-crab character sheet. Prototypes 15 and 16 stay in place for comparison.
+Isolated visual prototype. Copies the Prototype 15 lab and uses the approved 3D crab based on the hostile beach-crab character sheet. Prototypes 15 and 16 stay in place for comparison.
 
 The playable map is `/Game/IslandStyle/Prototype17/L_WildlifeLab`. Restart Unreal Editor before opening that map. Do not save Prototype 15 or Prototype 16 from this experiment.
+
+Ordinary Play draws the animated stride crabs. The `CrabStride` plugin hides the static instanced crabs and follows LandWildlife with skeletal walkers. Disable `CrabStride` to review the original static mesh.
 
 ```powershell
 .\hash_protected17.ps1 -Stage before
 .\run_life17.ps1 -Mode Export
 .\run_life17.ps1 -Mode Build
-.\run_life17.ps1 -Mode Capture15
-.\run_life17.ps1 -Mode Capture16
-.\run_life17.ps1 -Mode Capture17
-.\run_life17.ps1 -Mode Perf15
-.\run_life17.ps1 -Mode Perf16
-.\run_life17.ps1 -Mode Perf17
-python .\make_compare17.py
+.\run_life17.ps1 -Mode Inspect
+.\run_life17.ps1 -Mode Diagnose
+.\run_life17.ps1 -Mode ImportStride
+.\run_life17.ps1 -Mode CaptureStatic
+.\run_life17.ps1 -Mode CaptureStride
+python .\make_stride_compare17.py
+.\run_life17.ps1 -Mode PerfStatic
+.\run_life17.ps1 -Mode PerfStride
 .\hash_protected17.ps1 -Stage after
 ```
 
-The mesh is authored about 32 cm wide. Species size is 64 cm, so LandWildlife draws the crabs at about 64 cm. The model is static: no rig or animation clips. LandWildlife still moves the instances and keeps the existing walk material contract. Population is 9 crabs.
+The mesh is authored about 32 cm wide. Species size is 64 cm, so LandWildlife draws the crabs at about 64 cm. The approved vertices and paint stay in place. The stride path adds a simple rig, a looping sideways scuttle and a quiet idle. LandWildlife still moves the animals and keeps terrain following, collision and AI. Population is 9 crabs.
+
+Static captures and static performance disable `CrabStride`. Production anti-aliasing stays on TSR. Temporary TAA, FXAA and AA-off captures exist only in the diagnostic pass.

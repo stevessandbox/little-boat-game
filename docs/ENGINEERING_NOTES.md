@@ -777,14 +777,29 @@ and `MyProject/Saved/IslandStyle/Prototype16/REPORT.md`.
 
 A 2027-01-01 visual prototype copies the Prototype 15 lab to
 `/Game/IslandStyle/Prototype17/` and replaces the crab with a
-static 3D model based on the hostile beach-crab character
-sheet. Blender 4.5 built a jagged red-orange shell, cream-
-tipped claws, dark eye stalks, angular legs and a layered
-underside. The mesh is authored about 32 cm wide; species size
-64 draws it at about 64 cm. UVs and 2048 painted albedo and
-roughness maps keep the illustrated palette. LandWildlife
-still simulates nine crabs. Prototypes 15 and 16 stay in place
-for comparison. The prototype was not promoted. See
+3D model based on the hostile beach-crab character sheet.
+Blender 4.5 built a jagged red-orange shell, cream-tipped
+claws, dark eye stalks, angular legs and a layered underside.
+The mesh is authored about 32 cm wide; species size 64 draws
+it at about 64 cm. UVs and 2048 painted albedo and roughness
+maps keep the illustrated palette. The approved mesh was kept.
+
+A later isolated refinement investigated moving-crab grain and
+temporal trails, then added a simple skeletal walk. Stationary
+stills stay painterly. Moving static crabs smear because
+LandWildlife instanced meshes never write per-instance previous
+transforms, so TSR reconstructs them from missing motion
+vectors. Temporary TAA, FXAA and AA-off captures confirmed the
+trails come from temporal history. Production AA stayed on TSR.
+
+The `CrabStride` plugin hides the Prototype 17 instanced crabs
+and follows LandWildlife with nine skeletal walkers. A looping
+sideways scuttle keeps the legs cycling while the body turns.
+Idle and walk switch from gait and speed. LandWildlife
+movement, terrain following, collision and AI stay in place.
+Animated moving frames stay free of the static trails.
+Prototypes 14.4, 15 and 16 stay in place for comparison. The
+prototype was not promoted. See
 `MyProject/Tools/IslandStyle/Prototype17/README.md`
 and `MyProject/Saved/IslandStyle/Prototype17/REPORT.md`.
 

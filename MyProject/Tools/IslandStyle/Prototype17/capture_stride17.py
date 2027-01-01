@@ -1,0 +1,197 @@
+"""Compare static Prototype 17 crabs with the animated stride version. Runtime only."""
+import json
+import math
+import os
+import time
+import traceback
+from pathlib import Path
+
+import unreal as ue
+
+SAVED = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_saved_dir())) / "IslandStyle" / "Prototype17"
+TAG = os.environ.get("LIFE17_TAG", "stride")
+LABEL = os.environ.get("LIFE17_LABEL", "static")
+MAP = "/Game/IslandStyle/Prototype17/L_WildlifeLab"
+notes = []
+G = {}
+VIEWS = [
+    ("Close", "Life_05_CloseCrab", 0.0),
+    ("CloseWide", "Life_05_CloseCrab", 150.0),
+    ("Mid", "Life_03_RockyShore", 0.0),
+    ("Far", "Life_07_SailingBeach", 0.0),
+]
+FRAMES = 4
+
+
+def world():
+    return ue.find_object(None, MAP + "." + MAP.rsplit("/", 1)[1])
+
+
+def cmd(c):
+    ue.SystemLibrary.execute_console_command(world(), c)
+
+
+def actors(cls):
+    return ue.GameplayStatics.get_all_actors_of_class(world(), cls)
+
+
+def note(s):
+    notes.append(str(s))
+    ue.log("LIFE17 " + str(s))
+
+
+def wait(sec):
+    end = time.monotonic() + sec
+    while time.monotonic() < end:
+        yield
+
+
+def camera_by_label(label):
+    for actor in actors(ue.CameraActor):
+        if actor.get_actor_label() == label:
+            return actor
+    raise RuntimeError("missing camera " + label)
+
+
+def use_view(label, pull=0.0):
+    src = camera_by_label(label)
+    loc = src.get_actor_location()
+    rot = src.get_actor_rotation()
+    if pull:
+        yaw = math.radians(rot.yaw)
+        pitch = math.radians(rot.pitch)
+        forward = ue.Vector(math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch))
+        loc = loc - forward * pull
+    G["cam"].set_actor_location_and_rotation(loc, rot, False, True)
+    G["cam"].camera_component.set_field_of_view(src.camera_component.field_of_view)
+    pc = ue.GameplayStatics.get_player_controller(world(), 0)
+    pc.set_view_target_with_blend(G["cam"], 0)
+
+
+def shot(name, folder):
+    path = SAVED / "captures" / folder / (name + ".png")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        path.unlink()
+    cmd("HighResShot 1600x900 filename=" + path.as_posix())
+    end = time.monotonic() + 20
+    yield from wait(0.45)
+    while not (path.exists() and path.stat().st_size > 1000):
+        if time.monotonic() > end:
+            raise RuntimeError("no screenshot " + name)
+        yield
+
+
+def freeze_scene(paused):
+    mgrs = actors(ue.LandWildlifeManager)
+    if mgrs:
+        mgrs[0].set_paused(paused)
+    for mgr in actors(ue.AquaticLifeManager):
+        for key in ("paused", "b_paused"):
+            try:
+                mgr.set_editor_property(key, paused)
+            except Exception:
+                pass
+    cmd("r.Water.OverrideWavesTime 8.0" if paused else "r.Water.OverrideWavesTime -1")
+
+
+def setup():
+    yield from wait(2.0)
+    pc = ue.GameplayStatics.get_player_controller(world(), 0)
+    cams = actors(ue.CameraActor)
+    if not cams:
+        raise RuntimeError("no cameras")
+    G["cam"] = cams[0]
+    pc.set_view_target_with_blend(G["cam"], 0)
+    dist = actors(ue.LandDisturbanceActor)
+    if dist:
+        dist[0].set_editor_property("auto_start", False)
+        dist[0].stop_pass()
+        dist[0].set_actor_hidden_in_game(True)
+    cmd("r.SetRes 1600x900")
+    cmd("r.ScreenPercentage 100")
+    cmd("r.AntiAliasingMethod 4")
+    cmd("r.Streaming.FullyLoadUsedTextures 1")
+    yield from wait(3.0)
+    note("setup " + LABEL)
+
+
+def run_capture():
+    yield from setup()
+    freeze_scene(True)
+    yield from wait(1.0)
+    for name, label, pull in VIEWS:
+        use_view(label, pull)
+        yield from wait(0.6)
+        yield from shot("%s_still_%s" % (LABEL, name), "stride")
+        note("still " + name)
+    freeze_scene(False)
+    yield from wait(0.8)
+    for name, label, pull in VIEWS:
+        use_view(label, pull)
+        yield from wait(0.5)
+        for frame in range(FRAMES):
+            yield from wait(0.12)
+            yield from shot("%s_move_%s_f%02d" % (LABEL, name, frame), "stride")
+        note("move " + name)
+    freeze_scene(False)
+    note("capture done")
+
+
+def sample_costs(count=40):
+    samples = []
+    for _ in range(count):
+        yield from wait(0.05)
+        samples.append(ue.LandWildlifeManager.get_frame_costs())
+    mgr = actors(ue.LandWildlifeManager)[0]
+    return dict(
+        game=round(sum(s.x for s in samples) / len(samples), 3),
+        render=round(sum(s.y for s in samples) / len(samples), 3),
+        gpu=round(sum(s.z for s in samples) / len(samples), 3),
+        samples=len(samples),
+        animals=mgr.get_animal_count(),
+    )
+
+
+def run_perf():
+    yield from setup()
+    freeze_scene(False)
+    use_view("Life_07_SailingBeach", 0.0)
+    yield from wait(3.0)
+    row = yield from sample_costs()
+    (SAVED / ("perf_%s.json" % LABEL)).write_text(json.dumps(row, indent=1), encoding="utf-8")
+    note("perf " + json.dumps(row))
+    note("perf done")
+
+
+def finish():
+    ue.unregister_slate_post_tick_callback(G["h"])
+    (SAVED / (TAG + ".txt")).write_text("\n".join(notes) + "\n", encoding="utf-8")
+    ue.EditorPythonScripting.set_keep_python_script_alive(False)
+    ue.log("LIFE17 capture done")
+    cmd("quit")
+
+
+def tick(_dt):
+    try:
+        if time.monotonic() - G["t0"] > 900:
+            raise TimeoutError("stride capture timed out")
+        next(G["run"])
+    except StopIteration:
+        finish()
+    except Exception:
+        ue.log_error(traceback.format_exc())
+        notes.append("ERROR " + traceback.format_exc())
+        finish()
+
+
+def main():
+    if TAG == "perf":
+        yield from run_perf()
+    else:
+        yield from run_capture()
+
+
+G["t0"], G["run"] = time.monotonic(), main()
+ue.EditorPythonScripting.set_keep_python_script_alive(True)
+G["h"] = ue.register_slate_post_tick_callback(tick)
