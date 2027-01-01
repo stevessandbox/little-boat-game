@@ -180,6 +180,7 @@ private:
 	int32 Cell(const FVector& P) const;
 	FVector CellCenter(int32 C) const;
 	bool WalkableCell(int32 C) const;
+	bool HeightSampleValid(int32 X, int32 Y) const;
 	bool NearestWalkable(const FLandKind& K, FVector& P, float Reach) const;
 	bool PickWander(FLandAnimal& A);
 	bool PickShelter(FLandAnimal& A);

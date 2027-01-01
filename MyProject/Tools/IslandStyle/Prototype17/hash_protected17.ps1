@@ -1,6 +1,7 @@
 param([ValidateSet('before', 'after')] [string] $Stage = 'before')
 # Hashes tracked project files and stock Water plugin content.
 # Prototype 17 may add isolated 3D crab files. Existing prototypes stay unchanged.
+# The approved GroundZ interpolation may also change LandWildlife source.
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot\..\..\..\..").Path
 $saved = "$repo\MyProject\Saved\IslandStyle\Prototype17"
@@ -11,7 +12,9 @@ $allowedPrefix = @(
     'MyProject/Tools/IslandStyle/Prototype17/',
     'MyProject\Tools\IslandStyle\Prototype17\',
     'MyProject/Plugins/CrabStride/',
-    'MyProject\Plugins\CrabStride\'
+    'MyProject\Plugins\CrabStride\',
+    'MyProject/Plugins/LandWildlife/',
+    'MyProject\Plugins\LandWildlife\'
 )
 Push-Location $repo
 try {
@@ -41,6 +44,6 @@ try {
         }
         if ($d) { $d | Format-Table -AutoSize | Out-String -Width 300 }
         if ($blocked) { throw 'Protected files changed' }
-        if ($d) { 'Only isolated Prototype 17 files changed' } else { 'All hashes unchanged' }
+        if ($d) { 'Only allowed Prototype 17 or LandWildlife files changed' } else { 'All hashes unchanged' }
     }
 } finally { Pop-Location }

@@ -95,11 +95,51 @@ bool ALandWildlifeManager::WalkableCell(int32 C) const
 	return Walkable.IsValidIndex(C) && Walkable[C] != 0;
 }
 
+bool ALandWildlifeManager::HeightSampleValid(int32 X, int32 Y) const
+{
+	if (X < 0 || Y < 0 || X >= SizeX || Y >= SizeY) return false;
+	const int32 C = Y * SizeX + X;
+	if (!Height.IsValidIndex(C) || !WalkableCell(C)) return false;
+	// Missed bake traces store Water - 500. Do not blend those or rock-top cells.
+	return Height[C] > Water - 400.f;
+}
+
 float ALandWildlifeManager::GroundZ(const FVector& P) const
 {
 	const int32 C = Cell(P);
-	if (Height.IsValidIndex(C)) return Height[C];
-	return Water;
+	const bool bHaveCell = Height.IsValidIndex(C);
+	const float Fallback = bHaveCell && Height[C] > Water - 400.f ? Height[C] : Water;
+	if (SizeX < 2 || SizeY < 2 || CellSize <= 0.f) return Fallback;
+
+	// Heights are baked at cell centres. Blend the four surrounding samples so
+	// Z stays continuous across the 50 cm cell boundaries.
+	const float Fx = (P.X - Origin.X) / CellSize - 0.5f;
+	const float Fy = (P.Y - Origin.Y) / CellSize - 0.5f;
+	const int32 X0 = FMath::FloorToInt(Fx);
+	const int32 Y0 = FMath::FloorToInt(Fy);
+	const float Tx = Fx - float(X0);
+	const float Ty = Fy - float(Y0);
+
+	float WeightSum = 0.f;
+	float HeightSum = 0.f;
+	int32 Valid = 0;
+	for (int32 Iy = 0; Iy < 2; ++Iy)
+	{
+		for (int32 Ix = 0; Ix < 2; ++Ix)
+		{
+			const int32 X = X0 + Ix;
+			const int32 Y = Y0 + Iy;
+			if (!HeightSampleValid(X, Y)) continue;
+			const float Weight = (Ix == 0 ? 1.f - Tx : Tx) * (Iy == 0 ? 1.f - Ty : Ty);
+			WeightSum += Weight;
+			HeightSum += Weight * Height[Y * SizeX + X];
+			++Valid;
+		}
+	}
+
+	if (Valid == 4) return HeightSum;
+	if (Valid > 0 && WeightSum > KINDA_SMALL_NUMBER) return HeightSum / WeightSum;
+	return Fallback;
 }
 
 bool ALandWildlifeManager::Prepare()

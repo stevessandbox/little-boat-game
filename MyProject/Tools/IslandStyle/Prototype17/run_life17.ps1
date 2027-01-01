@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Export', 'Build', 'Inspect', 'Diagnose', 'ActorDiagnose', 'ImportStride', 'CaptureStatic', 'CaptureStride', 'CapturePolish', 'PerfStatic', 'PerfStride', 'PerfPolish', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
+    [ValidateSet('Export', 'Build', 'Inspect', 'Diagnose', 'ActorDiagnose', 'DiagnoseGround', 'DiagnoseGroundRegions', 'DiagnoseGroundFollow', 'ImportStride', 'CaptureStatic', 'CaptureStride', 'CapturePolish', 'PerfStatic', 'PerfStride', 'PerfPolish', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
     [string] $Engine = 'D:\UnrealEngine\UE_5.9\Engine'
 )
 $ErrorActionPreference = 'Stop'
@@ -63,6 +63,34 @@ if ($Mode -eq 'ImportStride') {
         $project, "-ExecutePythonScript=$PSScriptRoot\import_stride17.py",
         "-EnablePlugins=$plugins", '-AllowCommandletRendering'
     ) 'import_stride.log'
+    return
+}
+if ($Mode -eq 'DiagnoseGroundFollow') {
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\diagnose_ground_follow17.py",
+        '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife,CrabStride',
+        '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) 'diagnosegroundfollow.log'
+    return
+}
+if ($Mode -eq 'DiagnoseGroundRegions') {
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\diagnose_ground_regions17.py",
+        '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife,CrabStride',
+        '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) 'diagnosegroundregions.log'
+    return
+}
+if ($Mode -eq 'DiagnoseGround') {
+    $env:LIFE17_TAG = 'ground'
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\diagnose_ground17.py",
+        '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife,CrabStride',
+        '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) 'diagnoseground.log'
     return
 }
 if ($Mode -in @('CapturePolish', 'PerfPolish')) {

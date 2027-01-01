@@ -21,9 +21,15 @@ python .\make_stride_compare17.py
 .\run_life17.ps1 -Mode CapturePolish
 python .\make_polish_compare17.py
 .\run_life17.ps1 -Mode PerfPolish
+.\run_life17.ps1 -Mode DiagnoseGround
+.\run_life17.ps1 -Mode DiagnoseGroundRegions
+.\run_life17.ps1 -Mode DiagnoseGroundFollow
+python .\analyze_ground17.py
 .\hash_protected17.ps1 -Stage after
 ```
 
 The mesh is authored about 32 cm wide. Species size is 64 cm, so LandWildlife draws the crabs at about 64 cm. The approved vertices and paint stay in place. The stride path adds a simple rig, a looping sideways scuttle and a quiet idle. LandWildlife still moves the animals and keeps terrain following, collision and AI. Population is 9 crabs.
 
 Static captures and static performance disable `CrabStride`. Production anti-aliasing stays on TSR. Temporary TAA, FXAA and AA-off captures exist only in the diagnostic pass.
+
+The ground diagnostic records LandWildlife Z, baked GroundZ, live sand traces and CrabStride follower Z. LandWildlife `GroundZ` bilinearly interpolates the four neighbouring baked cell-centre heights. The 50 cm bake, walkability and AI stay in place. CrabStride still copies LandWildlife Z. See `MyProject/Saved/IslandStyle/Prototype17/GROUND_REPORT.md`.

@@ -630,9 +630,11 @@ plugin, which is enabled by default and idle on maps without
 a `LandWildlifeManager`. Species, movement, behaviour,
 habitat and population are separate data assets. Crabs walk
 a baked beach grid, pause, forage, and retreat toward rocks
-when a moving disturbance approaches. A development sphere
-stands in for boat movement because Tern still has no
-propulsion. Existing actors are unchanged. The prototype
+when a moving disturbance approaches. Runtime GroundZ
+bilinearly interpolates the four neighbouring baked cell
+heights so Z stays continuous across the 50 cm cells.
+A development sphere stands in for boat movement because Tern
+still has no propulsion. Existing actors are unchanged. The prototype
 was not promoted. See
 `MyProject/Tools/IslandStyle/Prototype14/README.md`
 and `MyProject/Saved/IslandStyle/Prototype14/REPORT.md`.
@@ -801,11 +803,20 @@ restarts, scaled walk play rate with speed, and caught the
 displayed yaw up to LandWildlife Face without changing AI,
 terrain following or collision. LandWildlife movement, terrain
 following, collision and AI stay in place. Animated moving
-frames stay free of the static trails. Prototypes 14.4, 15 and
-16 stay in place for comparison. The prototype was not
-promoted. See
-`MyProject/Tools/IslandStyle/Prototype17/README.md`
-and `MyProject/Saved/IslandStyle/Prototype17/REPORT.md`.
+frames stay free of the static trails. A later isolated
+investigation found that crabs snapped vertically when they
+crossed the 50 cm LandWildlife habitat cells, because runtime
+GroundZ returned one baked height per cell. The approved fix
+bilinearly interpolates the four neighbouring baked cell
+heights. The 50 cm bake, walkability, slope rejection,
+rock-top rejection, XY movement and AI stay in place. Z is
+evaluated from the current XY each frame, with no temporal
+smoothing. CrabStride still copies that Z exactly.
+Prototypes 14.4, 15 and 16 stay in place for comparison. The
+prototype was not promoted. See
+`MyProject/Tools/IslandStyle/Prototype17/README.md`,
+`MyProject/Saved/IslandStyle/Prototype17/REPORT.md`
+and `MyProject/Saved/IslandStyle/Prototype17/GROUND_REPORT.md`.
 
 ### Proposed River Archipelago Prototype 01
 
