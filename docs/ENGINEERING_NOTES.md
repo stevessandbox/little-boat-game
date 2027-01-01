@@ -713,6 +713,29 @@ the earlier quiet-session baseline. This is not a final
 production-wide visual decision. See
 `MyProject/Saved/IslandStyle/VisualClarity/Native100/REPORT.md`.
 
+### Memory Pressure Warning and 4K check
+
+A 2027-01-01 investigation found the Memory Pressure Warning
+comes from Unreal Editor diagnostics. With `L_WildlifeLab`
+open, free physical RAM was about 1–2.5 GB of 31 GB and
+commit charge was near the system limit. Unreal logs showed
+no allocation failure. A 3840×2160 comparison was not run
+because memory headroom was insufficient. See
+`MyProject/Saved/IslandStyle/VisualClarity/MemoryPressure/REPORT.md`.
+
+### Crab outline experiment
+
+A 2027-01-01 isolated experiment outlines Prototype 14.4 beach
+crabs with Custom Depth and Custom Stencil. Visible crabs get a
+thin dark outline. Occluded crabs can show a white outline
+without drawing the hidden body. The `CrabOutline` plugin is
+disabled by default. Runtime mode `3` enables stencil writes
+and is restored when the effect is off. Crab materials,
+LandWildlife, footprints, water and the 14.4 map were not
+changed. The prototype was not promoted. See
+`MyProject/Tools/IslandStyle/CrabOutline/README.md`
+and `MyProject/Saved/IslandStyle/CrabOutline/REPORT.md`.
+
 ### Proposed River Archipelago Prototype 01
 
 This milestone is proposed. It is not implemented.
