@@ -244,7 +244,29 @@ def pose_idle(arm_obj, t):
         arm_obj.pose.bones[f"claw_{tag}_palm"].rotation_euler.y = 0.02 * math.sin(phase * 0.5)
 
 
+def prepare_bind_pose(mesh_obj, arm_obj):
+    """Keep the approved rest pose as the bind pose. Do not remodel."""
+    bpy.ops.object.mode_set(mode="OBJECT")
+    reset_pose(arm_obj)
+    mesh_obj.location = (0.0, 0.0, 0.0)
+    mesh_obj.rotation_euler = (0.0, 0.0, 0.0)
+    mesh_obj.scale = (1.0, 1.0, 1.0)
+    arm_obj.location = (0.0, 0.0, 0.0)
+    arm_obj.rotation_euler = (0.0, 0.0, 0.0)
+    arm_obj.scale = (1.0, 1.0, 1.0)
+    bpy.context.view_layer.update()
+    select_only(arm_obj)
+    bpy.ops.object.mode_set(mode="POSE")
+    bpy.ops.pose.select_all(action="SELECT")
+    bpy.ops.pose.armature_apply(selected=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    reset_pose(arm_obj)
+
+
 def export_fbx(mesh_obj, arm_obj, path, bake):
+    bpy.ops.object.mode_set(mode="OBJECT")
+    reset_pose(arm_obj)
+    bpy.context.scene.frame_set(0)
     bpy.ops.object.select_all(action="DESELECT")
     mesh_obj.select_set(True)
     arm_obj.select_set(True)
@@ -259,8 +281,9 @@ def export_fbx(mesh_obj, arm_obj, path, bake):
         axis_up="Y",
         mesh_smooth_type="OFF",
         use_tspace=False,
-        bake_space_transform=True,
+        bake_space_transform=False,
         add_leaf_bones=False,
+        use_armature_deform_only=True,
         colors_type="LINEAR",
         prioritize_active_color=True,
         bake_anim=bake,
@@ -294,12 +317,14 @@ def main():
     arm_obj = build_armature()
     select_only(mesh_obj)
     weight_mesh(mesh_obj, arm_obj)
+    prepare_bind_pose(mesh_obj, arm_obj)
 
     walk = make_action(arm_obj, "A_Crab_Walk", WALK_FRAMES, pose_walk)
     idle = make_action(arm_obj, "A_Crab_Idle", IDLE_FRAMES, pose_idle)
     walk.use_fake_user = True
     idle.use_fake_user = True
-    arm_obj.animation_data.action = walk
+    arm_obj.animation_data.action = idle
+    bpy.context.scene.frame_set(0)
 
     export_fbx(mesh_obj, arm_obj, SOURCE / "SK_Crab_Beach.fbx", True)
     bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE / "BeachCrab17_Rig.blend"))

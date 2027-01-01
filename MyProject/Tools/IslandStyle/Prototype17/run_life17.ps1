@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Export', 'Build', 'Inspect', 'Diagnose', 'ActorDiagnose', 'ImportStride', 'CaptureStatic', 'CaptureStride', 'PerfStatic', 'PerfStride', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
+    [ValidateSet('Export', 'Build', 'Inspect', 'Diagnose', 'ActorDiagnose', 'ImportStride', 'CaptureStatic', 'CaptureStride', 'CapturePolish', 'PerfStatic', 'PerfStride', 'PerfPolish', 'Capture15', 'Capture16', 'Capture17', 'Perf15', 'Perf16', 'Perf17')] [string] $Mode = 'Capture17',
     [string] $Engine = 'D:\UnrealEngine\UE_5.9\Engine'
 )
 $ErrorActionPreference = 'Stop'
@@ -63,6 +63,16 @@ if ($Mode -eq 'ImportStride') {
         $project, "-ExecutePythonScript=$PSScriptRoot\import_stride17.py",
         "-EnablePlugins=$plugins", '-AllowCommandletRendering'
     ) 'import_stride.log'
+    return
+}
+if ($Mode -in @('CapturePolish', 'PerfPolish')) {
+    $env:LIFE17_TAG = if ($Mode -eq 'PerfPolish') { 'perf' } else { 'polish' }
+    Invoke-Editor @(
+        $project, '/Game/IslandStyle/Prototype17/L_WildlifeLab', '-game',
+        "-ExecutePythonScript=$PSScriptRoot\capture_polish17.py",
+        '-EnablePlugins=PythonScriptPlugin,Water,LandWildlife,AquaticLife,CrabStride',
+        '-Windowed', '-ForceRes', '-ResX=1600', '-ResY=900'
+    ) "$($Mode.ToLower()).log"
     return
 }
 if ($Mode -in @('CaptureStatic', 'CaptureStride', 'PerfStatic', 'PerfStride')) {

@@ -25,7 +25,29 @@ def check(r, op):
     return r
 
 
+def prefer_cluster_bind_pose():
+    try:
+        settings = ue.get_default_object(ue.InterchangeFbxTranslatorSettings)
+        settings.set_editor_property("consider_cluster_before_pose_for_mesh_bind_pose", True)
+        ue.log("LIFE17 using cluster bind pose")
+    except Exception as exc:
+        ue.log_warning("LIFE17 bind pose setting unavailable: " + str(exc))
+
+
+def clear_old_stride_assets():
+    for path in (
+        ROOT + "/Anims/A_Crab_Walk",
+        ROOT + "/Anims/A_Crab_Idle",
+        ROOT + "/Meshes/SK_Crab_Beach",
+        ROOT + "/Meshes/SK_Crab_Beach_Skeleton",
+    ):
+        if EAL.does_asset_exist(path):
+            EAL.delete_asset(path)
+
+
 def import_skeletal():
+    prefer_cluster_bind_pose()
+    clear_old_stride_assets()
     task = ue.AssetImportTask()
     task.filename = str(SOURCE / "SK_Crab_Beach.fbx")
     task.destination_path = ROOT + "/Meshes"
@@ -40,7 +62,7 @@ def import_skeletal():
     o.mesh_type_to_import = ue.FBXImportType.FBXIT_SKELETAL_MESH
     o.skeletal_mesh_import_data.set_editor_property("import_morph_targets", False)
     o.skeletal_mesh_import_data.set_editor_property("vertex_color_import_option", ue.VertexColorImportOption.REPLACE)
-    o.skeletal_mesh_import_data.set_editor_property("update_skeleton_reference_pose", False)
+    o.skeletal_mesh_import_data.set_editor_property("update_skeleton_reference_pose", True)
     o.anim_sequence_import_data.set_editor_property("import_bone_tracks", True)
     task.options = o
     TOOLS.import_asset_tasks([task])
@@ -74,6 +96,9 @@ def ensure_folder(path):
 def rename_anim(asset, dest_name):
     ensure_folder(ROOT + "/Anims")
     dest = ROOT + "/Anims/" + dest_name
+    current = asset.get_path_name().split(".")[0]
+    if current == dest:
+        return check(ue.load_asset(dest + "." + dest_name), "load " + dest_name)
     if EAL.does_asset_exist(dest):
         EAL.delete_asset(dest)
     check(EAL.rename_asset(asset.get_path_name(), dest), "rename " + dest_name)

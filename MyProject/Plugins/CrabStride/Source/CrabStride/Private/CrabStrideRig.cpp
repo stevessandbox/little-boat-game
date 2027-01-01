@@ -3,6 +3,7 @@
 #include "Animation/AnimSequence.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "CrabStrideAnimInstance.h"
 #include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInterface.h"
 
@@ -37,21 +38,18 @@ void ACrabStrideRig::Build(USkeletalMesh* Mesh, UMaterialInterface* Material, UA
 	MeshComp->SetCastShadow(true);
 	MeshComp->bCastDynamicShadow = true;
 	MeshComp->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-	MeshComp->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	MeshComp->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+	MeshComp->SetAnimInstanceClass(UCrabStrideAnimInstance::StaticClass());
 	MeshComp->SetupAttachment(Root);
 	MeshComp->RegisterComponent();
 
-	bBuilt = true;
-	PlayClip(IdleAnim, true);
-}
-
-void ACrabStrideRig::PlayClip(UAnimSequence* Clip, bool bLoop)
-{
-	if (!MeshComp || !Clip)
+	Anim = Cast<UCrabStrideAnimInstance>(MeshComp->GetAnimInstance());
+	if (Anim)
 	{
-		return;
+		Anim->Configure(IdleAnim, WalkAnim);
 	}
-	MeshComp->PlayAnimation(Clip, bLoop);
+
+	bBuilt = true;
 }
 
 void ACrabStrideRig::Follow(
@@ -60,34 +58,52 @@ void ACrabStrideRig::Follow(
 	float FaceYaw,
 	float SizeCm,
 	float Gait,
-	float Speed)
+	float Speed,
+	bool bSheltering)
 {
 	if (!bBuilt || !MeshComp)
 	{
 		return;
 	}
 
-	if (!bWalking && DisplayYaw == 0.f)
+	if (!bHasYaw)
 	{
 		DisplayYaw = FaceYaw;
+		bHasYaw = true;
 	}
 
-	// Turn the body gradually. Legs keep cycling from the walk clip.
-	DisplayYaw = FMath::FixedTurn(DisplayYaw, FaceYaw, 200.f * DeltaTime);
+	const float YawError = FMath::Abs(FMath::FindDeltaAngleDegrees(DisplayYaw, FaceYaw));
+	// LandWildlife already turns Face at 220 deg/s. Catch up faster than that so the
+	// body stays with the path and does not slide, while still avoiding a snap spin.
+	const float TurnRate = FMath::Clamp(280.f + YawError * 4.f, 280.f, 720.f);
+	const float PrevYaw = DisplayYaw;
+	DisplayYaw = FMath::FixedTurn(DisplayYaw, FaceYaw, TurnRate * DeltaTime);
+	const float YawStep = FMath::FindDeltaAngleDegrees(PrevYaw, DisplayYaw);
+
 	const float Scale = FMath::Max(SizeCm / 32.f, 0.25f);
 	SetActorLocationAndRotation(Location, FRotator(0.f, DisplayYaw, 0.f));
 	SetActorScale3D(FVector(Scale));
 
-	const bool bShouldWalk = Gait > 0.18f || Speed > 6.f;
-	if (bShouldWalk != bWalking)
-	{
-		PlayClip(bShouldWalk ? WalkAnim : IdleAnim, true);
-		bWalking = bShouldWalk;
-	}
+	const float TargetLean = FMath::Clamp(YawStep * 1.6f, -7.f, 7.f);
+	LeanRoll = FMath::FInterpTo(LeanRoll, TargetLean, DeltaTime, 8.f);
+	MeshComp->SetRelativeRotation(FRotator(0.f, 0.f, LeanRoll));
 
-	if (MeshComp)
+	const bool bShouldWalk = !bSheltering && (Gait > 0.12f || Speed > 5.f);
+	const float TargetWeight = bShouldWalk ? 1.f : 0.f;
+	WalkWeight = FMath::FInterpConstantTo(WalkWeight, TargetWeight, DeltaTime, 4.2f);
+
+	if (!Anim)
 	{
-		const float Rate = bWalking ? FMath::Clamp(0.55f + Speed / 70.f, 0.55f, 1.85f) : 1.f;
-		MeshComp->SetPlayRate(Rate);
+		Anim = Cast<UCrabStrideAnimInstance>(MeshComp->GetAnimInstance());
+		if (Anim)
+		{
+			Anim->Configure(IdleAnim, WalkAnim);
+		}
+	}
+	if (Anim)
+	{
+		Anim->SetWalkWeight(WalkWeight);
+		const float Rate = FMath::Clamp(Speed / 55.f, 0.50f, 2.15f);
+		Anim->SetWalkRate(bShouldWalk || WalkWeight > 0.05f ? Rate : 1.f);
 	}
 }

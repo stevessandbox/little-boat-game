@@ -3,7 +3,7 @@
 	"Version": 1,
 	"VersionName": "0.1",
 	"FriendlyName": "Crab Stride",
-	"Description": "Isolated skeletal walk and turn for Prototype 17 beach crabs. Ticks only on the Prototype 17 lab.",
+	"Description": "Isolated skeletal walk, idle blend and turn for Prototype 17 beach crabs. Ticks only on the Prototype 17 lab.",
 	"Category": "Gameplay",
 	"EnabledByDefault": true,
 	"CanContainContent": false,

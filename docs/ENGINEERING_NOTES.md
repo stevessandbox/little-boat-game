@@ -795,11 +795,15 @@ trails come from temporal history. Production AA stayed on TSR.
 The `CrabStride` plugin hides the Prototype 17 instanced crabs
 and follows LandWildlife with nine skeletal walkers. A looping
 sideways scuttle keeps the legs cycling while the body turns.
-Idle and walk switch from gait and speed. LandWildlife
-movement, terrain following, collision and AI stay in place.
-Animated moving frames stay free of the static trails.
-Prototypes 14.4, 15 and 16 stay in place for comparison. The
-prototype was not promoted. See
+A later isolated polish brought the Unreal idle closer to the
+approved static rest pose, blended idle and walk without clip
+restarts, scaled walk play rate with speed, and caught the
+displayed yaw up to LandWildlife Face without changing AI,
+terrain following or collision. LandWildlife movement, terrain
+following, collision and AI stay in place. Animated moving
+frames stay free of the static trails. Prototypes 14.4, 15 and
+16 stay in place for comparison. The prototype was not
+promoted. See
 `MyProject/Tools/IslandStyle/Prototype17/README.md`
 and `MyProject/Saved/IslandStyle/Prototype17/REPORT.md`.
 

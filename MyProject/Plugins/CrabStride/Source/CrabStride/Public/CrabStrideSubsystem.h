@@ -40,7 +40,8 @@ private:
 		float& FaceYaw,
 		float& SizeCm,
 		float& Gait,
-		float& Speed) const;
+		float& Speed,
+		bool& bSheltering) const;
 
 	UPROPERTY(Transient) TObjectPtr<USkeletalMesh> Mesh;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> Material;

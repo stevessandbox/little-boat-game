@@ -136,7 +136,8 @@ bool UCrabStrideSubsystem::ReadAnimal(
 	float& FaceYaw,
 	float& SizeCm,
 	float& Gait,
-	float& Speed) const
+	float& Speed,
+	bool& bSheltering) const
 {
 	UWorld* World = GetWorld();
 	if (!World)
@@ -161,6 +162,7 @@ bool UCrabStrideSubsystem::ReadAnimal(
 	Speed = Info.Speed;
 	SizeCm = 64.f;
 	Gait = 0.f;
+	bSheltering = Info.bSheltering || Info.State == ELandState::Shelter || Info.State == ELandState::Pause || Info.State == ELandState::Forage;
 
 	float BestDist = TNumericLimits<float>::Max();
 	TArray<UInstancedStaticMeshComponent*> Components;
@@ -246,13 +248,14 @@ void UCrabStrideSubsystem::SyncRigs(float DeltaTime)
 
 		FVector Location;
 		float FaceYaw, SizeCm, Gait, Speed;
-		if (!ReadAnimal(Index, Location, FaceYaw, SizeCm, Gait, Speed))
+		bool bSheltering = false;
+		if (!ReadAnimal(Index, Location, FaceYaw, SizeCm, Gait, Speed, bSheltering))
 		{
 			Rig->SetActorHiddenInGame(true);
 			continue;
 		}
 		Rig->SetActorHiddenInGame(false);
-		Rig->Follow(DeltaTime, Location, FaceYaw, SizeCm, Gait, Speed);
+		Rig->Follow(DeltaTime, Location, FaceYaw, SizeCm, Gait, Speed, bSheltering);
 	}
 }
 

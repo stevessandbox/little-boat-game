@@ -4,7 +4,7 @@ Isolated visual prototype. Copies the Prototype 15 lab and uses the approved 3D 
 
 The playable map is `/Game/IslandStyle/Prototype17/L_WildlifeLab`. Restart Unreal Editor before opening that map. Do not save Prototype 15 or Prototype 16 from this experiment.
 
-Ordinary Play draws the animated stride crabs. The `CrabStride` plugin hides the static instanced crabs and follows LandWildlife with skeletal walkers. Disable `CrabStride` to review the original static mesh.
+Ordinary Play draws the animated stride crabs. The `CrabStride` plugin hides the static instanced crabs and follows LandWildlife with skeletal walkers. Idle and walk blend without restarting clips. Walk play rate follows movement speed. The displayed body catches up to LandWildlife Face without changing AI, terrain following or collision. Disable `CrabStride` to review the original static mesh.
 
 ```powershell
 .\hash_protected17.ps1 -Stage before
@@ -18,6 +18,9 @@ Ordinary Play draws the animated stride crabs. The `CrabStride` plugin hides the
 python .\make_stride_compare17.py
 .\run_life17.ps1 -Mode PerfStatic
 .\run_life17.ps1 -Mode PerfStride
+.\run_life17.ps1 -Mode CapturePolish
+python .\make_polish_compare17.py
+.\run_life17.ps1 -Mode PerfPolish
 .\hash_protected17.ps1 -Stage after
 ```
 
